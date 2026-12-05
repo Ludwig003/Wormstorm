@@ -553,7 +553,7 @@ input{-webkit-user-select:text;user-select:text}
       <p data-th="help.phone"></p><p data-th="help.pc"></p><p data-th="help.view"></p><p data-th="help.ctf"></p>
       <p data-th="help.food"></p>
       <div class="pkhelp" id="pkHelp"></div>
-      <p data-th="help.supplies"></p><p data-th="help.burrow"></p><p data-th="help.reward"></p><p data-th="help.friends"></p>
+      <p data-th="help.supplies"></p><p data-th="help.burrow"></p><p data-th="help.dmg"></p><p data-th="help.reward"></p><p data-th="help.friends"></p>
     </div>
   </main>
   <div class="wname" id="wName"></div>
@@ -714,6 +714,8 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
 .dmgs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .dmg{position:absolute;left:0;top:0;font-family:"Noto Serif Armenian",serif;font-weight:900;font-size:26px;color:#fff3c0;text-shadow:0 2px 0 #5a1a08,0 0 6px rgba(0,0,0,.8);white-space:nowrap;will-change:transform}
 .dmg.big{font-size:34px;color:#ffd24a}.dmg.me{color:#ff6a5a;font-size:20px}
+.dmg.head{color:#ffb050}.dmg.crit{color:#ffe14a;font-size:40px;text-shadow:0 2px 0 #7a3a00,0 0 14px rgba(255,200,40,.8)}
+.dmg[data-tag]::after{content:attr(data-tag);display:block;font:800 12px "Noto Sans Armenian",sans-serif;letter-spacing:1px;text-transform:uppercase;text-align:center;color:inherit}
 .feed{position:absolute;top:62px;right:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
 .fi{background:rgba(14,18,10,.72);border-radius:8px;padding:3px 10px;font-size:13px;animation:fin .25s}
 .fi span{color:var(--mute);font-size:12px}.fi.mine{border:1px solid var(--moss)}.fi.dead{border:1px solid var(--bad)}
@@ -855,16 +857,16 @@ const DEW = '<svg><use href="#i-dew"/></svg>';
 // CATALOGUE (prices must match ws_price() in the SQL above)
 // =====================================================================
 const BODIES = {
-  swift:  { name: 'Սլացիկ', desc: 'Թեթև, ճկուն որդ՝ քիչ կյանքով, բայց անհասանելի արագությամբ։', hp: 120, speed: 9.0, turn: 3.3, scale: 0.85, segs: 10, price: 0 },
-  hunter: { name: 'Որսորդ', desc: 'Հավասարակշռված որսորդ՝ ամուր մաշկով և լավ արագությամբ։', hp: 170, speed: 7.6, turn: 2.8, scale: 1.0, segs: 12, price: 600 },
-  titan:  { name: 'Տիտան', desc: 'Հսկա որդ՝ կեղևե զրահով։ Դանդաղ է, բայց գրեթե անխորտակելի։', hp: 250, speed: 5.9, turn: 2.2, scale: 1.22, segs: 14, price: 1500 },
+  swift:  { name: 'Սլացիկ', desc: 'Թեթև, ճկուն որդ՝ քիչ կյանքով, բայց անհասանելի արագությամբ։', hp: 1500, res: { seeds: 0.15 }, speed: 9.0, turn: 3.3, scale: 0.85, segs: 10, price: 0 },
+  hunter: { name: 'Որսորդ', desc: 'Հավասարակշռված որսորդ՝ ամուր մաշկով և լավ արագությամբ։', hp: 2000, res: { spore: 0.15 }, speed: 7.6, turn: 2.8, scale: 1.0, segs: 12, price: 600 },
+  titan:  { name: 'Տիտան', desc: 'Հսկա որդ՝ կեղևե զրահով։ Դանդաղ է, բայց գրեթե անխորտակելի։', hp: 3000, res: { bomb: 0.2 }, speed: 5.9, turn: 2.2, scale: 1.22, segs: 14, price: 1500 },
 };
 const WEAPONS = {
-  acid:  { name: 'Թթվաթուք',  desc: 'Թքում է թթվի կաթիլներ միջին հեռավորության վրա։', price: 0, dmg: 28, reload: 0.85, speed: 32, range: 38, color: 0xb8f060 },
-  spore: { name: 'Սպորամպ',   desc: 'Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', price: 500, dps: 58, range: 9, cone: 0.45, color: 0xd8e870 },
-  seeds: { name: 'Սերմնացան', desc: 'Երկու փողից արագ կրակում է պինդ սերմերով։', price: 700, dmg: 12, reload: 0.24, speed: 36, range: 32, color: 0xf0d090 },
-  bomb:  { name: 'Սնկառումբ', desc: 'Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', price: 1100, dmg: 46, splash: 28, radius: 3.6, reload: 1.9, speed: 26, range: 40, color: 0xffb070 },
-  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: 85, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
+  acid:  { name: 'Թթվաթուք',  desc: 'Թքում է թթվի կաթիլներ միջին հեռավորության վրա։', price: 0, dmg: [300, 380], full: 18, reload: 0.85, speed: 32, range: 38, color: 0xb8f060 },
+  spore: { name: 'Սպորամպ',   desc: 'Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', price: 500, dps: 650, range: 9, cone: 0.45, color: 0xd8e870 },
+  seeds: { name: 'Սերմնացան', desc: 'Երկու փողից արագ կրակում է պինդ սերմերով։', price: 700, dmg: [130, 160], full: 14, reload: 0.24, speed: 36, range: 32, color: 0xf0d090 },
+  bomb:  { name: 'Սնկառումբ', desc: 'Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', price: 1100, dmg: [550, 650], splash: 350, radius: 3.6, reload: 1.9, speed: 26, range: 40, color: 0xffb070 },
+  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: [1000, 1100], noCrit: true, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
 };
 const ABIL = { burrow: { cost: 40, cd: 6, dur: 1.5 } };
 // food on the battlefield: eaten by crawling over it
@@ -903,6 +905,12 @@ const CHESTS = {
   gold: { wood: ['#6a1a1a', '#3a0a0a'], metal: ['#fff0a0', '#f0b820', '#8a5a08'], dew: [120, 250], sup: [2, 4] },
 };
 const POWER_MUL = 1.6, ARMOR_MUL = 0.5, SPEED_MUL = 1.45;
+// damage rules: random roll in [min,max]; acid & seeds lose up to 50% past `full` metres; 10% critical ×1.5; head hit ×1.25; body resistances (BODIES.res)
+const CRIT_CHANCE = 0.1, CRIT_MUL = 1.5, HEAD_MUL = 1.25, FALLOFF_MIN = 0.5;
+const dmgRange = (W) => (Array.isArray(W.dmg) ? W.dmg : [W.dmg, W.dmg]);
+const dmgAvg = (W) => { const r = dmgRange(W); return (r[0] + r[1]) / 2; };
+const rollDmg = (W) => { const r = dmgRange(W); return r[0] + Math.random() * (r[1] - r[0]); };
+function falloff(W, dist) { if (!W.full || dist <= W.full) return 1; return 1 - (1 - FALLOFF_MIN) * Math.min(1, (dist - W.full) / Math.max(1, W.range - W.full)); }
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 const RANKS = [[0, 'Թրթուր'], [100, 'Սողնակ'], [300, 'Հողափոր'], [700, 'Թունելագործ'], [1500, 'Արմատապահ'], [3000, 'Մամռապահ'], [6000, 'Անտառի որս'], [12000, 'Ստորգետնյա իշխան'], [25000, 'Հողի տիրակալ'], [50000, 'Փոթորկի որդ']];
 function rankOf(xp) {
@@ -968,7 +976,11 @@ const TX = {
   'kt.body': ['Մարմին', 'Тело', 'Body'], 'kt.weapon': ['Զենք', 'Оружие', 'Weapon'], 'kt.color': ['Գույն', 'Цвет', 'Colour'],
   'equipped': ['Միացված', 'Надето', 'Equipped'], 'equippedBtn': ['Միացված է', 'Надето', 'Equipped'], 'owned': ['Քոնն է', 'Есть', 'Owned'],
   'equip': ['Միացնել', 'Надеть', 'Equip'], 'buy': ['Ձեռք բերել', 'Купить', 'Buy'],
-  'st.hp': ['Կյանք', 'Жизнь', 'Health'], 'st.speed': ['Արագություն', 'Скорость', 'Speed'], 'st.turn': ['Պտույտ', 'Поворот', 'Turning'],
+  'st.hp': ['Կյանք', 'Жизнь', 'Health'], 'st.res': ['Դիմադր.՝ {w}', 'Защита: {w}', 'Resist: {w}'], 'st.full': ['Լրիվ վնաս մինչև', 'Полный урон до', 'Full damage up to'],
+  'dm.crit': ['Կրիտ', 'Крит', 'Crit'], 'dm.head': ['Գլխին', 'В голову', 'Head'],
+  'help.dmg': ['<b>Վնաս՝</b> ամեն կրակոց պատահական է իր միջակայքում։ Թթվաթուքն ու սերմերը հեռվից թուլանում են (մինչև −50%)։ 10% հավանականությամբ <b>կրիտիկական</b> հարված է՝ ×1.5, իսկ <b>գլխին</b> կպնելը տալիս է +25%։ Փշասլաքը կրիտ և գլխի բոնուս չունի, որ ոչ ոք մեկ կրակոցով չմեռնի։ Մարմիններն ունեն դիմադրություն՝ Swift-ը սերմերից −15%, Hunter-ը սպորներից −15%, Titan-ը պայթյունից −20%։',
+    '<b>Урон:</b> каждый выстрел случаен в своём диапазоне. Кислота и семена слабеют на дистанции (до −50%). С шансом 10% — <b>критический</b> удар ×1.5, попадание <b>в голову</b> даёт +25%. У шипомёта нет крита и бонуса в голову — никто не погибает с одного выстрела. У тел есть защита: Swift −15% от семян, Hunter −15% от спор, Titan −20% от взрывов.',
+    '<b>Damage:</b> every shot rolls within its range. Acid and seeds weaken with distance (down to −50%). 10% chance of a <b>critical</b> hit ×1.5; a <b>head</b> hit gives +25%. The Thorn Lance gets no crit or head bonus, so nobody dies to one shot. Bodies resist: Swift −15% vs seeds, Hunter −15% vs spores, Titan −20% vs blasts.'], 'st.speed': ['Արագություն', 'Скорость', 'Speed'], 'st.turn': ['Պտույտ', 'Поворот', 'Turning'],
   'st.dmg': ['Վնաս', 'Урон', 'Damage'], 'st.dps': ['Վնաս/վրկ', 'Урон/сек', 'Damage/s'], 'st.rpm': ['Կրակ/րոպե', 'Выстр./мин', 'Shots/min'],
   'st.range': ['Հեռավորություն', 'Дальность', 'Range'], 'st.splash': ['Պայթյուն', 'Взрыв', 'Splash'], 'st.cont': ['անընդհ.', 'непрер.', 'cont.'], 'unit.m': ['մ', 'м', 'm'],
   'color.title': ['Որդի գույնը', 'Цвет червя', 'Worm colour'],
@@ -1836,6 +1848,14 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   }
   // distance from a point to the closest part of a worm's body (head or any segment surface)
   function bodyDist(o, x, z) { let best = 1e9; for (const c of o.worm.segs) { const d = Math.hypot(c.p.x - x, c.p.z - z) - c.r; if (d < best) best = d; } return best; }
+  function nearSeg(o, x, z) { let best = 1e9, bi = 0; o.worm.segs.forEach((c, i) => { const d = Math.hypot(c.p.x - x, c.p.z - z) - c.r; if (d < best) { best = d; bi = i; } }); return bi; }
+  // a weapon strike: roll, distance falloff, critical, head bonus
+  function strike(o, W, by, dist, head) {
+    if (W.noCrit) head = false; // the thorn already hits hard: no crit/head bonus, so nobody dies to one shot
+    let d = rollDmg(W) * falloff(W, dist), crit = !W.noCrit && Math.random() < CRIT_CHANCE;
+    if (crit) d *= CRIT_MUL; if (head) d *= HEAD_MUL;
+    hit(o, d, by, { crit, head });
+  }
   function fire(e, dt) {
     const W = e.W; if (!e.alive || e.burrow > 0) return;
     if (e.weapon === 'spore') {
@@ -1864,7 +1884,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     const W = e.W, t = tip(e), dx = Math.sin(aimA(e)), dz = Math.cos(aimA(e)), len = rayObs(t.x, t.z, dx, dz, W.range);
     for (const o of ents.values()) {
       if (o === e || !hittable(o) || !foe(e, o)) continue;
-      for (const c of o.worm.segs) { const rx = c.p.x - t.x, rz = c.p.z - t.z, al = rx * dx + rz * dz; if (al < -c.r || al > len + c.r) continue; if (Math.abs(rx * dz - rz * dx) < c.r + 0.2) { hit(o, W.dmg, e.id); break; } }
+      for (const c of o.worm.segs) { const rx = c.p.x - t.x, rz = c.p.z - t.z, al = rx * dx + rz * dz; if (al < -c.r || al > len + c.r) continue; if (Math.abs(rx * dz - rz * dx) < c.r + 0.2) { strike(o, W, e.id, 0, c === o.worm.segs[0]); break; } }
     }
     beam(t.x, t.z, aimA(e), len, W.color); sfx('thorn');
     send({ t: 'r', id: e.id, x: +t.x.toFixed(2), z: +t.z.toFixed(2), a: +aimA(e).toFixed(3), len: +len.toFixed(1) });
@@ -1876,11 +1896,12 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       if (p.real) for (const o of ents.values()) { if (o.id === p.owner || o === direct || !hittable(o) || (CTF && o.team === p.team)) continue; const d = Math.max(0, bodyDist(o, x, z)); if (d < W.radius) hit(o, W.splash * (1 - d / W.radius * 0.6), p.owner); }
     } else burst(x, 1, z, W.color, 7, 5, 2, 0.4);
   }
-  function hit(o, dmg, by) {
+  function hit(o, dmg, by, fl = {}) {
     const atk = ents.get(by); if (atk && atk.owned && atk.fx.power > 0) dmg *= POWER_MUL;
     if (!hittable(o) || o.inv > 0 || (atk && !foe(atk, o))) return;
-    if (o.owned) damage(o, dmg, by); else { send({ t: 'h', to: o.id, d: Math.round(dmg * 10) / 10, by }); o.flashT = 0.12; }
-    if (by === myId) { hmT = 0.15; sfx('hit'); o.outT = 0.6; dmgNum(o, dmg, false); }
+    const res = atk && o.B.res && o.B.res[atk.weapon]; if (res) dmg *= 1 - res;
+    if (o.owned) damage(o, dmg, by); else { send({ t: 'h', to: o.id, d: Math.round(dmg), by }); o.flashT = 0.12; }
+    if (by === myId) { hmT = 0.15; sfx('hit'); o.outT = 0.6; dmgNum(o, dmg, false, fl); }
   }
   function damage(e, dmg, by) {
     if (!e.alive || e.inv > 0 || e.burrow > 0) return;
@@ -2113,12 +2134,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     return best;
   }
   const nums = [], NV = new T.Vector3();
-  function dmgNum(o, dmg, mine) {
-    const now = time, last = nums.find((n) => n.o === o && n.mine === mine && now - n.t0 < 0.35);
+  function dmgNum(o, dmg, mine, fl = {}) {
+    const now = time, special = fl.crit || fl.head, last = !special && nums.find((n) => n.o === o && n.mine === mine && !n.special && now - n.t0 < 0.35);
     if (last) { last.v += dmg; last.t0 = now; last.el.textContent = '-' + Math.round(last.v); return; }
-    const el = document.createElement('div'); el.className = 'dmg' + (mine ? ' me' : '') + (dmg >= 40 ? ' big' : '');
-    el.textContent = '-' + Math.round(dmg); $('dmgs').appendChild(el);
-    nums.push({ o, v: dmg, mine, t0: now, born: now, el, ox: (Math.random() - 0.5) * 0.8 });
+    const el = document.createElement('div'); el.className = 'dmg' + (mine ? ' me' : '') + (dmg >= 500 ? ' big' : '') + (fl.crit ? ' crit' : '') + (fl.head ? ' head' : '');
+    el.textContent = '-' + Math.round(dmg) + (fl.crit ? '!' : ''); if (fl.crit || fl.head) el.dataset.tag = fl.crit ? tr('dm.crit') : tr('dm.head'); $('dmgs').appendChild(el);
+    if (fl.crit && !mine) sfx('gold');
+    nums.push({ o, v: dmg, mine, special, t0: now, born: now, el, ox: (Math.random() - 0.5) * 0.8 });
   }
   function drawNums() {
     const w = el.clientWidth, h = el.clientHeight;
@@ -2344,7 +2366,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       }
       p.m.position.x = x; p.m.position.z = z;
       if (Math.random() < 0.4) burst(x, p.m.position.y, z, p.W.color, 1, 0.4, 0.2, 0.3, 0, 0.6);
-      if (done) { if (direct && p.real) hit(direct, p.W.dmg, p.owner); explode(p, x, z, direct); scene.remove(p.m); p.m.material.dispose(); p.dead = true; }
+      if (done) { if (direct && p.real) strike(direct, p.W, p.owner, p.W.range - p.left, nearSeg(direct, x, z) === 0); explode(p, x, z, direct); scene.remove(p.m); p.m.material.dispose(); p.dead = true; }
     }
     for (let i = projs.length - 1; i >= 0; i--) if (projs[i].dead) projs.splice(i, 1);
     for (const q of parts) { if (!q.m.visible) continue; q.l -= dt; q.v.y -= 12 * q.g * dt; q.m.position.addScaledVector(q.v, dt); q.m.material.opacity = Math.max(0, q.l / q.ml); if (q.l <= 0) q.m.visible = false; }
@@ -2642,9 +2664,11 @@ function renderDen() {
   const it = cat[sel];
   $('dName').textContent = it.name; $('dDesc').textContent = it.desc;
   const stats = kind === 'body'
-    ? [[tr('st.hp'), it.hp, 250, it.hp], [tr('st.speed'), it.speed, 9, it.speed.toFixed(1)], [tr('st.turn'), it.turn, 3.3, it.turn.toFixed(1)]]
-    : [[it.dps ? tr('st.dps') : tr('st.dmg'), it.dps || it.dmg, 85, it.dps || it.dmg], [tr('st.rpm'), it.reload ? 60 / it.reload : 250, 250, it.reload ? Math.round(60 / it.reload) : tr('st.cont')], [tr('st.range'), it.range, 70, it.range + ' ' + tr('unit.m')]];
-  if (it.splash) stats.push([tr('st.splash'), it.splash, 85, it.splash]);
+    ? [[tr('st.hp'), it.hp, 3000, it.hp.toLocaleString('en-US')], [tr('st.speed'), it.speed, 9, it.speed.toFixed(1)], [tr('st.turn'), it.turn, 3.3, it.turn.toFixed(1)]]
+      .concat(Object.entries(it.res || {}).map(([w, v]) => [tr('st.res', { w: WEAPONS[w].name }), v * 100, 30, '−' + Math.round(v * 100) + '%']))
+    : [[it.dps ? tr('st.dps') : tr('st.dmg'), it.dps || dmgAvg(it), 1100, it.dps || dmgRange(it).join('–')], [tr('st.rpm'), it.reload ? 60 / it.reload : 250, 250, it.reload ? Math.round(60 / it.reload) : tr('st.cont')], [tr('st.range'), it.range, 70, it.range + ' ' + tr('unit.m')]];
+  if (it.splash) stats.push([tr('st.splash'), it.splash, 1100, it.splash]);
+  if (it.full) stats.push([tr('st.full'), it.full, 70, it.full + ' ' + tr('unit.m')]);
   $('dStats').innerHTML = stats.map(([n, v, m, x]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><em>${x}</em></div>`).join('');
   const btn = $('dBtn'); $('dMsg').textContent = '';
   if (sel === eq) { btn.textContent = tr('equippedBtn'); btn.disabled = true; } else if (owned.includes(sel)) { btn.textContent = tr('equip'); btn.disabled = false; }
