@@ -862,11 +862,11 @@ const BODIES = {
   titan:  { name: 'Տիտան', desc: 'Հսկա որդ՝ կեղևե զրահով։ Դանդաղ է, բայց գրեթե անխորտակելի։', hp: 3000, res: { bomb: 0.2 }, speed: 5.9, turn: 2.2, scale: 1.22, segs: 14, price: 1500 },
 };
 const WEAPONS = {
-  acid:  { name: 'Թթվաթուք',  desc: 'Թքում է թթվի կաթիլներ միջին հեռավորության վրա։', price: 0, dmg: [300, 380], full: 18, reload: 0.85, speed: 32, range: 38, color: 0xb8f060 },
-  spore: { name: 'Սպորամպ',   desc: 'Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', price: 500, dps: 650, range: 9, cone: 0.45, color: 0xd8e870 },
-  seeds: { name: 'Սերմնացան', desc: 'Երկու փողից արագ կրակում է պինդ սերմերով։', price: 700, dmg: [130, 160], full: 14, reload: 0.24, speed: 36, range: 32, color: 0xf0d090 },
-  bomb:  { name: 'Սնկառումբ', desc: 'Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', price: 1100, dmg: [550, 650], splash: 350, radius: 3.6, reload: 1.9, speed: 26, range: 40, color: 0xffb070 },
-  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: [1000, 1100], noCrit: true, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
+  acid:  { name: 'Թթվաթուք',  desc: 'Թքում է թթվի կաթիլներ միջին հեռավորության վրա։', price: 0, dmg: [470, 550], full: 18, reload: 0.85, speed: 32, range: 38, color: 0xb8f060 },
+  spore: { name: 'Սպորամպ',   desc: 'Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', price: 500, dps: 820, range: 9, cone: 0.45, color: 0xd8e870 },
+  seeds: { name: 'Սերմնացան', desc: 'Երկու փողից արագ կրակում է պինդ սերմերով։', price: 700, dmg: [340, 400], full: 14, reload: 0.24, speed: 36, range: 32, color: 0xf0d090 },
+  bomb:  { name: 'Սնկառումբ', desc: 'Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', price: 1100, dmg: [800, 950], noHead: true, splash: 450, radius: 3.6, reload: 1.9, speed: 26, range: 40, color: 0xffb070 },
+  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: [1200, 1300], noCrit: true, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
 };
 const ABIL = { burrow: { cost: 40, cd: 6, dur: 1.5 } };
 // food on the battlefield: eaten by crawling over it
@@ -978,9 +978,9 @@ const TX = {
   'equip': ['Միացնել', 'Надеть', 'Equip'], 'buy': ['Ձեռք բերել', 'Купить', 'Buy'],
   'st.hp': ['Կյանք', 'Жизнь', 'Health'], 'st.res': ['Դիմադր.՝ {w}', 'Защита: {w}', 'Resist: {w}'], 'st.full': ['Լրիվ վնաս մինչև', 'Полный урон до', 'Full damage up to'],
   'dm.crit': ['Կրիտ', 'Крит', 'Crit'], 'dm.head': ['Գլխին', 'В голову', 'Head'],
-  'help.dmg': ['<b>Վնաս՝</b> ամեն կրակոց պատահական է իր միջակայքում։ Թթվաթուքն ու սերմերը հեռվից թուլանում են (մինչև −50%)։ 10% հավանականությամբ <b>կրիտիկական</b> հարված է՝ ×1.5, իսկ <b>գլխին</b> կպնելը տալիս է +25%։ Փշասլաքը կրիտ և գլխի բոնուս չունի, որ ոչ ոք մեկ կրակոցով չմեռնի։ Մարմիններն ունեն դիմադրություն՝ Swift-ը սերմերից −15%, Hunter-ը սպորներից −15%, Titan-ը պայթյունից −20%։',
-    '<b>Урон:</b> каждый выстрел случаен в своём диапазоне. Кислота и семена слабеют на дистанции (до −50%). С шансом 10% — <b>критический</b> удар ×1.5, попадание <b>в голову</b> даёт +25%. У шипомёта нет крита и бонуса в голову — никто не погибает с одного выстрела. У тел есть защита: Swift −15% от семян, Hunter −15% от спор, Titan −20% от взрывов.',
-    '<b>Damage:</b> every shot rolls within its range. Acid and seeds weaken with distance (down to −50%). 10% chance of a <b>critical</b> hit ×1.5; a <b>head</b> hit gives +25%. The Thorn Lance gets no crit or head bonus, so nobody dies to one shot. Bodies resist: Swift −15% vs seeds, Hunter −15% vs spores, Titan −20% vs blasts.'], 'st.speed': ['Արագություն', 'Скорость', 'Speed'], 'st.turn': ['Պտույտ', 'Поворот', 'Turning'],
+  'help.dmg': ['<b>Վնաս՝</b> ամեն կրակոց պատահական է իր միջակայքում։ Թթվաթուքն ու սերմերը հեռվից թուլանում են (մինչև −50%)։ 10% հավանականությամբ <b>կրիտիկական</b> հարված է՝ ×1.5, իսկ <b>գլխին</b> կպնելը տալիս է +25%։ Փշասլաքը կրիտ և գլխի բոնուս չունի, իսկ սնկառումբը՝ գլխի բոնուս, որ ոչ ոք մեկ կրակոցով չմեռնի։ Մարմիններն ունեն դիմադրություն՝ Swift-ը սերմերից −15%, Hunter-ը սպորներից −15%, Titan-ը պայթյունից −20%։',
+    '<b>Урон:</b> каждый выстрел случаен в своём диапазоне. Кислота и семена слабеют на дистанции (до −50%). С шансом 10% — <b>критический</b> удар ×1.5, попадание <b>в голову</b> даёт +25%. У шипомёта нет крита и бонуса в голову, у грибной бомбы — бонуса в голову: никто не погибает с одного выстрела. У тел есть защита: Swift −15% от семян, Hunter −15% от спор, Titan −20% от взрывов.',
+    '<b>Damage:</b> every shot rolls within its range. Acid and seeds weaken with distance (down to −50%). 10% chance of a <b>critical</b> hit ×1.5; a <b>head</b> hit gives +25%. The Thorn Lance gets no crit or head bonus and the Shroom Bomb no head bonus, so nobody dies to one shot. Bodies resist: Swift −15% vs seeds, Hunter −15% vs spores, Titan −20% vs blasts.'], 'st.speed': ['Արագություն', 'Скорость', 'Speed'], 'st.turn': ['Պտույտ', 'Поворот', 'Turning'],
   'st.dmg': ['Վնաս', 'Урон', 'Damage'], 'st.dps': ['Վնաս/վրկ', 'Урон/сек', 'Damage/s'], 'st.rpm': ['Կրակ/րոպե', 'Выстр./мин', 'Shots/min'],
   'st.range': ['Հեռավորություն', 'Дальность', 'Range'], 'st.splash': ['Պայթյուն', 'Взрыв', 'Splash'], 'st.cont': ['անընդհ.', 'непрер.', 'cont.'], 'unit.m': ['մ', 'м', 'm'],
   'color.title': ['Որդի գույնը', 'Цвет червя', 'Worm colour'],
@@ -1851,7 +1851,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   function nearSeg(o, x, z) { let best = 1e9, bi = 0; o.worm.segs.forEach((c, i) => { const d = Math.hypot(c.p.x - x, c.p.z - z) - c.r; if (d < best) { best = d; bi = i; } }); return bi; }
   // a weapon strike: roll, distance falloff, critical, head bonus
   function strike(o, W, by, dist, head) {
-    if (W.noCrit) head = false; // the thorn already hits hard: no crit/head bonus, so nobody dies to one shot
+    if (W.noCrit || W.noHead) head = false; // the thorn already hits hard: no crit/head bonus, so nobody dies to one shot
     let d = rollDmg(W) * falloff(W, dist), crit = !W.noCrit && Math.random() < CRIT_CHANCE;
     if (crit) d *= CRIT_MUL; if (head) d *= HEAD_MUL;
     hit(o, d, by, { crit, head });
@@ -2206,7 +2206,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     api.useSupply(k).catch(() => {}).finally(renderSups); renderSups();
   }
   renderSups();
-  const kd = (e) => { if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Comma' || e.code === 'Period') e.preventDefault();
+  const kd = (e) => { if (e.code === 'Tab') e.preventDefault(); if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Comma' || e.code === 'Period') e.preventDefault();
     if (e.code === 'Tab') showBoard(true); if (e.code === 'KeyT') { boardPinned = $('board').hidden; showBoard(boardPinned); } if (e.code === 'F11') { e.preventDefault(); toggleFullscreen(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (/^Digit[1-4]$/.test(e.code)) useSupply(SUPPLY_KINDS[+e.code[5] - 1]); if (e.code === 'KeyV') setView(!fps); };
   const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'Tab' && !boardPinned) showBoard(false); };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
@@ -2748,6 +2748,9 @@ $('fsBtn').onclick = () => { toggleFullscreen(); sfx('click'); };
 addEventListener('keydown', (e) => { if (e.code === 'F11' && !battle) { e.preventDefault(); toggleFullscreen(); } });
 syncFsBtn();
 let battle = null, before = null, fsHintT = 0;
+// in battle Tab belongs to the game (scoreboard), never to the browser's focus switching
+addEventListener('keydown', (e) => { if (battle && e.key === 'Tab') { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } }, true);
+addEventListener('keyup', (e) => { if (battle && e.key === 'Tab') e.preventDefault(); }, true);
 $('fsHint').onclick = (e) => { e.stopPropagation(); $('fsHint').hidden = true; toggleFullscreen(); };
 const CODE_MAP = { M: 'moss', S: 'shroom', R: 'roots' }, MAP_CODE = { moss: 'M', shroom: 'S', roots: 'R' }, CODE_MODE = { D: 'dm', C: 'ctf' }, MODE_CODE = { dm: 'D', ctf: 'C' };
 const codeOk = (c) => /^[MSR][DC][A-Z0-9]{3}$/.test(c);
