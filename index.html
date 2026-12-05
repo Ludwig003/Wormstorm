@@ -13,7 +13,7 @@
   ONLINE SETUP (without it, accounts are stored only on this device and battles are against bots):
   1. Create a NEW Supabase project for Wormstorm.
   2. Authentication -> Sign In / Providers -> Email: turn OFF "Confirm email"
-     (players register with a username only; the game turns it into an internal e-mail address).
+     (players register with an English username only; the game turns it into an internal e-mail address).
   3. Put the Project URL and publishable (anon) key into CONFIG below.
   4. Run this SQL in the project's SQL editor:
 
@@ -43,19 +43,6 @@
       when 'body' then case p_item when 'swift' then 0 when 'hunter' then 600 when 'titan' then 1500 end
       when 'weapon' then case p_item when 'acid' then 0 when 'spore' then 500 when 'seeds' then 700 when 'bomb' then 1100 when 'thorn' then 1400 end
     end $$;
-
-  create or replace function public.ws_create_profile(p_username text) returns public.ws_players
-  language plpgsql security definer set search_path = '' as $$
-  declare r public.ws_players;
-  begin
-    if auth.uid() is null then raise exception 'not_authenticated'; end if;
-    select * into r from public.ws_players where id = auth.uid();
-    if found then return r; end if;
-    if p_username !~ '^[A-Za-z0-9_\-Ա-ևЀ-ӿ]{3,16}$' then raise exception 'bad_username'; end if;
-    if exists (select 1 from public.ws_players where lower(username) = lower(p_username)) then raise exception 'username_taken'; end if;
-    insert into public.ws_players (id, username) values (auth.uid(), p_username) returning * into r;
-    return r;
-  end $$;
 
   create or replace function public.ws_buy(p_kind text, p_item text) returns public.ws_players
   language plpgsql security definer set search_path = '' as $$
@@ -87,9 +74,80 @@
     return r;
   end $$;
 
-  create or replace function public.ws_finish_battle(p_kills integer, p_deaths integer, p_seconds integer, p_gold integer default 0) returns public.ws_players
+  alter table public.ws_players
+    add column if not exists color integer,
+    add column if not exists supplies jsonb not null default '{"heal":2,"armor":1,"power":1,"speed":1}',
+    add column if not exists keys jsonb not null default '{"bronze":1,"silver":0,"gold":0}',
+    add column if not exists missions jsonb not null default '{}',
+    add column if not exists missions_day date,
+    add column if not exists last_chest jsonb;
+
+  create or replace function public.ws_create_profile(p_username text) returns public.ws_players
   language plpgsql security definer set search_path = '' as $$
-  declare r public.ws_players; k integer; d integer; s integer; g integer;
+  declare r public.ws_players;
+  begin
+    if auth.uid() is null then raise exception 'not_authenticated'; end if;
+    select * into r from public.ws_players where id = auth.uid();
+    if found then return r; end if;
+    if p_username !~ '^[A-Za-z0-9_-]{3,16}$' then raise exception 'bad_username'; end if;
+    if exists (select 1 from public.ws_players where lower(username) = lower(p_username)) then raise exception 'username_taken'; end if;
+    insert into public.ws_players (id, username) values (auth.uid(), p_username) returning * into r;
+    return r;
+  end $$;
+
+  -- worm colours a player may pick (null = automatic colour)
+  create or replace function public.ws_set_color(p_color integer) returns public.ws_players
+  language plpgsql security definer set search_path = '' as $$
+  declare r public.ws_players;
+  begin
+    if p_color is not null and not (p_color = any (array[13652030,14191146,13150248,6990394,3057808,3835600,9070800,13654680,9067066,15261904,4210752,16743088])) then raise exception 'bad_color'; end if;
+    update public.ws_players set color = p_color where id = auth.uid() returning * into r;
+    if not found then raise exception 'no_profile'; end if;
+    return r;
+  end $$;
+
+  -- use one supply in battle
+  create or replace function public.ws_use_supply(p_kind text) returns integer
+  language plpgsql security definer set search_path = '' as $$
+  declare n integer;
+  begin
+    if p_kind not in ('heal','armor','power','speed') then raise exception 'bad_supply'; end if;
+    update public.ws_players set supplies = jsonb_set(supplies, array[p_kind], to_jsonb(coalesce((supplies->>p_kind)::int, 0) - 1))
+     where id = auth.uid() and coalesce((supplies->>p_kind)::int, 0) > 0
+     returning (supplies->>p_kind)::int into n;
+    if n is null then raise exception 'no_supply'; end if;
+    return n;
+  end $$;
+
+  -- internal: add a reward {"dew":n,"heal":n,...,"bronze":n,...}
+  create or replace function public.ws_grant(p_uid uuid, p_rw jsonb) returns void
+  language plpgsql security definer set search_path = '' as $$
+  declare k text; v integer;
+  begin
+    for k, v in select key, value::int from jsonb_each_text(p_rw) loop
+      if k = 'dew' then update public.ws_players set dew = dew + v where id = p_uid;
+      elsif k in ('heal','armor','power','speed') then update public.ws_players set supplies = jsonb_set(supplies, array[k], to_jsonb(coalesce((supplies->>k)::int, 0) + v)) where id = p_uid;
+      elsif k in ('bronze','silver','gold') then update public.ws_players set keys = jsonb_set(keys, array[k], to_jsonb(coalesce((keys->>k)::int, 0) + v)) where id = p_uid;
+      end if;
+    end loop;
+  end $$;
+
+  -- daily missions (must match MISSIONS in the game)
+  create or replace function public.ws_mission(p_id text, out stat text, out goal integer, out reward jsonb)
+  language sql immutable set search_path = '' as $$
+    select m.stat, m.goal, m.reward from (values
+      ('m1', 'kills',   10, '{"dew":60,"bronze":1}'::jsonb),
+      ('m2', 'battles',  3, '{"heal":1,"speed":1}'::jsonb),
+      ('m3', 'eats',     8, '{"dew":40,"armor":1}'::jsonb),
+      ('m4', 'caps',     1, '{"silver":1}'::jsonb),
+      ('m5', 'wins',     2, '{"silver":1,"power":1}'::jsonb),
+      ('m6', 'kills',   30, '{"gold":1}'::jsonb)
+    ) as m(id, stat, goal, reward) where m.id = p_id $$;
+
+  create or replace function public.ws_finish_battle(p_kills integer, p_deaths integer, p_seconds integer, p_gold integer default 0,
+    p_eats integer default 0, p_caps integer default 0, p_win integer default 0) returns public.ws_players
+  language plpgsql security definer set search_path = '' as $$
+  declare r public.ws_players; k integer; d integer; s integer; g integer; e integer; c integer; w integer;
   begin
     select * into r from public.ws_players where id = auth.uid() for update;
     if not found then raise exception 'no_profile'; end if;
@@ -97,15 +155,67 @@
     if s < 30 then return r; end if;
     k := greatest(0, least(coalesce(p_kills,0), greatest(1, s / 6)));
     d := greatest(0, least(coalesce(p_deaths,0), 300));
-    g := case when s >= 60 then greatest(0, least(coalesce(p_gold,0), 1)) else 0 end;  -- at most one golden dew per battle
+    g := case when s >= 60 then greatest(0, least(coalesce(p_gold,0), 1)) else 0 end;
+    e := greatest(0, least(coalesce(p_eats,0), s / 8 + 1));
+    c := greatest(0, least(coalesce(p_caps,0), 3));
+    w := case when s >= 60 and coalesce(p_win,0) > 0 then 1 else 0 end;
     update public.ws_players set kills = kills + k, deaths = deaths + d, battles = battles + 1,
       xp = xp + k * 10 + s / 10, dew = dew + k * 8 + s / 6 + g * 50, last_reward_at = now()
+    where id = auth.uid();
+    update public.ws_players set missions = '{}'::jsonb, missions_day = current_date where id = auth.uid() and missions_day is distinct from current_date;
+    update public.ws_players set missions = missions || jsonb_build_object(
+        'kills',   coalesce((missions->>'kills')::int, 0) + k,
+        'battles', coalesce((missions->>'battles')::int, 0) + 1,
+        'eats',    coalesce((missions->>'eats')::int, 0) + e,
+        'caps',    coalesce((missions->>'caps')::int, 0) + c,
+        'wins',    coalesce((missions->>'wins')::int, 0) + w)
     where id = auth.uid() returning * into r;
     return r;
   end $$;
 
-  revoke all on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text), public.ws_finish_battle(integer,integer,integer,integer) from public, anon;
-  grant execute on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text), public.ws_finish_battle(integer,integer,integer,integer) to authenticated;
+  create or replace function public.ws_claim_mission(p_id text) returns public.ws_players
+  language plpgsql security definer set search_path = '' as $$
+  declare r public.ws_players; m record;
+  begin
+    select * into m from public.ws_mission(p_id);
+    if m.stat is null then raise exception 'unknown_mission'; end if;
+    update public.ws_players set missions = '{}'::jsonb, missions_day = current_date where id = auth.uid() and missions_day is distinct from current_date;
+    select * into r from public.ws_players where id = auth.uid() for update;
+    if not found then raise exception 'no_profile'; end if;
+    if coalesce(r.missions->'claimed', '[]'::jsonb) ? p_id then raise exception 'already_claimed'; end if;
+    if coalesce((r.missions->>m.stat)::int, 0) < m.goal then raise exception 'not_done'; end if;
+    update public.ws_players set missions = jsonb_set(missions, '{claimed}', coalesce(missions->'claimed', '[]'::jsonb) || to_jsonb(p_id)) where id = auth.uid();
+    perform public.ws_grant(auth.uid(), m.reward);
+    select * into r from public.ws_players where id = auth.uid();
+    return r;
+  end $$;
+
+  -- open a chest with a key: random dew and supplies (server decides)
+  create or replace function public.ws_open_chest(p_tier text) returns public.ws_players
+  language plpgsql security definer set search_path = '' as $$
+  declare r public.ws_players; rw jsonb; kinds text[] := array['heal','armor','power','speed']; n integer; i integer; k text;
+  begin
+    if p_tier not in ('bronze','silver','gold') then raise exception 'bad_tier'; end if;
+    update public.ws_players set keys = jsonb_set(keys, array[p_tier], to_jsonb((keys->>p_tier)::int - 1))
+     where id = auth.uid() and coalesce((keys->>p_tier)::int, 0) > 0 returning * into r;
+    if not found then raise exception 'no_key'; end if;
+    if p_tier = 'bronze' then rw := jsonb_build_object('dew', 20 + floor(random() * 41)::int); n := case when random() < 0.5 then 1 else 0 end;
+    elsif p_tier = 'silver' then rw := jsonb_build_object('dew', 50 + floor(random() * 71)::int); n := 1 + floor(random() * 2)::int;
+    else rw := jsonb_build_object('dew', 120 + floor(random() * 131)::int); n := 2 + floor(random() * 3)::int; end if;
+    for i in 1..n loop k := kinds[1 + floor(random() * 4)::int]; rw := jsonb_set(rw, array[k], to_jsonb(coalesce((rw->>k)::int, 0) + 1)); end loop;
+    perform public.ws_grant(auth.uid(), rw);
+    update public.ws_players set last_chest = rw where id = auth.uid() returning * into r;
+    return r;
+  end $$;
+
+  revoke all on function public.ws_grant(uuid, jsonb) from public, anon, authenticated;
+  revoke all on function public.ws_set_color(integer), public.ws_use_supply(text), public.ws_claim_mission(text), public.ws_open_chest(text),
+    public.ws_finish_battle(integer,integer,integer,integer,integer,integer,integer) from public, anon;
+  grant execute on function public.ws_set_color(integer), public.ws_use_supply(text), public.ws_claim_mission(text), public.ws_open_chest(text),
+    public.ws_finish_battle(integer,integer,integer,integer,integer,integer,integer) to authenticated;
+
+  revoke all on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text) from public, anon;
+  grant execute on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text) to authenticated;
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=Noto+Serif+Armenian:wght@700;900&display=swap" rel="stylesheet">
@@ -158,6 +268,9 @@ input{-webkit-user-select:text;user-select:text}
   <symbol id="p-speed" viewBox="0 0 48 48"><g fill="#ffd02a"><circle cx="22" cy="24" r="9"/><circle cx="31" cy="20" r="7"/><circle cx="29" cy="30" r="6"/><circle cx="15" cy="30" r="5"/><circle cx="40" cy="12" r="2"/><circle cx="9" cy="16" r="2.4"/><circle cx="38" cy="36" r="2"/></g></symbol>
   <symbol id="p-energy" viewBox="0 0 48 48"><ellipse cx="17" cy="18" rx="9" ry="5" fill="#e8fbff" opacity=".7"/><ellipse cx="31" cy="18" rx="9" ry="5" fill="#e8fbff" opacity=".7"/><circle cx="24" cy="30" r="9" fill="#5ae8ff"/><circle cx="24" cy="18" r="4" fill="#2a3040"/></symbol>
   <symbol id="p-gold" viewBox="0 0 48 48"><path d="M24 4C20 14 11 21 11 30a13 13 0 0026 0c0-9-9-16-13-26z" fill="#ffc83a" stroke="#a87410" stroke-width="2"/><ellipse cx="19" cy="30" rx="3" ry="5" fill="#fff6c8"/></symbol>
+  <symbol id="k-bronze" viewBox="0 0 48 48"><circle cx="15" cy="24" r="9" fill="none" stroke="#e0a060" stroke-width="5"/><path d="M24 24h19v7m-7-7v6" fill="none" stroke="#e0a060" stroke-width="5" stroke-linecap="round"/></symbol>
+  <symbol id="k-silver" viewBox="0 0 48 48"><circle cx="15" cy="24" r="9" fill="none" stroke="#dfe5ee" stroke-width="5"/><path d="M24 24h19v7m-7-7v6" fill="none" stroke="#dfe5ee" stroke-width="5" stroke-linecap="round"/></symbol>
+  <symbol id="k-gold" viewBox="0 0 48 48"><circle cx="15" cy="24" r="9" fill="none" stroke="#ffc83a" stroke-width="5"/><path d="M24 24h19v7m-7-7v6" fill="none" stroke="#ffc83a" stroke-width="5" stroke-linecap="round"/></symbol>
   <symbol id="a-dash" viewBox="0 0 48 48"><path d="M8 36C18 32 26 22 38 10" fill="none" stroke="#e8dcc0" stroke-width="3.2" stroke-linecap="round"/><path d="M8 28c7-3 12-8 18-15M14 40c8-2 14-6 19-12" fill="none" stroke="#e8dcc0" stroke-width="2" stroke-linecap="round" opacity=".7"/></symbol>
 </svg>
 
@@ -182,35 +295,40 @@ input{-webkit-user-select:text;user-select:text}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center;border-radius:8px}
 .eye svg{width:24px;height:24px}.eye:hover{color:var(--ink)}
 .hint{font-size:12px;color:var(--mute);text-align:left;margin:-4px 0 8px}
+.langs{display:flex;justify-content:center;gap:4px;margin-bottom:10px}
+.lg{border:1px solid var(--line);background:rgba(0,0,0,.3);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;color:var(--mute);min-height:32px;min-width:44px}
+.lg.on{background:linear-gradient(180deg,#e8c882,#b98a48);color:#2a1a08;border-color:var(--bronze)}
 @media (max-height:520px){.authbox{padding:14px 18px}.logo{font-size:34px}.logo small{margin-top:4px}.tag{display:none}.f{margin-bottom:6px}.f input{padding:8px 10px}.tabs{margin-bottom:8px}}
 </style>
 <section id="auth" class="screen" hidden>
   <div class="authbox frame">
-    <h1 class="logo title">Wormstorm<small>Որդերի մարտեր անտառի հատակին</small></h1>
-    <p class="tag">Ընտրիր մարմինդ և զենքդ, մտիր մամռոտ մարտադաշտ, հավաքիր ցող և բարձրացրու կոչումդ։</p>
+    <div class="langs" data-langs></div>
+    <h1 class="logo title">Wormstorm<small data-t="auth.tagline"></small></h1>
+    <p class="tag" data-t="auth.intro"></p>
     <div class="tabs" role="tablist">
-      <button class="tab on" data-tab="in" role="tab">Մուտք</button>
-      <button class="tab" data-tab="up" role="tab">Գրանցում</button>
+      <button class="tab on" data-tab="in" role="tab" data-t="tab.in"></button>
+      <button class="tab" data-tab="up" role="tab" data-t="tab.up"></button>
     </div>
     <form id="authForm" novalidate>
-      <label class="f">Օգտանուն<input id="aName" autocomplete="username" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-      <div class="hint up-only" hidden>3–16 նշան՝ տառեր, թվեր, _ կամ -</div>
-      <label class="f" for="aPass" style="margin-bottom:0">Գաղտնաբառ</label>
-      <span class="pw f"><input id="aPass" type="password" autocomplete="current-password"><button type="button" class="eye" id="eyeBtn" aria-label="Ցույց տալ գաղտնաբառը"><svg><use href="#i-eye"/></svg></button></span>
-      <div class="hint up-only" hidden>Առնվազն 6 նիշ</div>
+      <label class="f"><span data-t="f.user"></span><input id="aName" autocomplete="username" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="latin"></label>
+      <div class="hint up-only" hidden data-t="hint.user"></div>
+      <label class="f" for="aPass" style="margin-bottom:0" data-t="f.pass"></label>
+      <span class="pw f"><input id="aPass" type="password" autocomplete="current-password"><button type="button" class="eye" id="eyeBtn" data-ta="eye.show"><svg><use href="#i-eye"/></svg></button></span>
+      <div class="hint up-only" hidden data-t="hint.pass"></div>
       <div class="msg" id="aMsg" role="status"></div>
-      <button class="btn wide" id="aBtn" type="submit">Մտնել</button>
+      <button class="btn wide" id="aBtn" type="submit" data-t="btn.login"></button>
     </form>
-    <div class="note" id="offNote" hidden>Սերվերը դեռ միացված չէ․ հաշիվը պահվում է միայն այս սարքում, մարտերը՝ բոտերի դեմ։</div>
+    <div class="note" id="offNote" hidden data-t="off.note"></div>
   </div>
 </section>
 <section id="nick" class="screen" hidden>
   <form class="authbox frame" id="nickForm">
     <h1 class="logo title">Wormstorm</h1>
-    <p class="tag">Ընտրիր անունը, որը կտեսնեն մյուս խաղացողները։</p>
-    <label class="f">Խաղացողի անուն<input id="nName" maxlength="16"></label>
+    <p class="tag" data-t="nick.intro"></p>
+    <label class="f"><span data-t="nick.label"></span><input id="nName" maxlength="16" autocapitalize="off" spellcheck="false"></label>
+    <div class="hint" data-t="hint.user"></div>
     <div class="msg" id="nMsg"></div>
-    <button class="btn wide">Շարունակել</button>
+    <button class="btn wide" data-t="btn.continue"></button>
   </form>
 </section>
 
@@ -259,6 +377,43 @@ input{-webkit-user-select:text;user-select:text}
 .tbl th{color:var(--mute);font-size:13px;font-weight:600}.tbl .n{text-align:right}
 .tbl tr.me td{color:var(--moss);font-weight:700}
 .help p{margin:0 0 10px}.help b{color:var(--bronze)}
+.side{overflow:auto}
+.nav{position:relative}.badge{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;border-radius:10px;background:#e0483a;color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.top-langs{margin:0}.top-langs .lg{min-height:34px;padding:2px 8px}
+.items.cols{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+.swc{border:2px solid var(--line);background:rgba(0,0,0,.25);border-radius:14px;padding:6px;display:grid;justify-items:center;gap:3px;min-height:54px}
+.swc span{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.35)}.swc small{font-size:10px;color:var(--mute)}
+.swc.sel{border-color:var(--bronze);box-shadow:0 0 14px rgba(200,160,100,.4)}
+.mlist{display:grid;gap:8px}
+.mi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mi.ready{border-color:var(--moss);box-shadow:0 0 14px rgba(155,208,74,.25)}.mi.got{opacity:.6}
+.mi .mt{display:flex;justify-content:space-between;gap:8px;grid-column:1}.mi .mt span{color:var(--mute);font-weight:700;white-space:nowrap}
+.mi .mbar{grid-column:1;height:8px;background:rgba(0,0,0,.4);border-radius:5px;overflow:hidden}.mi .mbar i{display:block;height:100%;background:linear-gradient(90deg,#6a9a2a,var(--moss))}
+.mi .mr{grid-column:1;display:flex;flex-wrap:wrap;gap:4px}
+.mi .btn{grid-column:2;grid-row:1/4;padding:8px 14px;min-height:40px;font-size:14px}
+.rw{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+.rw svg{width:16px;height:16px}
+.chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chest{display:grid;justify-items:center;gap:3px;text-align:center;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:8px}
+.chest.silver{border-color:#8a96a3}.chest.gold{border-color:#c89a28;box-shadow:0 0 16px rgba(255,200,60,.18)}
+.cart{width:100%;max-width:110px}.chest-svg{width:100%;height:auto;display:block}
+.chest b{font-size:14px;line-height:1.2}.chest small{font-size:11px;color:var(--mute);line-height:1.25;min-height:28px}
+.keyc{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700}.keyc svg{width:18px;height:18px}
+.chest .btn{padding:6px 10px;min-height:38px;font-size:13px;width:100%}
+.subh{margin:14px 0 6px;font-size:16px;font-family:"Noto Serif Armenian",serif}
+.inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.iv{display:grid;justify-items:center;background:rgba(0,0,0,.28);border-radius:12px;padding:6px;text-align:center}.iv svg{width:30px;height:30px}.iv b{font-size:16px}.iv span{font-size:10px;color:var(--mute);line-height:1.2}
+.costage{display:grid;place-items:center;height:170px}
+.cbox{position:relative;width:170px;animation:shake .7s ease-in-out}
+.cbox .lid{transform-origin:14px 48px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.cbox.open .lid{transform:rotate(-38deg) translate(-6px,-10px)}
+.cbox .burst{position:absolute;left:50%;top:35%;width:10px;height:10px;margin:-5px;border-radius:50%;background:radial-gradient(circle,#fff6c8,rgba(255,220,120,.6) 40%,transparent 70%);opacity:0;transition:all .6s}
+.cbox.open .burst{width:240px;height:240px;margin:-120px;opacity:.9}
+@keyframes shake{0%,100%{transform:none}20%{transform:rotate(-4deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
+.rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:4px 0 12px;opacity:0;transform:translateY(8px);transition:all .4s}
+.rewards.show{opacity:1;transform:none}.rewards .rw{font-size:15px;padding:6px 12px}.rewards .rw svg{width:22px;height:22px}
+#coGot{transition:opacity .4s;margin:6px 0}
+@media (max-height:540px){.costage{height:120px}.cbox{width:120px}.chests .chest small{display:none}}
 .pkhelp{display:grid;gap:6px;margin:0 0 12px}.pkh{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center;background:rgba(0,0,0,.22);border-radius:10px;padding:5px 8px}.pkh svg{width:36px;height:36px}.pkh b{display:block;color:var(--ink)!important;font-size:14px}.pkh span{font-size:13px;color:var(--mute)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .wname{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);font-family:"Noto Serif Armenian",serif;font-size:clamp(20px,3vw,30px);font-weight:900;color:#f4e6c0;text-shadow:0 2px 12px #000;pointer-events:none;white-space:nowrap}
@@ -286,25 +441,28 @@ input{-webkit-user-select:text;user-select:text}
 <section id="lair" class="screen" hidden>
   <header class="top frame">
     <div class="port"><svg><use href="#i-worm"/></svg></div>
-    <div class="prog" title="Առաջընթաց մինչև հաջորդ մակարդակ">
+    <div class="prog" data-tt="prog.title">
       <div class="pl"><span class="lv" id="uLvl">1</span><b id="uName"></b><span id="uRank"></span></div>
       <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="pbar"><i id="xpFill"></i><em id="xpPct">0%</em></div>
       <div class="pt"><span id="xpText"></span><span id="xpNext"></span></div>
     </div>
-    <div class="cur" title="Ցող"><svg><use href="#i-dew"/></svg><b id="uDew"></b></div>
+    <div class="cur" data-tt="dew"><svg><use href="#i-dew"/></svg><b id="uDew"></b></div>
     <div class="status" id="status"></div>
-    <button class="ibtn" id="sndBtn">Ձայն՝ միաց.</button>
-    <button class="ibtn" id="outBtn">Ելք</button>
+    <div class="langs top-langs" data-langs></div>
+    <button class="ibtn" id="sndBtn"></button>
+    <button class="ibtn" id="outBtn" data-t="logout"></button>
   </header>
   <nav class="side frame">
-    <button class="play" id="playBtn">ՄԱՐՏ</button>
-    <button class="nav on" data-p="den">Բույն</button>
-    <button class="nav" data-p="top">Վարկանիշ</button>
-    <button class="nav" data-p="help">Ինչպես խաղալ</button>
+    <button class="play" id="playBtn" data-t="fight"></button>
+    <button class="nav on" data-p="den" data-t="nav.den"></button>
+    <button class="nav" data-p="missions"><span data-t="nav.missions"></span><i class="badge" id="miBadge" hidden></i></button>
+    <button class="nav" data-p="chests"><span data-t="nav.chests"></span><i class="badge" id="chBadge" hidden></i></button>
+    <button class="nav" data-p="top" data-t="nav.top"></button>
+    <button class="nav" data-p="help" data-t="nav.help"></button>
   </nav>
   <div class="stagehole"></div>
   <main class="pane frame" id="p-den">
-    <div class="ktabs"><button class="kt on" data-k="body">Մարմին</button><button class="kt" data-k="weapon">Զենք</button></div>
+    <div class="ktabs"><button class="kt on" data-k="body" data-t="kt.body"></button><button class="kt" data-k="weapon" data-t="kt.weapon"></button><button class="kt" data-k="color" data-t="kt.color"></button></div>
     <h2 class="title" id="dName"></h2>
     <p class="d" id="dDesc"></p>
     <div id="dStats"></div>
@@ -313,25 +471,28 @@ input{-webkit-user-select:text;user-select:text}
     <div class="msg" id="dMsg"></div>
   </main>
   <main class="pane frame" id="p-top" hidden>
-    <h2 class="title">Վարկանիշ</h2><p class="d">Լավագույն 10 որդերը՝ ըստ փորձի։</p>
-    <table class="tbl"><thead><tr><th>#</th><th>Անուն</th><th>Կոչում</th><th class="n">XP</th></tr></thead><tbody id="topBody"></tbody></table>
+    <h2 class="title" data-t="nav.top"></h2><p class="d" data-t="top.desc"></p>
+    <table class="tbl"><thead><tr><th>#</th><th data-t="th.name"></th><th data-t="th.rank"></th><th class="n">XP</th></tr></thead><tbody id="topBody"></tbody></table>
+  </main>
+  <main class="pane frame" id="p-missions" hidden>
+    <h2 class="title" data-t="mi.title"></h2><p class="d" id="miDesc"></p>
+    <div class="mlist" id="mList"></div>
+    <div class="msg" id="miMsg"></div>
+  </main>
+  <main class="pane frame" id="p-chests" hidden>
+    <h2 class="title" data-t="ch.title"></h2><p class="d" data-t="ch.desc"></p>
+    <div class="chests" id="chList"></div>
+    <h3 class="subh" data-t="sup.inv"></h3>
+    <div class="inv" id="invList"></div>
+    <div class="msg" id="chMsg"></div>
   </main>
   <main class="pane frame" id="p-help" hidden>
-    <h2 class="title">Ինչպես խաղալ</h2>
+    <h2 class="title" data-t="nav.help"></h2>
     <div class="help">
-      <p><b>Հեռախոսով՝</b> էկրանի ձախ կեսում սեղմիր և պահիր․ կհայտնվի շրջան, մատը որ կողմ տանես, որդն այդ ուղղությամբ կգնա։ Աջ կեսում սեղմած պահիր՝ կրակելու համար։ Փոքր կոճակով որդը թաղվում է հողի տակ։</p>
-      <p><b>Համակարգչով՝</b> W A S D կամ սլաքներ՝ վերև, ներքև, ձախ, աջ։ Space կամ ձախ կլիկ՝ կրակ, Q՝ թաղվել, Tab՝ հաշիվ։</p>
-      <p><b>Տեսք՝</b> «Հետևից» կոճակով (կամ V ստեղնով) տեսախցիկը կանգնում է որդի հետևում, և դաշտը տեսնում ես ուղիղ առջևում՝ 3D-ով։ «Վերևից»-ով վերադառնում ես վերևի տեսքին։ Հետևի տեսքում W/S՝ առաջ-հետ, A/D՝ պտույտ, հեռախոսում ջոյստիկը վերև՝ առաջ, կողքեր՝ պտույտ։ Ընտրությունը հիշվում է։</p>
-      <p><b>Հարվածներ՝</b> զենքը վնասում է որդի ամբողջ մարմինը՝ գլուխից մինչև պոչ։</p>
-      <p><b>Զենքի ուղղություն (PC)՝</b> «&lt;» և «&gt;» ստեղներով (կամ Z և X) զենքը պտտվում է մարմնից անկախ, C՝ ուղղել առաջ։ Գետնի լուսավոր գիծը ցույց է տալիս, թե ուր է նշան բռնած։</p>
-      <p><b>Ժամանակ՝</b> ամեն մարտը տևում է 5 րոպե։ Ավարտին երևում է արդյունքների աղյուսակը։</p>
-      <p><b>Դրոշի գրավում 5×5՝</b> երկու բանակ՝ Կապույտներ և Կարմիրներ, դատարկ տեղերը լրացնում են բոտերը։ Վերցրու թշնամու դրոշը (պարզապես սողա վրայով), բեր քո բազայի լուսավոր շրջանակ, և քո բանակը հաշիվ կբացի։ Գրավել կարելի է միայն, երբ քո դրոշը բազայում է։ Եթե դրոշակիրը մահանում է, դրոշն ընկնում է․ դիպչելով սեփական ընկած դրոշին՝ այն վերադարձնում ես։ Որդի կողքի սլաքը ցույց է տալիս, թե ուր գնալ։ 3 գրավում կամ ավելի շատ գրավում 5 րոպեում = հաղթանակ։ Դրոշ տանելիս թաղվել չի կարելի, իսկ թիմակիցներին վնասել հնարավոր չէ։</p>
-      <p><b>Ընկերների հետ՝</b> «ՄԱՐՏ» → «Ստեղծել դաշտ», ուղարկիր կոդը կամ հղումը։ Ընկերը գրում է կոդը «Միանալ» դաշտում։</p>
-      <p><b>Նշանառում՝</b> կրակելիս որդը ինքն է թեթևակի շրջվում դեպի առջևում գտնվող մոտակա թշնամին։</p>
-      <p><b>Ուտելիքներ դաշտում՝</b> սողա վրայով, որ ուտես։</p>
+      <p data-th="help.phone"></p><p data-th="help.pc"></p><p data-th="help.view"></p><p data-th="help.ctf"></p>
+      <p data-th="help.food"></p>
       <div class="pkhelp" id="pkHelp"></div>
-      <p><b>Թաղվել՝</b> որդը մի պահ մտնում է հողի տակ, անխոցելի է և ավելի արագ։ Ծախսում է էներգիա։</p>
-      <p><b>Պարգև՝</b> մարտից դուրս գալիս ստանում ես XP և ցող՝ ըստ սպանությունների և մարտում մնացած ժամանակի (առնվազն 30 վայրկյան)։</p>
+      <p data-th="help.supplies"></p><p data-th="help.burrow"></p><p data-th="help.reward"></p><p data-th="help.friends"></p>
     </div>
   </main>
   <div class="wname" id="wName"></div>
@@ -379,49 +540,58 @@ input{-webkit-user-select:text;user-select:text}
 </style>
 <div class="modal" id="arenas" hidden>
   <div class="mbox frame">
-    <h2 class="title">Ընտրիր մարտը</h2>
+    <h2 class="title" data-t="ar.title"></h2>
     <div class="modes" id="modes"></div>
     <p class="mdesc" id="modeDesc"></p>
     <p class="sub" id="arenaNote"></p>
     <div class="maplist" id="mapList"></div>
     <div class="friends" id="friends">
-      <h3>Ընկերների հետ</h3>
+      <h3 data-t="fr.title"></h3>
       <div class="frow">
         <div class="fcol">
-          <span class="fl">Ստեղծել փակ դաշտ</span>
+          <span class="fl" data-t="fr.create"></span>
           <div class="mpick" id="mpick"></div>
-          <button class="btn wide" id="createBtn">Ստեղծել դաշտ</button>
+          <button class="btn wide" id="createBtn" data-t="fr.createBtn"></button>
         </div>
         <div class="fcol">
-          <span class="fl">Միանալ ընկերոջ դաշտին</span>
-          <input id="codeIn" maxlength="5" placeholder="Կոդ, օր.՝ MC7K2" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <span class="fl" data-t="fr.join"></span>
+          <input id="codeIn" maxlength="5" data-tp="fr.code" autocapitalize="characters" autocomplete="off" spellcheck="false">
           <small class="inside" id="inside"></small>
-          <button class="btn ghost wide" id="joinBtn">Միանալ</button>
+          <button class="btn ghost wide" id="joinBtn" data-t="fr.joinBtn"></button>
         </div>
       </div>
       <div class="msg" id="fMsg"></div>
     </div>
-    <button class="btn ghost wide" id="arenaClose">Հետ</button>
+    <button class="btn ghost wide" id="arenaClose" data-t="back"></button>
   </div>
 </div>
 <div class="modal" id="result" hidden>
-  <div class="mbox frame"><h2 class="title" id="rTitle"></h2><div class="rgrid" id="rGrid"></div><button class="btn wide" id="rOk">Վերադառնալ բույն</button></div>
+  <div class="mbox frame"><h2 class="title" id="rTitle"></h2><div class="rgrid" id="rGrid"></div><button class="btn wide" id="rOk" data-t="res.back"></button></div>
 </div>
 <div class="modal" id="codebox" hidden>
   <div class="mbox frame">
-    <h2 class="title">Դաշտը պատրաստ է</h2>
+    <h2 class="title" data-t="cb.ready"></h2>
     <p class="sub" id="cbMap"></p>
     <div class="bigcode" id="cbCode"></div>
-    <p class="sub">Ուղարկիր կոդը կամ հղումը ընկերներիդ։ Նրանք «ՄԱՐՏ» → «Միանալ» դաշտում կգրեն կոդը։</p>
-    <button class="btn ghost wide" id="cbShare">Կիսվել հղումով</button>
+    <p class="sub" data-t="cb.hint"></p>
+    <button class="btn ghost wide" id="cbShare" data-t="cb.share"></button>
     <div class="msg ok" id="cbMsg"></div>
-    <button class="btn wide" id="cbGo">Մտնել մարտ</button>
-    <button class="btn ghost wide" id="cbBack">Հետ</button>
+    <button class="btn wide" id="cbGo" data-t="cb.go"></button>
+    <button class="btn ghost wide" id="cbBack" data-t="back"></button>
+  </div>
+</div>
+<div class="modal" id="chestOpen" hidden>
+  <div class="mbox frame">
+    <h2 class="title" id="coTitle"></h2>
+    <div class="costage" id="coStage"></div>
+    <p class="sub" data-t="ch.got" id="coGot"></p>
+    <div class="rewards" id="coRw"></div>
+    <button class="btn wide" id="coOk" data-t="ok"></button>
   </div>
 </div>
 <div class="modal" id="confirm" hidden>
-  <div class="mbox frame"><h2 class="title">Լքե՞լ մարտը</h2><p class="sub">Պարգևը կհաշվարկվի մինչ այս պահը։</p>
-    <button class="btn wide" id="cYes">Այո, դուրս գալ</button><button class="btn ghost wide" id="cNo">Շարունակել մարտը</button></div>
+  <div class="mbox frame"><h2 class="title" data-t="cf.title"></h2><p class="sub" data-t="cf.sub"></p>
+    <button class="btn wide" id="cYes" data-t="cf.yes"></button><button class="btn ghost wide" id="cNo" data-t="cf.no"></button></div>
 </div>
 
 <!-- ================= BATTLE ================= -->
@@ -448,7 +618,7 @@ input{-webkit-user-select:text;user-select:text}
 .score b{font-family:"Noto Serif Armenian",serif;font-size:22px;color:#f4e6c0;font-variant-numeric:tabular-nums}
 .score small{grid-column:1/-1;text-align:center;font-weight:600;font-size:11px;color:var(--mute)}
 #battle.ctf .hinfo{display:none}
-@media (pointer:coarse) and (orientation:portrait){.score{top:calc(112px + env(safe-area-inset-top))}}
+@media (pointer:coarse) and (orientation:portrait){.score{top:calc(152px + env(safe-area-inset-top))}}
 .timer.low{color:#ff8a70;border-color:#c84a3a;animation:pulse 1s infinite}@keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
 .hinfo{top:calc(54px + env(safe-area-inset-top))}
 .fxs{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(96px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:none}
@@ -457,6 +627,13 @@ input{-webkit-user-select:text;user-select:text}
 .toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);background:rgba(14,18,10,.82);border:1px solid var(--bronze);border-radius:14px;padding:8px 16px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;white-space:nowrap}
 .toast.show{animation:toast 1.8s ease-out}@keyframes toast{0%{opacity:0;transform:translate(-50%,-30%)}12%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
 .fi.gold{border:1px solid #ffc83a;color:#ffd870}
+kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.12);border-radius:4px;padding:1px 4px;margin-left:5px;color:var(--bronze)}
+.sups{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:3}
+.sup{position:relative;width:54px;height:54px;border-radius:12px;border:2px solid var(--bronze2);background:radial-gradient(circle at 50% 30%,#3a3020,#15100a);display:grid;place-items:center;padding:0;touch-action:none}
+.sup svg{width:32px;height:32px}.sup b{position:absolute;right:3px;bottom:1px;font-size:12px;color:#fff;text-shadow:0 1px 2px #000}
+.sup kbd{position:absolute;left:2px;top:2px;margin:0;font-size:9px;padding:0 3px}
+.sup .cd{position:absolute;inset:0;border-radius:10px;background:conic-gradient(rgba(0,0,0,.72) calc(var(--c,0)*360deg),transparent 0);pointer-events:none}
+.sup.off{filter:grayscale(.9) brightness(.6)}
 .xhair{display:none;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;pointer-events:none;border-radius:50%;border:2px solid rgba(255,240,200,.85);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .xhair::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff0c8}
 #battle.fps .xhair{display:block}#battle.fps .hitmark{top:50%}
@@ -509,8 +686,8 @@ input{-webkit-user-select:text;user-select:text}
  .deadmsg{font-size:17px}
  .board{top:56px;max-height:calc(100% - 70px)}
 }
-@media (pointer:coarse) and (orientation:portrait){.timer{top:calc(78px + env(safe-area-inset-top));font-size:20px}.rz .zh{display:none}.lz .zh{bottom:auto;top:calc(96px + env(safe-area-inset-top));white-space:normal;max-width:170px;font-size:12px}}
-@media (pointer:coarse){.fxs{top:calc(74px + env(safe-area-inset-top))}.fxc svg{width:22px;height:22px}.toast{font-size:13px}}
+@media (pointer:coarse) and (orientation:portrait){.hud-r{top:calc(70px + env(safe-area-inset-top))}.hud-r .ibtn{padding:4px 9px;min-height:36px}.timer{top:calc(116px + env(safe-area-inset-top));font-size:20px}.fxs{top:calc(116px + env(safe-area-inset-top))}.rz .zh{display:none}.lz .zh{bottom:auto;top:calc(200px + env(safe-area-inset-top));white-space:normal;max-width:170px;font-size:12px}}
+@media (pointer:coarse){.pc-only{display:none}.sups{left:auto;right:calc(16px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));flex-direction:row;gap:6px}.sup{width:46px;height:46px}.sup svg{width:26px;height:26px}.fxs{top:calc(74px + env(safe-area-inset-top))}.fxc svg{width:22px;height:22px}.toast{font-size:13px}}
 @media (pointer:coarse) and (max-height:420px){.slot:first-child .sq{width:92px;height:92px}.slot:nth-child(2){margin-bottom:50px}}
 @media(max-width:860px){.hinfo{display:none}}@media(max-width:600px){.bar{grid-template-columns:18px 110px}}
 </style>
@@ -518,8 +695,8 @@ input{-webkit-user-select:text;user-select:text}
   <div class="stage"></div>
   <div class="under" id="under"></div>
   <div class="touch">
-    <div class="lz" id="lz"><span class="zh">Սեղմիր ու քաշիր՝ շարժվելու համար</span></div>
-    <div class="rz" id="rz"><span class="zh">Սեղմած պահիր՝ կրակելու համար</span></div>
+    <div class="lz" id="lz"><span class="zh" data-t="z.left"></span></div>
+    <div class="rz" id="rz"><span class="zh" data-t="z.right"></span></div>
     <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
   </div>
   <div class="hud-l">
@@ -530,22 +707,23 @@ input{-webkit-user-select:text;user-select:text}
     </div>
   </div>
   <div class="fxs" id="fxs"></div>
+  <div class="sups" id="sups"></div>
   <div class="toast" id="toast"></div>
   <div class="timer" id="timer">5:00</div>
   <div class="score" id="score" hidden></div>
   <div class="hinfo" id="hinfo"></div>
-  <div class="hud-r"><button class="ibtn" id="viewBtn">Հետևից</button><button class="ibtn" id="boardBtn">Հաշիվ</button><button class="ibtn" id="exitBtn">Դուրս գալ</button></div>
+  <div class="hud-r"><button class="ibtn" id="viewBtn"></button><button class="ibtn" id="boardBtn" data-t="b.board"></button><button class="ibtn" id="exitBtn"><span data-t="b.exit"></span><kbd class="pc-only">Esc</kbd></button></div>
   <div class="feed" id="feed"></div>
   <div class="slots">
-    <button class="slot" id="sFire" aria-label="Կրակ"><span class="sq"><svg id="sFireIcon"><use href="#w-acid"/></svg><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
-    <button class="slot" id="sBurrow" aria-label="Թաղվել"><span class="sq"><svg><use href="#a-burrow"/></svg><span class="cd"></span><span class="k">Q</span></span><span class="pips"><i></i><i></i><i></i></span></button>
+    <button class="slot" id="sFire" data-ta="b.fire"><span class="sq"><svg id="sFireIcon"><use href="#w-acid"/></svg><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
+    <button class="slot" id="sBurrow" data-ta="b.burrow"><span class="sq"><svg><use href="#a-burrow"/></svg><span class="cd"></span><span class="k">Q</span></span><span class="pips"><i></i><i></i><i></i></span></button>
   </div>
   <div class="dmgs" id="dmgs"></div>
   <div class="xhair"></div>
   <div class="hitmark" id="hitmark"></div>
   <div class="vign" id="vign"></div>
-  <div class="deadmsg" id="deadmsg" hidden>Քեզ խոցեցին։ Վերածնունդ <b>3</b></div>
-  <div class="board" id="board" hidden><table class="tbl"><thead><tr><th>#</th><th>Խաղացող</th><th>Զենք</th><th class="n">Սպան.</th><th class="n">Մահ</th></tr></thead><tbody></tbody></table></div>
+  <div class="deadmsg" id="deadmsg" hidden><span data-t="b.dead"></span> <b>3</b></div>
+  <div class="board" id="board" hidden><table class="tbl"><thead><tr><th>#</th><th data-t="th.player"></th><th data-t="th.weapon"></th><th class="n" data-t="th.kills"></th><th class="n" data-t="th.deaths"></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <div class="loading" id="loading">Wormstorm…</div>
@@ -612,13 +790,29 @@ const TEAMS = [
 ];
 const TEAM_SIZE = 5, CAPS_TO_WIN = 3;
 const teamColor = (team, name) => { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0; const pl = TEAMS[team].pal; return pl[h % pl.length]; };
+const WORM_COLORS = [0xd0503e, 0xd88a2a, 0xc8a828, 0x6aaa3a, 0x2ea890, 0x3a86d0, 0x8a68d0, 0xd05a98, 0x8a5a3a, 0xe8e0d0, 0x404040, 0xff7ab0];
+const SUPPLY_KINDS = ['heal', 'armor', 'power', 'speed'], SUPPLY_CD = 15;
+// must match ws_mission() in the SQL above
+const MISSIONS = [
+  { id: 'm1', stat: 'kills', goal: 10, rw: { dew: 60, bronze: 1 } },
+  { id: 'm2', stat: 'battles', goal: 3, rw: { heal: 1, speed: 1 } },
+  { id: 'm3', stat: 'eats', goal: 8, rw: { dew: 40, armor: 1 } },
+  { id: 'm4', stat: 'caps', goal: 1, rw: { silver: 1 } },
+  { id: 'm5', stat: 'wins', goal: 2, rw: { silver: 1, power: 1 } },
+  { id: 'm6', stat: 'kills', goal: 30, rw: { gold: 1 } },
+];
+const CHESTS = {
+  bronze: { wood: ['#7a4a26', '#4a2a14'], metal: ['#e0a060', '#a0602a', '#5a3214'], dew: [20, 60], sup: [0, 1], chance: 0.5 },
+  silver: { wood: ['#4a3a32', '#2a1e18'], metal: ['#f4f6fa', '#a8b2c0', '#5a6270'], dew: [50, 120], sup: [1, 2] },
+  gold: { wood: ['#6a1a1a', '#3a0a0a'], metal: ['#fff0a0', '#f0b820', '#8a5a08'], dew: [120, 250], sup: [2, 4] },
+};
 const POWER_MUL = 1.6, ARMOR_MUL = 0.5, SPEED_MUL = 1.45;
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 const RANKS = [[0, 'Թրթուր'], [100, 'Սողնակ'], [300, 'Հողափոր'], [700, 'Թունելագործ'], [1500, 'Արմատապահ'], [3000, 'Մամռապահ'], [6000, 'Անտառի որս'], [12000, 'Ստորգետնյա իշխան'], [25000, 'Հողի տիրակալ'], [50000, 'Փոթորկի որդ']];
 function rankOf(xp) {
   let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1][0]) i++;
   const cur = RANKS[i][0], next = RANKS[i + 1] ? RANKS[i + 1][0] : null;
-  return { level: i + 1, name: RANKS[i][1], next, frac: next ? (xp - cur) / (next - cur) : 1 };
+  return { level: i + 1, get name() { return RANKS[i][1]; }, next, frac: next ? (xp - cur) / (next - cur) : 1 };
 }
 // obstacles: [type, x, z, w, d, h] — types: log, stump, shroom, rock
 const MAPS = {
@@ -642,7 +836,166 @@ function colorFor(name) {
   let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return [0xd0503e, 0xd88a2a, 0xc8a828, 0x6aaa3a, 0x2ea890, 0x3a86d0, 0x8a68d0, 0xd05a98][h % 8];
 }
-const BOT_NAMES = ['Սողուն', 'Փշոտ', 'Գետնափոր', 'Կարմրիկ', 'Ճիճու', 'Լորիկ', 'Թրթուր', 'Պոչատ', 'Ծիլիկ', 'Մամռիկ', 'Կոճղիկ', 'Թաղիկ'];
+const BOT_NAMES = ['Max', 'Leo', 'Rex', 'Toby', 'Milo', 'Finn', 'Otto', 'Jax', 'Ruby', 'Nova', 'Luna', 'Zed', 'Kai', 'Ivy'];
+// =====================================================================
+// LANGUAGES (hy / ru / en)
+// =====================================================================
+const LANGS = ['hy', 'ru', 'en'];
+let LANG = (() => { try { const s = localStorage.getItem('wormstormLang'); if (LANGS.includes(s)) return s; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return n === 'ru' ? 'ru' : n === 'hy' ? 'hy' : n === 'en' ? 'en' : 'hy'; })();
+const LI = () => LANGS.indexOf(LANG);
+const TX = {
+  'auth.tagline': ['Որդերի մարտեր անտառի հատակին', 'Битвы червей на лесной подстилке', 'Worm battles on the forest floor'],
+  'auth.intro': ['Ընտրիր մարմինդ և զենքդ, մտիր մամռոտ մարտադաշտ, հավաքիր ցող և բարձրացրու կոչումդ։', 'Выбери тело и оружие, выходи на мшистое поле боя, собирай росу и повышай звание.', 'Pick your body and weapon, enter the mossy battlefield, collect dew and rise through the ranks.'],
+  'tab.in': ['Մուտք', 'Вход', 'Log in'], 'tab.up': ['Գրանցում', 'Регистрация', 'Sign up'],
+  'f.user': ['Օգտանուն', 'Имя пользователя', 'Username'], 'f.pass': ['Գաղտնաբառ', 'Пароль', 'Password'],
+  'hint.user': ['3–16 նշան՝ միայն անգլերեն տառեր, թվեր, _ կամ -', '3–16 символов: только латинские буквы, цифры, _ или -', '3–16 characters: English letters, digits, _ or - only'],
+  'hint.pass': ['Առնվազն 6 նիշ', 'Не меньше 6 символов', 'At least 6 characters'],
+  'btn.login': ['Մտնել', 'Войти', 'Log in'], 'btn.signup': ['Գրանցվել', 'Зарегистрироваться', 'Sign up'],
+  'off.note': ['Սերվերը դեռ միացված չէ․ հաշիվը պահվում է միայն այս սարքում, մարտերը՝ բոտերի դեմ։', 'Сервер ещё не подключён: аккаунт хранится только на этом устройстве, бои — против ботов.', 'The server is not connected yet: your account is stored on this device only, battles are against bots.'],
+  'eye.show': ['Ցույց տալ գաղտնաբառը', 'Показать пароль', 'Show password'], 'eye.hide': ['Թաքցնել գաղտնաբառը', 'Скрыть пароль', 'Hide password'],
+  'nick.intro': ['Ընտրիր անունը, որը կտեսնեն մյուս խաղացողները։', 'Выбери имя, которое увидят другие игроки.', 'Choose the name other players will see.'],
+  'nick.label': ['Խաղացողի անուն', 'Имя игрока', 'Player name'], 'btn.continue': ['Շարունակել', 'Продолжить', 'Continue'],
+  'err.badUser': ['Օգտանունը՝ 3–16 նշան, միայն անգլերեն տառեր, թվեր, _ կամ -', 'Имя: 3–16 символов, только латинские буквы, цифры, _ или -', 'Username: 3–16 characters, English letters, digits, _ or - only'],
+  'err.shortPass': ['Գաղտնաբառը՝ առնվազն 6 նիշ', 'Пароль — не меньше 6 символов', 'Password must be at least 6 characters'],
+  'err.login': ['Սխալ օգտանուն կամ գաղտնաբառ', 'Неверное имя или пароль', 'Wrong username or password'],
+  'err.taken': ['Այս օգտանունն արդեն զբաղված է', 'Это имя уже занято', 'This username is already taken'],
+  'err.confirm': ['Սերվերում միացված է էլ. փոստի հաստատումը․ Supabase-ում անջատիր «Confirm email»-ը', 'На сервере включено подтверждение почты: отключи «Confirm email» в Supabase', 'E-mail confirmation is on: turn off "Confirm email" in Supabase'],
+  'err.noDew': ['Ցողը չի բավականացնում', 'Не хватает росы', 'Not enough dew'], 'err.owned': ['Արդեն քոնն է', 'Уже есть', 'Already owned'],
+  'err.notOwned': ['Նախ ձեռք բեր այս իրը', 'Сначала купи этот предмет', 'Buy this item first'], 'err.net': ['Կապ չկա սերվերի հետ', 'Нет связи с сервером', 'No connection to the server'],
+  'err.rate': ['Շատ փորձեր․ սպասիր մի քիչ', 'Слишком много попыток, подожди', 'Too many attempts, please wait'],
+  'err.noKey': ['Բանալի չկա', 'Нет ключа', 'No key'], 'err.noSupply': ['Այս պաշարը վերջացել է', 'Этот припас закончился', 'You are out of this supply'],
+  'err.notDone': ['Առաջադրանքը դեռ կատարված չէ', 'Задание ещё не выполнено', 'Mission not completed yet'], 'err.claimed': ['Պարգևն արդեն ստացել ես', 'Награда уже получена', 'Reward already claimed'],
+  'prog.title': ['Առաջընթաց մինչև հաջորդ մակարդակ', 'Прогресс до следующего уровня', 'Progress to the next level'], 'dew': ['Ցող', 'Роса', 'Dew'],
+  'snd.on': ['Ձայն՝ միաց.', 'Звук: вкл.', 'Sound: on'], 'snd.off': ['Ձայն՝ անջատ.', 'Звук: выкл.', 'Sound: off'], 'logout': ['Ելք', 'Выход', 'Log out'],
+  'fight': ['ՄԱՐՏ', 'В БОЙ', 'BATTLE'], 'nav.den': ['Բույն', 'Логово', 'Den'], 'nav.missions': ['Առաջադրանքներ', 'Задания', 'Missions'], 'nav.chests': ['Արկղեր', 'Сундуки', 'Chests'],
+  'nav.top': ['Վարկանիշ', 'Рейтинг', 'Ranking'], 'nav.help': ['Ինչպես խաղալ', 'Как играть', 'How to play'],
+  'kt.body': ['Մարմին', 'Тело', 'Body'], 'kt.weapon': ['Զենք', 'Оружие', 'Weapon'], 'kt.color': ['Գույն', 'Цвет', 'Colour'],
+  'equipped': ['Միացված', 'Надето', 'Equipped'], 'equippedBtn': ['Միացված է', 'Надето', 'Equipped'], 'owned': ['Քոնն է', 'Есть', 'Owned'],
+  'equip': ['Միացնել', 'Надеть', 'Equip'], 'buy': ['Ձեռք բերել', 'Купить', 'Buy'],
+  'st.hp': ['Կյանք', 'Жизнь', 'Health'], 'st.speed': ['Արագություն', 'Скорость', 'Speed'], 'st.turn': ['Պտույտ', 'Поворот', 'Turning'],
+  'st.dmg': ['Վնաս', 'Урон', 'Damage'], 'st.dps': ['Վնաս/վրկ', 'Урон/сек', 'Damage/s'], 'st.rpm': ['Կրակ/րոպե', 'Выстр./мин', 'Shots/min'],
+  'st.range': ['Հեռավորություն', 'Дальность', 'Range'], 'st.splash': ['Պայթյուն', 'Взрыв', 'Splash'], 'st.cont': ['անընդհ.', 'непрер.', 'cont.'], 'unit.m': ['մ', 'м', 'm'],
+  'color.title': ['Որդի գույնը', 'Цвет червя', 'Worm colour'],
+  'color.desc': ['Ընտրիր, թե ինչ գույնով կերևա քո որդը մարտում։ «Դրոշի գրավում» ռեժիմում գույնը որոշում է բանակը։', 'Выбери цвет своего червя в бою. В режиме «Захват флага» цвет задаёт команда.', 'Choose how your worm looks in battle. In Capture the Flag your army decides the colour.'],
+  'color.auto': ['Ավտոմատ', 'Авто', 'Auto'], 'color.saved': ['Գույնը պահպանվեց', 'Цвет сохранён', 'Colour saved'],
+  'top.desc': ['Լավագույն 10 որդերը՝ ըստ փորձի։', 'Лучшие 10 червей по опыту.', 'Top 10 worms by experience.'],
+  'th.name': ['Անուն', 'Имя', 'Name'], 'th.rank': ['Կոչում', 'Звание', 'Rank'], 'loading': ['Բեռնվում է…', 'Загрузка…', 'Loading…'], 'nobody': ['Դեռ ոչ ոք չկա', 'Пока никого', 'Nobody yet'],
+  'xp.to': ['{n} XP մինչև «{r}»', '{n} XP до «{r}»', '{n} XP to "{r}"'], 'xp.max': ['Բարձրագույն կոչում', 'Высшее звание', 'Highest rank'],
+  'st.online': ['Օնլայն՝ {n}', 'Онлайн: {n}', 'Online: {n}'], 'st.noconn': ['Կապ չկա', 'Нет связи', 'Offline'], 'st.bots': ['Բոտերի ռեժիմ', 'Режим ботов', 'Bots mode'],
+  'help.phone': ['<b>Հեռախոսով՝</b> էկրանի ձախ կեսում սեղմիր և պահիր․ կհայտնվի շրջան, մատը որ կողմ տանես, որդն այդ ուղղությամբ կգնա։ Աջ կեսում սեղմած պահիր՝ կրակելու համար։', '<b>На телефоне:</b> зажми левую половину экрана — появится круг; куда ведёшь палец, туда ползёт червь. Удерживай правую половину, чтобы стрелять.', '<b>On a phone:</b> press and hold the left half of the screen — a circle appears; drag your finger and the worm crawls that way. Hold the right half to shoot.'],
+  'help.pc': ['<b>Համակարգչով՝</b> W A S D կամ սլաքներ՝ շարժում, Space կամ ձախ կլիկ՝ կրակ, Q՝ թաղվել, 1–4՝ պաշարներ, Tab՝ հաշիվ, V՝ տեսք, Esc՝ դուրս գալ մարտից։ «&lt;» և «&gt;» (կամ Z, X) ստեղներով զենքը պտտվում է, C՝ ուղղել առաջ։', '<b>На компьютере:</b> W A S D или стрелки — движение, Space или левый клик — огонь, Q — зарыться, 1–4 — припасы, Tab — счёт, V — вид, Esc — выйти из боя. Клавиши «&lt;» и «&gt;» (или Z, X) поворачивают оружие, C — прямо.', '<b>On a computer:</b> W A S D or arrows to move, Space or left click to shoot, Q to burrow, 1–4 supplies, Tab score, V view, Esc to leave the battle. The "&lt;" and "&gt;" keys (or Z, X) turn the weapon, C straightens it.'],
+  'help.view': ['<b>Տեսք՝</b> «Հետևից» կոճակով տեսախցիկը կանգնում է որդի հետևում, «Վերևից»-ով՝ վերադառնում ես վերևի տեսքին։', '<b>Вид:</b> кнопка «Сзади» ставит камеру за червём, «Сверху» — возвращает вид сверху.', '<b>View:</b> "Behind" puts the camera behind your worm, "Top" brings back the view from above.'],
+  'help.ctf': ['<b>Դրոշի գրավում 5×5՝</b> վերցրու թշնամու դրոշը, բեր քո բազա և բացիր հաշիվը։ Գրավել կարելի է, երբ քո դրոշը բազայում է։ 3 գրավում = հաղթանակ։', '<b>Захват флага 5×5:</b> укради флаг врага и принеси на свою базу. Захват засчитывается, если твой флаг на базе. 3 захвата = победа.', '<b>Capture the Flag 5×5:</b> steal the enemy flag and bring it to your base. A capture counts only while your own flag is home. 3 captures win.'],
+  'help.food': ['<b>Ուտելիքներ դաշտում՝</b> սողա վրայով, որ ուտես։', '<b>Еда на поле:</b> проползи по ней, чтобы съесть.', '<b>Food on the field:</b> crawl over it to eat it.'],
+  'help.supplies': ['<b>Պաշարներ՝</b> նույն ուժեղացումները, բայց քո պայուսակում։ Օգտագործիր մարտում՝ 1–4 ստեղներով կամ կոճակներով։ Ստանում ես առաջադրանքներից և արկղերից։', '<b>Припасы:</b> те же усиления, но в твоём рюкзаке. Используй в бою клавишами 1–4 или кнопками. Их дают задания и сундуки.', '<b>Supplies:</b> the same boosts, but in your backpack. Use them in battle with keys 1–4 or the buttons. You get them from missions and chests.'],
+  'help.burrow': ['<b>Թաղվել՝</b> որդը մի պահ մտնում է հողի տակ, անխոցելի է և ավելի արագ։ Ծախսում է էներգիա։', '<b>Зарыться:</b> червь ненадолго уходит под землю, неуязвим и быстрее. Тратит энергию.', '<b>Burrow:</b> the worm dives underground for a moment, invulnerable and faster. Costs energy.'],
+  'help.reward': ['<b>Պարգև՝</b> մարտից հետո ստանում ես XP և ցող՝ ըստ սպանությունների և ժամանակի (առնվազն 30 վայրկյան)։', '<b>Награда:</b> после боя получаешь опыт и росу за убийства и время (не меньше 30 секунд).', '<b>Reward:</b> after a battle you get XP and dew for kills and time played (at least 30 seconds).'],
+  'help.friends': ['<b>Ընկերների հետ՝</b> «ՄԱՐՏ» → «Ստեղծել դաշտ», ուղարկիր կոդը կամ հղումը։', '<b>С друзьями:</b> «В БОЙ» → «Создать поле», отправь код или ссылку.', '<b>With friends:</b> "BATTLE" → "Create field", send the code or link.'],
+  'ar.title': ['Ընտրիր մարտը', 'Выбери бой', 'Choose a battle'],
+  'ar.noteOn': ['Օնլայն՝ {n} խաղացող։ Ցուցակը թարմանում է իրական ժամանակում։', 'Онлайн: {n} игроков. Список обновляется в реальном времени.', 'Online: {n} players. The list updates live.'],
+  'ar.noteOff': ['Սերվերի հետ կապ չկա․ կխաղաս բոտերի դեմ։', 'Нет связи с сервером — играешь против ботов.', 'No server connection — you will play against bots.'],
+  'ar.empty': ['Դատարկ է․ առաջինը մտիր, բոտերը կմիանան', 'Пусто: заходи первым, боты присоединятся', 'Empty: be the first, bots will join'],
+  'ar.botsOnly': ['Բոտերի դեմ մարտ', 'Бой с ботами', 'Battle against bots'], 'ar.people': ['մարդ', 'чел.', 'players'], 'ar.bots': ['+{n} բոտ', '+{n} ботов', '+{n} bots'],
+  'ar.blue': ['{n} կապույտ', '{n} синих', '{n} blue'], 'ar.red': ['{n} կարմիր', '{n} красных', '{n} red'], 'ar.botsWord': ['բոտեր', 'боты', 'bots'],
+  'ar.full': ['Այս մարտադաշտը լեցուն է, ընտրիր մեկ ուրիշը։', 'Это поле заполнено, выбери другое.', 'This field is full, pick another one.'],
+  'fr.title': ['Ընկերների հետ', 'С друзьями', 'With friends'], 'fr.create': ['Ստեղծել փակ դաշտ', 'Создать закрытое поле', 'Create a private field'],
+  'fr.createBtn': ['Ստեղծել դաշտ', 'Создать поле', 'Create field'], 'fr.join': ['Միանալ ընկերոջ դաշտին', 'Войти к другу', 'Join a friend'],
+  'fr.code': ['Կոդ, օր.՝ MC7K2', 'Код, напр.: MC7K2', 'Code, e.g. MC7K2'], 'fr.joinBtn': ['Միանալ', 'Войти', 'Join'], 'back': ['Հետ', 'Назад', 'Back'],
+  'fr.inside': ['ներսում՝ {n}', 'внутри: {n}', 'inside: {n}'], 'fr.nobody': ['դեռ ոչ ոք չկա', 'пока никого', 'nobody yet'], 'fr.bad': ['Սխալ կոդ', 'Неверный код', 'Wrong code'],
+  'fr.fmt': ['Կոդը 5 նշան է, օր.՝ MC7K2', 'Код из 5 символов, напр.: MC7K2', 'The code has 5 characters, e.g. MC7K2'],
+  'fr.needConn': ['Ընկերների հետ խաղալու համար պետք է կապ սերվերի հետ', 'Для игры с друзьями нужна связь с сервером', 'Playing with friends needs a server connection'],
+  'fr.invited': ['Քեզ հրավիրել են․ սեղմիր «Միանալ»', 'Тебя пригласили — нажми «Войти»', 'You have been invited — press "Join"'], 'fr.full': ['Այս դաշտը լեցուն է', 'Это поле заполнено', 'This field is full'],
+  'cb.ready': ['Դաշտը պատրաստ է', 'Поле готово', 'Field is ready'],
+  'cb.hint': ['Ուղարկիր կոդը կամ հղումը ընկերներիդ։ Նրանք «ՄԱՐՏ» → «Միանալ» դաշտում կգրեն կոդը։', 'Отправь код или ссылку друзьям. Они введут код в «В БОЙ» → «Войти».', 'Send the code or link to your friends. They enter it in "BATTLE" → "Join".'],
+  'cb.share': ['Կիսվել հղումով', 'Поделиться ссылкой', 'Share link'], 'cb.go': ['Մտնել մարտ', 'В бой', 'Enter battle'], 'cb.copied': ['Հղումը պատճենվեց', 'Ссылка скопирована', 'Link copied'],
+  'cb.text': ['Արի խաղանք Wormstorm․ կոդ՝ {c}', 'Давай сыграем в Wormstorm, код: {c}', "Let's play Wormstorm, code: {c}"],
+  'cf.title': ['Լքե՞լ մարտը', 'Покинуть бой?', 'Leave the battle?'], 'cf.sub': ['Պարգևը կհաշվարկվի մինչ այս պահը։', 'Награда будет посчитана на этот момент.', 'Your reward is counted up to now.'],
+  'cf.yes': ['Այո, դուրս գալ', 'Да, выйти', 'Yes, leave'], 'cf.no': ['Շարունակել մարտը', 'Продолжить бой', 'Keep fighting'],
+  'res.newRank': ['Նոր կոչում՝ {r}!', 'Новое звание: {r}!', 'New rank: {r}!'], 'res.left': ['Դուրս եկար մարտից', 'Ты вышел из боя', 'You left the battle'],
+  'res.draw': ['Ոչ-ոքի', 'Ничья', 'Draw'], 'res.win': ['Հաղթանակ!', 'Победа!', 'Victory!'], 'res.lose': ['Պարտություն', 'Поражение', 'Defeat'], 'res.ended': ['Մարտն ավարտվեց', 'Бой окончен', 'Battle over'],
+  'res.place': ['Տեղ', 'Место', 'Place'], 'res.kd': ['Սպան. / Մահ', 'Убийств / Смертей', 'Kills / Deaths'], 'res.gold': [' (ոսկե ցող՝ +50)', ' (золотая роса: +50)', ' (golden dew: +50)'],
+  'res.caps': ['{team} · քո գրավումները՝ {n}', '{team} · твоих захватов: {n}', '{team} · your captures: {n}'],
+  'res.noReward': ['Պարգև չկա․ մարտում պետք է մնալ առնվազն 30 վայրկյան։', 'Награды нет: нужно пробыть в бою не меньше 30 секунд.', 'No reward: stay in battle for at least 30 seconds.'],
+  'res.back': ['Վերադառնալ բույն', 'Вернуться в логово', 'Back to the den'],
+  'z.left': ['Սեղմիր ու քաշիր՝ շարժվելու համար', 'Зажми и веди — движение', 'Press and drag to move'], 'z.right': ['Սեղմած պահիր՝ կրակելու համար', 'Удерживай — огонь', 'Hold to shoot'],
+  'v.top': ['Վերևից', 'Сверху', 'Top'], 'v.behind': ['Հետևից', 'Сзади', 'Behind'], 'b.board': ['Հաշիվ', 'Счёт', 'Score'], 'b.exit': ['Դուրս գալ', 'Выйти', 'Leave'],
+  'b.fire': ['Կրակ', 'Огонь', 'Fire'], 'b.burrow': ['Թաղվել', 'Зарыться', 'Burrow'], 'b.dead': ['Քեզ խոցեցին։ Վերածնունդ', 'Тебя сразили. Возрождение', 'You were taken down. Respawn in'],
+  'th.player': ['Խաղացող', 'Игрок', 'Player'], 'th.weapon': ['Զենք', 'Оружие', 'Weapon'], 'th.kills': ['Սպան.', 'Убийств', 'Kills'], 'th.deaths': ['Մահ', 'Смертей', 'Deaths'],
+  'h.online': ['օնլայն', 'онлайн', 'online'], 'h.bots': ['բոտերի հետ', 'с ботами', 'vs bots'], 'h.code': ['կոդ՝ {c}', 'код: {c}', 'code: {c}'],
+  'h.worms': ['{n} որդ', '{n} червей', '{n} worms'], 'h.kd': ['{k} սպան. / {d} մահ', '{k} убийств / {d} смертей', '{k} kills / {d} deaths'],
+  'fl.home': ['բազայում', 'на базе', 'at base'], 'fl.carried': ['գողացել են', 'украден', 'stolen'], 'fl.dropped': ['ընկած է', 'брошен', 'dropped'],
+  'fl.status': ['Մեր դրոշը՝ {a} · Նրանցը՝ {b}', 'Наш флаг: {a} · Их флаг: {b}', 'Our flag: {a} · Theirs: {b}'],
+  'fl.take': ['{who}-ը վերցրեց {team} դրոշը', '{who} взял флаг {team}', '{who} took the {team} flag'],
+  'fl.ret': ['{team} դրոշը վերադարձավ բազա', 'Флаг {team} вернулся на базу', 'The {team} flag is back at base'],
+  'fl.drop': ['{team} դրոշը ընկավ', 'Флаг {team} брошен', 'The {team} flag was dropped'],
+  'fl.cap': ['{team} գրավեցին դրոշը! {a} : {b}', '{team} захватили флаг! {a} : {b}', '{team} captured the flag! {a} : {b}'],
+  'gold.ate': ['{who}-ը կերավ ոսկե ցողակաթիլը', '{who} съел золотую росинку', '{who} ate the golden dew'],
+  'gold.fell': ['Ոսկե ցողակաթիլ է ընկել դաշտում!', 'На поле упала золотая росинка!', 'A golden dew drop fell on the field!'],
+  'sup.used': ['{name}․ {desc}', '{name}: {desc}', '{name}: {desc}'], 'sup.inv': ['Քո պաշարները', 'Твои припасы', 'Your supplies'],
+  'mi.title': ['Առաջադրանքներ', 'Задания', 'Missions'],
+  'mi.desc': ['Կատարիր առաջադրանքները և ստացիր ցող, պաշարներ ու բանալիներ։ Թարմանում են ամեն օր, հաջորդը՝ {t} հետո։', 'Выполняй задания и получай росу, припасы и ключи. Обновляются каждый день, следующие через {t}.', 'Complete missions to get dew, supplies and keys. They refresh daily, next in {t}.'],
+  'mi.kills': ['Սպանիր {n} որդ', 'Убей {n} червей', 'Defeat {n} worms'], 'mi.battles': ['Մասնակցիր {n} մարտի', 'Сыграй {n} боя', 'Play {n} battles'],
+  'mi.eats': ['Կեր {n} ուտելիք դաշտում', 'Съешь {n} еды на поле', 'Eat {n} food on the field'], 'mi.caps': ['Գրավիր {n} դրոշ', 'Захвати {n} флаг', 'Capture {n} flag'],
+  'mi.wins': ['Հաղթիր {n} մարտում', 'Победи в {n} боях', 'Win {n} battles'],
+  'mi.claim': ['Ստանալ', 'Забрать', 'Claim'], 'mi.claimed': ['Ստացված է', 'Получено', 'Claimed'], 'mi.got': ['Պարգևը ստացված է', 'Награда получена', 'Reward received'],
+  'ch.title': ['Արկղեր', 'Сундуки', 'Chests'],
+  'ch.desc': ['Բացիր արկղը համապատասխան բանալիով։ Ներսում պատահական քանակով ցող և պաշարներ են։', 'Открой сундук подходящим ключом. Внутри — случайное количество росы и припасов.', 'Open a chest with the matching key. Inside: a random amount of dew and supplies.'],
+  'ch.bronze': ['Բրոնզե արկղ', 'Бронзовый сундук', 'Bronze chest'], 'ch.silver': ['Արծաթե արկղ', 'Серебряный сундук', 'Silver chest'], 'ch.gold': ['Ոսկե արկղ', 'Золотой сундук', 'Golden chest'],
+  'ch.bronzeIn': ['20–60 ցող, երբեմն 1 պաշար', '20–60 росы, иногда 1 припас', '20–60 dew, sometimes 1 supply'],
+  'ch.silverIn': ['50–120 ցող և 1–2 պաշար', '50–120 росы и 1–2 припаса', '50–120 dew and 1–2 supplies'],
+  'ch.goldIn': ['120–250 ցող և 2–4 պաշար', '120–250 росы и 2–4 припаса', '120–250 dew and 2–4 supplies'],
+  'ch.keys': ['Բանալի՝ {n}', 'Ключей: {n}', 'Keys: {n}'], 'ch.open': ['Բացել', 'Открыть', 'Open'], 'ch.got': ['Արկղից ստացար', 'Из сундука выпало', 'You got'], 'ok': ['Հիանալի', 'Отлично', 'Great'],
+  'key.bronze': ['Բրոնզե բանալի', 'Бронзовый ключ', 'Bronze key'], 'key.silver': ['Արծաթե բանալի', 'Серебряный ключ', 'Silver key'], 'key.gold': ['Ոսկե բանալի', 'Золотой ключ', 'Golden key'],
+  'rw.dew': ['{n} ցող', '{n} росы', '{n} dew'],
+  'lang': ['Լեզու', 'Язык', 'Language'],
+};
+function tr(k, v) {
+  const a = TX[k]; let s = a ? (a[LI()] != null ? a[LI()] : a[0]) : k;
+  if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]);
+  return s;
+}
+// catalogue names/descriptions per language
+const TRN = {
+  bodies: {
+    swift: [['Սլացիկ', 'Стремительный', 'Swift'], ['Թեթև, ճկուն որդ՝ քիչ կյանքով, բայց անհասանելի արագությամբ։', 'Лёгкий гибкий червь: мало жизни, но непревзойдённая скорость.', 'A light, nimble worm: little health but unmatched speed.']],
+    hunter: [['Որսորդ', 'Охотник', 'Hunter'], ['Հավասարակշռված որսորդ՝ ամուր մաշկով և լավ արագությամբ։', 'Сбалансированный охотник с крепкой кожей и хорошей скоростью.', 'A balanced hunter with tough skin and good speed.']],
+    titan: [['Տիտան', 'Титан', 'Titan'], ['Հսկա որդ՝ կեղևե զրահով։ Դանդաղ է, բայց գրեթե անխորտակելի։', 'Огромный червь в коре-броне. Медленный, но почти несокрушимый.', 'A giant worm in bark armour. Slow but nearly unbreakable.']],
+  },
+  weapons: {
+    acid: [['Թթվաթուք', 'Кислотоплюй', 'Acid Spitter'], ['Թքում է թթվի կաթիլներ միջին հեռավորության վրա։', 'Плюётся каплями кислоты на среднюю дистанцию.', 'Spits acid drops at medium range.']],
+    spore: [['Սպորամպ', 'Споровое облако', 'Spore Cloud'], ['Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', 'Ядовитое облако спор вблизи — ранит всех впереди.', 'A poisonous spore cloud at close range that hurts everyone in front.']],
+    seeds: [['Սերմնացան', 'Семяпулемёт', 'Seed Gun'], ['Երկու փողից արագ կրակում է պինդ սերմերով։', 'Быстро стреляет твёрдыми семенами из двух стволов.', 'Rapid-fires hard seeds from two barrels.']],
+    bomb: [['Սնկառումբ', 'Грибомёт', 'Shroom Bomb'], ['Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', 'Бросает взрывающийся гриб, ранящий всех вокруг.', 'Lobs an exploding mushroom that hurts everyone around.']],
+    thorn: [['Փշասլաք', 'Шип-копьё', 'Thorn Lance'], ['Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', 'Заряжается и выпускает шип, пронзающий всех на линии.', 'Charges up and fires a thorn that pierces everything in line.']],
+  },
+  pk: {
+    heal: [['Կարմիր սունկ', 'Красный гриб', 'Red Mushroom'], ['Վերականգնում է կյանքի կեսը', 'Восстанавливает половину жизни', 'Restores half your health']],
+    armor: [['Կեղևասունկ', 'Корогриб', 'Bark Mushroom'], ['Ստացվող վնասը կիսով չափ քիչ է՝ 20 վայրկյան', 'Получаемый урон вдвое меньше — 20 секунд', 'Halves the damage you take for 20 seconds']],
+    power: [['Կրակե պղպեղ', 'Огненный перец', 'Fire Pepper'], ['Զենքի վնասը ×1.6՝ 20 վայրկյան', 'Урон оружия ×1.6 — 20 секунд', 'Weapon damage ×1.6 for 20 seconds']],
+    speed: [['Ծաղկափոշի', 'Пыльца', 'Pollen'], ['Արագությունը +45%՝ 15 վայրկյան', 'Скорость +45% — 15 секунд', 'Speed +45% for 15 seconds']],
+    energy: [['Լուսատտիկ', 'Светлячок', 'Firefly'], ['Էներգիան լցնում է մինչև վերջ', 'Полностью восполняет энергию', 'Fills your energy completely']],
+    gold: [['Ոսկե ցողակաթիլ', 'Золотая росинка', 'Golden Dew'], ['Հազվադեպ է․ մարտից հետո +50 ցող', 'Редкость: +50 росы после боя', 'Rare: +50 dew after the battle']],
+  },
+  modes: {
+    dm: [['Բոլորը բոլորի դեմ', 'Все против всех', 'Free for all'], ['Յուրաքանչյուրն ինքն իր համար։ Ով ավելի շատ սպանի, նա է հաղթողը։', 'Каждый сам за себя. Побеждает тот, у кого больше убийств.', 'Every worm for itself. Most kills wins.']],
+    ctf: [['Դրոշի գրավում 5×5', 'Захват флага 5×5', 'Capture the Flag 5×5'], ['Երկու բանակ՝ 5-ական որդ։ Գողացիր թշնամու դրոշը և բեր քո բազա։ 3 գրավում = հաղթանակ։', 'Две армии по 5 червей. Укради флаг врага и принеси на базу. 3 захвата — победа.', 'Two armies of 5 worms. Steal the enemy flag and bring it home. 3 captures win.']],
+  },
+  maps: {
+    moss: [['Մամռոտ անտառ', 'Мшистый лес', 'Mossy Forest'], ['Փտած գերաններ, մամուռ և լույսի շողեր', 'Гнилые брёвна, мох и лучи света', 'Rotting logs, moss and light shafts']],
+    shroom: [['Սնկային հովիտ', 'Грибная долина', 'Mushroom Valley'], ['Հսկա սնկեր և խոնավ մառախուղ', 'Гигантские грибы и сырой туман', 'Giant mushrooms and damp mist']],
+    roots: [['Արմատների խոռոչ', 'Корневая нора', 'Root Hollow'], ['Մութ խորշ՝ լուսատու սնկերով և արմատներով', 'Тёмная нора со светящимися грибами и корнями', 'A dark hollow with glowing mushrooms and roots']],
+  },
+  teams: [[['Կապույտներ', 'Синие', 'Blue'], ['Կապույտների', 'синих', 'Blue'], ['Կապույտները', 'Синие', 'Blue']], [['Կարմիրներ', 'Красные', 'Red'], ['Կարմիրների', 'красных', 'Red'], ['Կարմիրները', 'Красные', 'Red']]],
+  ranks: [['Թրթուր', 'Гусеница', 'Caterpillar'], ['Սողնակ', 'Ползунок', 'Crawler'], ['Հողափոր', 'Землекоп', 'Digger'], ['Թունելագործ', 'Туннельщик', 'Tunneler'], ['Արմատապահ', 'Хранитель корней', 'Root Keeper'],
+    ['Մամռապահ', 'Хранитель мха', 'Moss Warden'], ['Անտառի որս', 'Лесной охотник', 'Forest Hunter'], ['Ստորգետնյա իշխան', 'Подземный князь', 'Underground Prince'], ['Հողի տիրակալ', 'Владыка земли', 'Lord of the Soil'], ['Փոթորկի որդ', 'Червь бури', 'Storm Worm']],
+};
+function localizeAll() {
+  const def = (o, k, arr) => Object.defineProperty(o, k, { get: () => arr[LI()], configurable: true, enumerable: true });
+  for (const [obj, tr] of [[BODIES, TRN.bodies], [WEAPONS, TRN.weapons], [PK, TRN.pk], [MODES, TRN.modes], [MAPS, TRN.maps]]) for (const k in tr) { def(obj[k], 'name', tr[k][0]); def(obj[k], 'desc', tr[k][1]); }
+  TEAMS.forEach((tm, i) => { def(tm, 'name', TRN.teams[i][0]); def(tm, 'gen', TRN.teams[i][1]); def(tm, 'nom', TRN.teams[i][2]); });
+  RANKS.forEach((r, i) => Object.defineProperty(r, 1, { get: () => TRN.ranks[i][LI()], configurable: true }));
+}
+localizeAll();
 
 // =====================================================================
 // SOUND (tiny synth)
@@ -982,10 +1335,9 @@ function animPickup(root, time) {
 // =====================================================================
 let sb = null;
 if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY && window.supabase) { try { sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY); } catch (e) { sb = null; } }
-const ERR = { 'Invalid login credentials': 'Սխալ օգտանուն կամ գաղտնաբառ', 'User already registered': 'Այս օգտանունն արդեն զբաղված է', username_taken: 'Այս օգտանունն արդեն զբաղված է',
-  confirm_on: 'Սերվերում միացված է էլ. փոստի հաստատումը․ Supabase-ում անջատիր «Confirm email»-ը', bad_username: 'Օգտանունը՝ 3–16 նշան (տառ, թիվ, _ կամ -)',
-  not_enough_dew: 'Ցողը չի բավականացնում', already_owned: 'Արդեն քոնն է', not_owned: 'Նախ ձեռք բեր այս իրը' };
-function errText(e) { const m = (e && (e.message || e)) + ''; for (const k in ERR) if (m.includes(k)) return ERR[k]; if (/fetch|network/i.test(m)) return 'Կապ չկա սերվերի հետ'; if (/rate limit/i.test(m)) return 'Շատ փորձեր․ սպասիր մի քիչ'; return m; }
+const ERR = { 'Invalid login credentials': 'err.login', 'User already registered': 'err.taken', username_taken: 'err.taken', confirm_on: 'err.confirm', bad_username: 'err.badUser',
+  not_enough_dew: 'err.noDew', already_owned: 'err.owned', not_owned: 'err.notOwned', no_key: 'err.noKey', no_supply: 'err.noSupply', not_done: 'err.notDone', already_claimed: 'err.claimed' };
+function errText(e) { const m = (e && (e.message || e)) + ''; for (const k in ERR) if (m.includes(k)) return tr(ERR[k]); if (/fetch|network/i.test(m)) return tr('err.net'); if (/rate limit/i.test(m)) return tr('err.rate'); return m; }
 const ok = async (p) => { const { data, error } = await p; if (error) throw error; return data; };
 // usernames become an internal e-mail address for Supabase Auth (any script, case-insensitive)
 const nameEmail = (u) => 'u' + [...new TextEncoder().encode(u.trim().toLowerCase())].map((x) => x.toString(16).padStart(2, '0')).join('') + '@wormstorm.app';
@@ -993,14 +1345,25 @@ async function hashPw(salt, pw) {
   try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pw)); return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
   catch (e) { let h = 5381; for (const c of salt + pw) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'f' + h.toString(16); }
 }
-const newProfile = (id, username) => ({ id, username, xp: 0, dew: 600, kills: 0, deaths: 0, battles: 0, bodies: ['swift'], weapons: ['acid'], body: 'swift', weapon: 'acid' });
+const newProfile = (id, username) => normProfile({ id, username, xp: 0, dew: 600, kills: 0, deaths: 0, battles: 0, bodies: ['swift'], weapons: ['acid'], body: 'swift', weapon: 'acid' });
+const today = () => new Date().toISOString().slice(0, 10); // server uses UTC dates too
+function normProfile(p) {
+  if (!p) return p;
+  p.supplies = Object.assign({ heal: 2, armor: 1, power: 1, speed: 1 }, p.supplies || {});
+  p.keys = Object.assign({ bronze: 1, silver: 0, gold: 0 }, p.keys || {});
+  p.missions = p.missions || {}; if (p.color === undefined) p.color = null;
+  if (p.missions_day && p.missions_day !== today()) { p.missions = {}; }
+  return p;
+}
+const wormColor = (p) => (p.color != null ? p.color : colorFor(p.username));
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const USERS_KEY = 'wormstormUsers', SESS_KEY = 'wormstormSession';
 const api = {
   local: !sb, user: null, profile: null,
   users() { try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch (e) { return {}; } },
   saveUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch (e) {} },
   async restore() {
-    if (this.local) { let k = null; try { k = localStorage.getItem(SESS_KEY); } catch (e) {} const u = k && this.users()[k]; if (u) { this.profile = u.profile; return true; } return false; }
+    if (this.local) { let k = null; try { k = localStorage.getItem(SESS_KEY); } catch (e) {} const u = k && this.users()[k]; if (u) { this.profile = normProfile(u.profile); return true; } return false; }
     const { data } = await sb.auth.getSession(); this.user = data.session ? data.session.user : null; return !!this.user;
   },
   async signUp(username, pw) {
@@ -1017,30 +1380,57 @@ const api = {
     if (this.local) {
       const u = this.users()[username.toLowerCase()];
       if (!u || u.hash !== (await hashPw(u.salt, pw))) throw new Error('Invalid login credentials');
-      try { localStorage.setItem(SESS_KEY, username.toLowerCase()); } catch (e) {} this.profile = u.profile; return;
+      try { localStorage.setItem(SESS_KEY, username.toLowerCase()); } catch (e) {} this.profile = normProfile(u.profile); return;
     }
     const d = await ok(sb.auth.signInWithPassword({ email: nameEmail(username), password: pw })); this.user = d.user;
   },
   async signOut() { if (this.local) { try { localStorage.removeItem(SESS_KEY); } catch (e) {} this.profile = null; return; } await sb.auth.signOut(); this.user = null; this.profile = null; },
   async loadProfile() {
-    if (this.local) return this.profile;
-    const rows = await ok(sb.from('ws_players').select('*').eq('id', this.user.id).limit(1)); this.profile = rows[0] || null;
+    if (this.local) return (this.profile = normProfile(this.profile));
+    const rows = await ok(sb.from('ws_players').select('*').eq('id', this.user.id).limit(1)); this.profile = normProfile(rows[0] || null);
     if (!this.profile && this.user.user_metadata && this.user.user_metadata.username) { try { await this.createProfile(this.user.user_metadata.username); } catch (e) {} }
     return this.profile;
   },
-  async createProfile(u) { this.profile = await ok(sb.rpc('ws_create_profile', { p_username: u })); return this.profile; },
+  async createProfile(u) { this.profile = normProfile(await ok(sb.rpc('ws_create_profile', { p_username: u }))); return this.profile; },
+  async rpc(fn, args) { this.profile = normProfile(await ok(sb.rpc(fn, args))); return this.profile; },
   save() { if (!this.local) return; const us = this.users(), k = this.profile.username.toLowerCase(); if (us[k]) { us[k].profile = this.profile; this.saveUsers(us); } },
   async buy(kind, item) {
-    if (!this.local) return (this.profile = await ok(sb.rpc('ws_buy', { p_kind: kind, p_item: item })));
+    if (!this.local) return this.rpc('ws_buy', { p_kind: kind, p_item: item });
     const p = this.profile, list = kind === 'body' ? p.bodies : p.weapons, price = (kind === 'body' ? BODIES : WEAPONS)[item].price;
     if (list.includes(item)) throw new Error('already_owned'); if (p.dew < price) throw new Error('not_enough_dew');
     p.dew -= price; list.push(item); p[kind] = item; this.save(); return p;
   },
-  async equip(kind, item) { if (!this.local) return (this.profile = await ok(sb.rpc('ws_equip', { p_kind: kind, p_item: item }))); this.profile[kind] = item; this.save(); return this.profile; },
-  async finish(kills, deaths, seconds, gold = 0) {
-    if (!this.local) return (this.profile = await ok(sb.rpc('ws_finish_battle', { p_kills: kills, p_deaths: deaths, p_seconds: Math.round(seconds), p_gold: gold })));
-    const p = this.profile, s = Math.min(seconds, 1800); if (s < 30) return p; const k = Math.min(kills, Math.floor(s / 6)), g = s >= 60 ? Math.min(gold, 1) : 0;
-    Object.assign(p, { kills: p.kills + k, deaths: p.deaths + deaths, battles: p.battles + 1, xp: p.xp + k * 10 + Math.floor(s / 10), dew: p.dew + k * 8 + Math.floor(s / 6) + g * 50 }); this.save(); return p;
+  async equip(kind, item) { if (!this.local) return this.rpc('ws_equip', { p_kind: kind, p_item: item }); this.profile[kind] = item; this.save(); return this.profile; },
+  async finish(kills, deaths, seconds, gold = 0, eats = 0, caps = 0, win = 0) {
+    if (!this.local) return this.rpc('ws_finish_battle', { p_kills: kills, p_deaths: deaths, p_seconds: Math.round(seconds), p_gold: gold, p_eats: eats, p_caps: caps, p_win: win ? 1 : 0 });
+    const p = normProfile(this.profile), s = Math.min(seconds, 1800); if (s < 30) return p; const k = Math.min(kills, Math.floor(s / 6)), g = s >= 60 ? Math.min(gold, 1) : 0;
+    Object.assign(p, { kills: p.kills + k, deaths: p.deaths + deaths, battles: p.battles + 1, xp: p.xp + k * 10 + Math.floor(s / 10), dew: p.dew + k * 8 + Math.floor(s / 6) + g * 50 });
+    if (p.missions_day !== today()) { p.missions = {}; p.missions_day = today(); }
+    const m = p.missions, add = (key, v) => (m[key] = (m[key] || 0) + v);
+    add('kills', k); add('battles', 1); add('eats', Math.min(eats, Math.floor(s / 8) + 1)); add('caps', Math.min(caps, 3)); add('wins', s >= 60 && win ? 1 : 0);
+    this.save(); return p;
+  },
+  grantLocal(rw) { const p = this.profile; for (const k in rw) { if (k === 'dew') p.dew += rw[k]; else if (SUPPLY_KINDS.includes(k)) p.supplies[k] += rw[k]; else if (k in p.keys) p.keys[k] += rw[k]; } },
+  async setColor(c) { if (!this.local) return this.rpc('ws_set_color', { p_color: c }); this.profile.color = c; this.save(); return this.profile; },
+  async useSupply(kind) {
+    const p = this.profile; if (!(p.supplies[kind] > 0)) throw new Error('no_supply');
+    p.supplies[kind]--;
+    if (this.local) { this.save(); return p.supplies[kind]; }
+    try { const n = await ok(sb.rpc('ws_use_supply', { p_kind: kind })); p.supplies[kind] = n; return n; } catch (e) { p.supplies[kind]++; throw e; }
+  },
+  async claimMission(id) {
+    if (!this.local) return this.rpc('ws_claim_mission', { p_id: id });
+    const p = normProfile(this.profile), m = MISSIONS.find((x) => x.id === id), cl = p.missions.claimed || [];
+    if (cl.includes(id)) throw new Error('already_claimed'); if ((p.missions[m.stat] || 0) < m.goal) throw new Error('not_done');
+    p.missions.claimed = cl.concat(id); this.grantLocal(m.rw); this.save(); return p;
+  },
+  async openChest(tier) {
+    if (!this.local) { await this.rpc('ws_open_chest', { p_tier: tier }); return this.profile.last_chest || {}; }
+    const p = this.profile; if (!(p.keys[tier] > 0)) throw new Error('no_key');
+    p.keys[tier]--; const c = CHESTS[tier], rw = { dew: rint(c.dew[0], c.dew[1]) };
+    let n = tier === 'bronze' ? (Math.random() < c.chance ? 1 : 0) : rint(c.sup[0], c.sup[1]);
+    while (n-- > 0) { const k = SUPPLY_KINDS[rint(0, 3)]; rw[k] = (rw[k] || 0) + 1; }
+    this.grantLocal(rw); this.save(); return rw;
   },
   async leaderboard() {
     if (this.local) return Object.values(this.users()).map((u) => u.profile).sort((a, b) => b.xp - a.xp).slice(0, 10);
@@ -1243,7 +1633,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     return best || { x: 0, z: H - 5 };
   }
   const sp0 = spawnPoint(CTF ? team : undefined);
-  const me = addEnt({ id: myId, name: profile.username, team: CTF ? team : -1, color: CTF ? teamColor(team, profile.username) : colorFor(profile.username), body: profile.body, weapon: profile.weapon, x: sp0.x, z: sp0.z, face: Math.atan2(-sp0.x, -sp0.z), owned: true, inv: 2 });
+  const me = addEnt({ id: myId, name: profile.username, team: CTF ? team : -1, color: CTF ? teamColor(team, profile.username) : wormColor(profile), body: profile.body, weapon: profile.weapon, x: sp0.x, z: sp0.z, face: Math.atan2(-sp0.x, -sp0.z), owned: true, inv: 2 });
   const hittable = (o) => o.alive && o.burrow <= 0;
   if (CTF) me.face = team === 0 ? Math.PI : 0;
   const fxOn = (e, k) => (e.owned ? e.fx[k] > 0 : !!(e.fxm & { armor: 1, power: 2, speed: 4 }[k]));
@@ -1290,7 +1680,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       while (mine.length > want) { const b = mine.pop(); removeEnt(b.id); send({ t: 'bye', id: b.id }); }
       for (let i = mine.length; i < want; i++) {
         const bodies = Object.keys(BODIES), weps = Object.keys(WEAPONS), sp = spawnPoint(tm), nm = BOT_NAMES[botSeq % BOT_NAMES.length];
-        const b = addEnt({ id: 'b:' + myId + ':' + (botSeq++), name: nm + ' (բոտ)', base: nm, team: tm, color: CTF ? teamColor(tm, nm) : colorFor(nm), body: bodies[Math.floor(Math.random() * 3)], weapon: weps[Math.floor(Math.random() * weps.length)], x: sp.x, z: sp.z, face: CTF ? (tm === 0 ? Math.PI : 0) : Math.random() * 6.28, owned: true, bot: true, inv: 1 });
+        const b = addEnt({ id: 'b:' + myId + ':' + (botSeq++), name: 'bot_' + nm, base: 'bot_' + nm, team: tm, color: CTF ? teamColor(tm, nm) : colorFor(nm), body: bodies[Math.floor(Math.random() * 3)], weapon: weps[Math.floor(Math.random() * weps.length)], x: sp.x, z: sp.z, face: CTF ? (tm === 0 ? Math.PI : 0) : Math.random() * 6.28, owned: true, bot: true, inv: 1 });
         b.ai = { target: null, think: 0, unstuck: 0, dir: 1, strafe: Math.random() * 6, role: i < 2 ? 'defend' : 'attack' };
       }
     }
@@ -1401,7 +1791,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   const gold = { type: 'gold', x: 0, z: 0, active: false, spawned: false, pend: 0, at: CONFIG.MATCH_SECONDS * (0.3 + Math.random() * 0.35), mesh: makePickup('gold') };
   gold.mesh.visible = false; scene.add(gold.mesh);
   const goldLight = new T.PointLight(0xffc83a, 1.2, 9); gold.mesh.add(goldLight); goldLight.position.y = 1.2;
-  let myGold = 0;
+  let myGold = 0, myEats = 0;
   const spotOf = (i) => (i === 'g' ? gold : spots[i]);
   function eatCheck(e) {
     const rr = 1.0 * e.B.scale + 0.55;
@@ -1421,10 +1811,10 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       else if (sp.type === 'gold') { if (by === myId) myGold++; }
       else e.fx[sp.type] = PK[sp.type].dur;
     }
-    if (by === myId) { sfx(sp.type === 'gold' ? 'gold' : 'eat'); toast(PK[sp.type].name + '․ ' + PK[sp.type].desc.toLowerCase()); }
-    if (sp.type === 'gold') note(`${e ? e.name : '?'}-ը կերավ ոսկե ցողակաթիլը`);
+    if (by === myId) { if (sp.type !== 'gold') myEats++; sfx(sp.type === 'gold' ? 'gold' : 'eat'); toast(tr('sup.used', { name: PK[sp.type].name, desc: PK[sp.type].desc })); }
+    if (sp.type === 'gold') note(tr('gold.ate', { who: e ? e.name : '?' }));
   }
-  function spawnGold(x, z) { Object.assign(gold, { x, z, active: true, spawned: true }); gold.mesh.position.set(x, 0, z); gold.mesh.visible = true; note('Ոսկե ցողակաթիլ է ընկել դաշտում!'); sfx('gold'); }
+  function spawnGold(x, z) { Object.assign(gold, { x, z, active: true, spawned: true }); gold.mesh.position.set(x, 0, z); gold.mesh.visible = true; note(tr('gold.fell')); sfx('gold'); }
   function pickupsHost(rem) {
     for (const sp of spots) { if (!sp.active && !sp.respawnAt) sp.respawnAt = time + PK[sp.type].respawn; if (!sp.active && time >= sp.respawnAt) { sp.active = true; sp.respawnAt = 0; send({ t: 'pu', i: sp.i }); } }
     if (!gold.spawned && rem <= gold.at && rem > 5) { let x, z, n = 0; do { x = (Math.random() * 2 - 1) * (H - 5); z = (Math.random() * 2 - 1) * (H - 5); } while (inBox(x, z, 2) && n++ < 20); spawnGold(x, z); send({ t: 'gs', x: +x.toFixed(2), z: +z.toFixed(2) }); }
@@ -1487,11 +1877,11 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   }
   function onFlags(m) {
     applyFlags(m.fl, m.sc);
-    const e = ents.get(m.by), who = e ? e.name : '', tn = TEAMS[m.fi].name, mine = e && e.team === me.team;
-    if (m.ev === 'take') { flagEvent(`${who}-ը վերցրեց ${tn}ի դրոշը`); sfx(mine ? 'eat' : 'charge'); }
-    if (m.ev === 'ret') { flagEvent(`${tn}ի դրոշը վերադարձավ բազա`); sfx('click'); }
-    if (m.ev === 'drop') { flagEvent(`${tn}ի դրոշը ընկավ`); }
-    if (m.ev === 'cap') { const ct = TEAMS[1 - m.fi]; flagEvent(`${ct.name}ը գրավեցին դրոշը! ${score[0]} : ${score[1]}`); sfx(mine ? 'gold' : 'die'); if (m.by === myId) myCaps++; }
+    const e = ents.get(m.by), who = e ? e.name : '', tn = TEAMS[m.fi].gen, mine = e && e.team === me.team;
+    if (m.ev === 'take') { flagEvent(tr('fl.take', { who, team: tn })); sfx(mine ? 'eat' : 'charge'); }
+    if (m.ev === 'ret') { flagEvent(tr('fl.ret', { team: tn })); sfx('click'); }
+    if (m.ev === 'drop') { flagEvent(tr('fl.drop', { team: tn })); }
+    if (m.ev === 'cap') { const ct = TEAMS[1 - m.fi]; flagEvent(tr('fl.cap', { team: ct.nom, a: score[0], b: score[1] })); sfx(mine ? 'gold' : 'die'); if (m.by === myId) myCaps++; }
   }
   function flagChecks(e) {
     if (!CTF || !e.alive || e.burrow > 0) return;
@@ -1530,9 +1920,9 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       objArrow.rotation.set(Math.PI / 2, a, 0); objArrow.material.color.setHex(of.state !== 'home' && !(ef.by === myId) ? 0xff5a4a : 0xffe2a8);
       objArrow.material.opacity = 0.6 + Math.sin(time * 5) * 0.25;
     } else objArrow.visible = false;
-    const fs = (f) => (f.state === 'home' ? 'բազայում' : f.state === 'carried' ? 'գողացել են' : 'ընկած է');
+    const fs = (f) => tr(f.state === 'home' ? 'fl.home' : f.state === 'carried' ? 'fl.carried' : 'fl.dropped');
     const k = score.join(':') + flags.map((f) => f.state).join('');
-    if (k !== lastScore) { lastScore = k; $('score').innerHTML = `<span style="color:${TEAMS[0].css}">${TEAMS[0].name}</span><b>${score[0]} : ${score[1]}</b><span style="color:${TEAMS[1].css}">${TEAMS[1].name}</span><small>Մեր դրոշը՝ ${fs(flags[me.team])} · Նրանցը՝ ${fs(flags[1 - me.team])}</small>`; }
+    if (k !== lastScore) { lastScore = k; $('score').innerHTML = `<span style="color:${TEAMS[0].css}">${TEAMS[0].name}</span><b>${score[0]} : ${score[1]}</b><span style="color:${TEAMS[1].css}">${TEAMS[1].name}</span><small>${tr('fl.status', { a: fs(flags[me.team]), b: fs(flags[1 - me.team]) })}</small>`; }
   }
   let lastScore = '';
 
@@ -1564,13 +1954,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     }
     w.head.position.copy(w.segs[0].m.position);
     w.head.rotation.y = e.face; w.head.rotation.z = ease * (Math.PI / 2) * e.rollDir;
-    const dull = Math.min(0.55, t * 0.35);
+    const dull = Math.min(0.94, t * 0.9);
     w.mats.forEach((m, k) => { m.color.copy(w.baseCols[k]).lerp(DEAD_COL, dull); m.emissive.setHex(0); });
     if (sink > 0 && !e.deadDirt) { e.deadDirt = true; for (const c of w.segs) burst(c.m.position.x, 0.2, c.m.position.z, 0x5a4024, 3, 4, 2, 0.8); }
     if (sink > 0 && Math.random() < 0.5) { const c = w.segs[Math.floor(Math.random() * n)]; burst(c.m.position.x, 0.1, c.m.position.z, 0x6a4a2a, 1, 2, 1.2, 0.6); }
     return t < DEAD_SINK;
   }
-  const DEAD_COL = new T.Color(0x5a5648);
+  const DEAD_COL = new T.Color(0x0a0908);
 
   // which enemy is my weapon pointing at right now (first body part on the shot line)
   function aimTarget() {
@@ -1641,10 +2031,29 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
 
   // input
   const keys = {};
+  // supplies from the backpack (keys 1–4)
+  const supCd = { heal: 0, armor: 0, power: 0, speed: 0 };
+  function renderSups() {
+    $('sups').innerHTML = SUPPLY_KINDS.map((k, i) => `<button class="sup" data-k="${k}" aria-label="${esc(PK[k].name)}"><svg><use href="#p-${k}"/></svg><b>${profile.supplies[k] || 0}</b><span class="cd"></span><kbd class="pc-only">${i + 1}</kbd></button>`).join('');
+    for (const b of $('sups').children) b.onpointerdown = (ev) => { ev.preventDefault(); ev.stopPropagation(); useSupply(b.dataset.k); };
+  }
+  function useSupply(k) {
+    if (!me.alive || supCd[k] > 0 || !(profile.supplies[k] > 0)) { if (!(profile.supplies[k] > 0)) toast(tr('err.noSupply')); return; }
+    supCd[k] = SUPPLY_CD;
+    if (k === 'heal') me.hp = Math.min(me.maxHp, me.hp + me.maxHp * 0.5); else me.fx[k] = PK[k].dur;
+    burst(me.x, 1, me.z, PK[k].color, 14, 5, 3, 0.6); sfx('eat'); toast(tr('sup.used', { name: PK[k].name, desc: PK[k].desc }));
+    api.useSupply(k).catch(() => {}).finally(renderSups); renderSups();
+  }
+  renderSups();
   const kd = (e) => { if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Comma' || e.code === 'Period') e.preventDefault();
-    if (e.code === 'Tab') { $('board').hidden = false; renderBoard(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (e.code === 'KeyV') setView(!fps); };
+    if (e.code === 'Tab') { $('board').hidden = false; renderBoard(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (/^Digit[1-4]$/.test(e.code)) useSupply(SUPPLY_KINDS[+e.code[5] - 1]); if (e.code === 'KeyV') setView(!fps); };
   const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'Tab') $('board').hidden = true; };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
+  function escKey(e) {
+    if (e.code === 'Escape') { e.preventDefault(); $('confirm').hidden = !$('confirm').hidden; }
+    else if (e.code === 'Enter' && !$('confirm').hidden) { e.preventDefault(); $('cYes').click(); }
+  }
+  addEventListener('keydown', escKey);
   let mouseFire = false;
   const md = (e) => { if (e.button === 0 && e.pointerType !== 'touch') mouseFire = true; }, mu = () => { mouseFire = false; };
   renderer.domElement.addEventListener('mousedown', md); addEventListener('mouseup', mu);
@@ -1671,7 +2080,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
 
   // HUD
   $('sFireIcon').innerHTML = `<use href="#w-${me.weapon}"/>`;
-  $('hinfo').innerHTML = `<b>${esc(MAP.name)}</b> · ${code ? 'կոդ՝ ' + esc(code) : room ? 'օնլայն' : 'բոտերի հետ'} · <span id="hcnt"></span> · <span id="hsc"></span>`;
+  $('hinfo').innerHTML = `<b>${esc(MAP.name)}</b> · ${code ? tr('h.code', { c: esc(code) }) : room ? tr('h.online') : tr('h.bots')} · <span id="hcnt"></span> · <span id="hsc"></span>`;
   $('deadmsg').hidden = true; $('board').hidden = true;
   const slotCd = [...document.querySelectorAll('#battle .slot .cd')], slotPips = [...document.querySelectorAll('#battle .slot .pips')].map((p) => [...p.children]);
   function feed(k, v, w, mine, dead) {
@@ -1698,7 +2107,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   let camYaw = aimA(me), fps = false; try { fps = localStorage.getItem('wormstormView') === 'fps'; } catch (e) {}
   function setView(v) {
     fps = v; try { localStorage.setItem('wormstormView', v ? 'fps' : 'top'); } catch (e) {}
-    $('viewBtn').textContent = v ? 'Վերևից' : 'Հետևից'; el.classList.toggle('fps', v);
+    $('viewBtn').textContent = v ? tr('v.top') : tr('v.behind'); el.classList.toggle('fps', v);
   }
   setView(fps);
   $('viewBtn').onclick = () => setView(!fps);
@@ -1835,11 +2244,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     slotCd[0].style.setProperty('--c', (1 - rl).toFixed(3)); setPips(0, rl);
     slotCd[1].style.setProperty('--c', Math.max(0, me.bcd / ABIL.burrow.cd).toFixed(3)); setPips(1, Math.min(1, me.energy / ABIL.burrow.cost));
     $('sBurrow').classList.toggle('off', me.energy < ABIL.burrow.cost || me.bcd > 0);
-    const hc = $('hcnt'); if (hc) hc.textContent = ents.size + ' որդ'; const hs = $('hsc'); if (hs) hs.textContent = me.kills + ' սպան. / ' + me.deaths + ' մահ';
+    const hc = $('hcnt'); if (hc) hc.textContent = tr('h.worms', { n: ents.size }); const hs = $('hsc'); if (hs) hs.textContent = tr('h.kd', { k: me.kills, d: me.deaths });
     if (!me.alive) $('deadmsg').querySelector('b').textContent = Math.max(0, Math.ceil(3.5 - (me.deadT || 0)));
     const rem = Math.max(0, (matchEnd - Date.now()) / 1000), tm = $('timer');
     tm.textContent = Math.floor(rem / 60) + ':' + String(Math.floor(rem % 60)).padStart(2, '0'); tm.classList.toggle('low', rem <= 15);
     if (rem <= 0 && !ended) { ended = true; setTimeout(() => onEnd && onEnd(), 50); }
+    for (const k in supCd) if (supCd[k] > 0) supCd[k] -= dt;
+    { const bs = $('sups').children; for (let i = 0; i < bs.length; i++) { const k = SUPPLY_KINDS[i]; bs[i].querySelector('.cd').style.setProperty('--c', Math.max(0, supCd[k] / SUPPLY_CD).toFixed(3)); bs[i].classList.toggle('off', !(profile.supplies[k] > 0)); } }
     hmT -= dt; $('hitmark').style.opacity = hmT > 0 ? 1 : 0; hurtT -= dt; $('vign').style.opacity = Math.max(0, hurtT * 2.5);
     $('under').style.opacity = me.burrow > 0 ? 1 : 0;
     const fxKey = ['armor', 'power', 'speed'].map((k) => (me.fx[k] > 0 ? k + Math.ceil(me.fx[k]) : '')).join('') + (myGold ? 'g' : '');
@@ -1859,7 +2270,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       renderer.dispose(); renderer.domElement.remove(); $('feed').innerHTML = ''; $('dmgs').innerHTML = ''; $('battle').classList.remove('ontarget');
       const ranking = [...ents.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: CTF ? TEAMS[e.team].col : e.color, team: e.team }));
       objArrow.visible = false;
-      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, full: ended, gold: myGold, ctf: CTF, score: score.slice(), team: me.team, caps: myCaps };
+      removeEventListener('keydown', escKey);
+      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, full: ended, gold: myGold, ctf: CTF, score: score.slice(), team: me.team, caps: myCaps, eats: myEats };
     },
   };
 }
@@ -1868,25 +2280,25 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
 // SCREENS / FLOW
 // =====================================================================
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; lair.show(id !== 'battle'); }
-const USER_RE = /^[A-Za-z0-9_\-Ա-ևЀ-ӿ]{3,16}$/;
+const USER_RE = /^[A-Za-z0-9_-]{3,16}$/;
 let mode = 'in';
 if (!sb) $('offNote').hidden = false;
 for (const t of document.querySelectorAll('.tab')) t.onclick = () => {
   mode = t.dataset.tab; document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
-  document.querySelectorAll('.up-only').forEach((x) => (x.hidden = mode !== 'up')); $('aBtn').textContent = mode === 'up' ? 'Գրանցվել' : 'Մտնել';
+  document.querySelectorAll('.up-only').forEach((x) => (x.hidden = mode !== 'up')); $('aBtn').textContent = tr(mode === 'up' ? 'btn.signup' : 'btn.login'); $('aBtn').dataset.t = mode === 'up' ? 'btn.signup' : 'btn.login';
   $('aPass').autocomplete = mode === 'up' ? 'new-password' : 'current-password'; $('aMsg').textContent = '';
 };
 // eye: open eye = password hidden (dots); crossed eye = password visible
 $('eyeBtn').onclick = () => {
   const vis = $('aPass').type === 'password'; $('aPass').type = vis ? 'text' : 'password';
   $('eyeBtn').innerHTML = `<svg><use href="#${vis ? 'i-eye-off' : 'i-eye'}"/></svg>`;
-  $('eyeBtn').setAttribute('aria-label', vis ? 'Թաքցնել գաղտնաբառը' : 'Ցույց տալ գաղտնաբառը');
+  $('eyeBtn').dataset.ta = vis ? 'eye.hide' : 'eye.show'; $('eyeBtn').setAttribute('aria-label', tr($('eyeBtn').dataset.ta));
 };
 $('authForm').onsubmit = async (e) => {
   e.preventDefault(); const msg = $('aMsg'); msg.className = 'msg'; msg.textContent = '';
   const name = $('aName').value.trim(), pass = $('aPass').value;
-  if (!USER_RE.test(name)) { msg.textContent = 'Օգտանունը՝ 3–16 նշան (տառ, թիվ, _ կամ -)'; return; }
-  if (pass.length < 6) { msg.textContent = 'Գաղտնաբառը՝ առնվազն 6 նիշ'; return; }
+  if (!USER_RE.test(name)) { msg.textContent = tr('err.badUser'); return; }
+  if (pass.length < 6) { msg.textContent = tr('err.shortPass'); return; }
   $('aBtn').disabled = true;
   try {
     if (mode === 'up') await api.signUp(name, pass); else await api.signIn(name, pass);
@@ -1895,56 +2307,149 @@ $('authForm').onsubmit = async (e) => {
 };
 $('nickForm').onsubmit = async (e) => { e.preventDefault(); $('nMsg').textContent = ''; try { await api.createProfile($('nName').value.trim()); enterLair(); } catch (err) { $('nMsg').textContent = errText(err); } };
 $('outBtn').onclick = async () => { lobby.leave(); await api.signOut(); $('aPass').value = ''; document.querySelector('.tab[data-tab="in"]').click(); show('auth'); };
-async function afterLogin() { const p = await api.loadProfile(); if (!p) { $('nName').value = (api.user && api.user.user_metadata && api.user.user_metadata.username) || ''; show('nick'); return; } enterLair(); }
+async function afterLogin() {
+  applyLang(); const p = await api.loadProfile(); if (!p) { $('nName').value = (api.user && api.user.user_metadata && api.user.user_metadata.username) || ''; show('nick'); return; } enterLair(); }
 
 let kind = 'body', sel = null;
-$('pkHelp').innerHTML = Object.entries(PK).map(([k, v]) => `<div class="pkh"><svg><use href="#p-${k}"/></svg><div><b>${esc(v.name)}</b><span>${esc(v.desc)}</span></div></div>`).join('');
+const rwChips = (rw) => Object.entries(rw).filter(([, v]) => v > 0).map(([k, v]) => {
+  if (k === 'dew') return `<span class="rw"><svg><use href="#i-dew"/></svg>${tr('rw.dew', { n: v })}</span>`;
+  if (SUPPLY_KINDS.includes(k)) return `<span class="rw"><svg><use href="#p-${k}"/></svg>${esc(PK[k].name)} ×${v}</span>`;
+  return `<span class="rw"><svg><use href="#k-${k}"/></svg>${tr('key.' + k)} ×${v}</span>`;
+}).join('');
+function untilReset() { const n = new Date(), r = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1) - n.getTime(); const h = Math.floor(r / 3600000), m = Math.floor((r % 3600000) / 60000); return h + ':' + String(m).padStart(2, '0'); }
+function renderMissions() {
+  const p = normProfile(api.profile), m = p.missions, cl = m.claimed || [];
+  $('miDesc').textContent = tr('mi.desc', { t: untilReset() });
+  $('mList').innerHTML = MISSIONS.map((x) => {
+    const v = Math.min(x.goal, m[x.stat] || 0), done = v >= x.goal, got = cl.includes(x.id);
+    return `<div class="mi${done && !got ? ' ready' : ''}${got ? ' got' : ''}"><div class="mt"><b>${tr('mi.' + x.stat, { n: x.goal })}</b><span>${v} / ${x.goal}</span></div>
+      <div class="mbar"><i style="width:${v / x.goal * 100}%"></i></div><div class="mr">${rwChips(x.rw)}</div>
+      <button class="btn${got ? ' ghost' : ''}" data-id="${x.id}" ${done && !got ? '' : 'disabled'}>${got ? tr('mi.claimed') : tr('mi.claim')}</button></div>`;
+  }).join('');
+  for (const b of $('mList').querySelectorAll('button[data-id]')) b.onclick = async () => {
+    b.disabled = true; $('miMsg').textContent = '';
+    try { await api.claimMission(b.dataset.id); sfx('buy'); $('miMsg').className = 'msg ok'; $('miMsg').textContent = tr('mi.got'); renderTop(); }
+    catch (e) { $('miMsg').className = 'msg'; $('miMsg').textContent = errText(e); }
+    renderMissions(); renderBadges();
+  };
+}
+function chestSVG(tier) {
+  const c = CHESTS[tier], id = 'c' + tier;
+  return `<svg viewBox="0 0 120 100" class="chest-svg"><defs>
+    <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.wood[0]}"/><stop offset="1" stop-color="${c.wood[1]}"/></linearGradient>
+    <linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.metal[0]}"/><stop offset=".5" stop-color="${c.metal[1]}"/><stop offset="1" stop-color="${c.metal[2]}"/></linearGradient></defs>
+    <ellipse cx="60" cy="94" rx="46" ry="5" fill="#000" opacity=".35"/>
+    <rect x="14" y="46" width="92" height="46" rx="6" fill="url(#${id}w)" stroke="${c.metal[2]}" stroke-width="2"/>
+    <rect x="14" y="46" width="92" height="8" fill="url(#${id}m)"/><rect x="26" y="46" width="9" height="46" fill="url(#${id}m)"/><rect x="85" y="46" width="9" height="46" fill="url(#${id}m)"/>
+    <g class="lid"><path d="M14 48 V34 Q14 14 60 14 Q106 14 106 34 V48 Z" fill="url(#${id}w)" stroke="${c.metal[2]}" stroke-width="2"/>
+      <path d="M26 46 V30 Q27 19 35 17 V46 Z M85 17 Q93 19 94 30 V46 H85 Z" fill="url(#${id}m)"/><rect x="14" y="40" width="92" height="7" fill="url(#${id}m)"/></g>
+    <rect x="51" y="40" width="18" height="20" rx="3" fill="url(#${id}m)" stroke="${c.metal[2]}" stroke-width="1.5"/><circle cx="60" cy="49" r="3" fill="${c.metal[2]}"/><rect x="59" y="50" width="2" height="6" fill="${c.metal[2]}"/>
+  </svg>`;
+}
+function renderChests() {
+  const p = normProfile(api.profile);
+  $('chList').innerHTML = Object.keys(CHESTS).map((k) => `<div class="chest ${k}"><div class="cart">${chestSVG(k)}</div><b>${tr('ch.' + k)}</b><small>${tr('ch.' + k + 'In')}</small>
+    <span class="keyc"><svg><use href="#k-${k}"/></svg>${tr('ch.keys', { n: p.keys[k] || 0 })}</span>
+    <button class="btn" data-k="${k}" ${p.keys[k] > 0 ? '' : 'disabled'}>${p.keys[k] > 0 ? tr('ch.open') : tr('err.noKey')}</button></div>`).join('');
+  $('invList').innerHTML = SUPPLY_KINDS.map((k) => `<div class="iv"><svg><use href="#p-${k}"/></svg><b>${p.supplies[k] || 0}</b><span>${esc(PK[k].name)}</span></div>`).join('');
+  for (const b of $('chList').querySelectorAll('button[data-k]')) b.onclick = () => openChest(b.dataset.k);
+}
+async function openChest(tier) {
+  $('chMsg').textContent = '';
+  let rw; try { rw = await api.openChest(tier); } catch (e) { $('chMsg').className = 'msg'; $('chMsg').textContent = errText(e); return; }
+  $('coTitle').textContent = tr('ch.' + tier); $('coStage').innerHTML = `<div class="cbox ${tier}">${chestSVG(tier)}<i class="burst"></i></div>`;
+  $('coRw').innerHTML = rwChips(rw); $('coRw').classList.remove('show'); $('coGot').style.opacity = 0; $('chestOpen').hidden = false; sfx('charge');
+  setTimeout(() => { $('coStage').firstChild.classList.add('open'); sfx('gold'); }, 700);
+  setTimeout(() => { $('coRw').classList.add('show'); $('coGot').style.opacity = 1; }, 1100);
+  renderTop(); renderChests(); renderBadges();
+}
+$('coOk').onclick = () => { $('chestOpen').hidden = true; };
+function renderBadges() {
+  const p = normProfile(api.profile); if (!p) return; const m = p.missions, cl = m.claimed || [];
+  const ready = MISSIONS.filter((x) => (m[x.stat] || 0) >= x.goal && !cl.includes(x.id)).length, keys = Object.values(p.keys).reduce((a, b) => a + b, 0);
+  $('miBadge').hidden = !ready; $('miBadge').textContent = ready; $('chBadge').hidden = !keys; $('chBadge').textContent = keys;
+}
+
+// ================= language switch =================
+function applyLang() {
+  document.documentElement.lang = LANG;
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-th]')) el.innerHTML = tr(el.dataset.th);
+  for (const el of document.querySelectorAll('[data-tp]')) el.placeholder = tr(el.dataset.tp);
+  for (const el of document.querySelectorAll('[data-ta]')) el.setAttribute('aria-label', tr(el.dataset.ta));
+  for (const el of document.querySelectorAll('[data-tt]')) el.title = tr(el.dataset.tt);
+  for (const box of document.querySelectorAll('[data-langs]')) {
+    box.innerHTML = LANGS.map((l) => `<button class="lg${l === LANG ? ' on' : ''}" data-l="${l}">${{ hy: 'ՀԱՅ', ru: 'РУС', en: 'ENG' }[l]}</button>`).join('');
+    for (const b of box.children) b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('wormstormLang', LANG); } catch (e) {} sfx('click'); applyLang(); };
+  }
+  $('sndBtn').textContent = tr(muted ? 'snd.off' : 'snd.on');
+  $('pkHelp').innerHTML = Object.entries(PK).map(([k, v]) => `<div class="pkh"><svg><use href="#p-${k}"/></svg><div><b>${esc(v.name)}</b><span>${esc(v.desc)}</span></div></div>`).join('');
+  if (api.profile) { renderTop(); renderDen(); renderMissions(); renderChests(); renderBadges(); renderStatus(); }
+  if (!$('arenas').hidden) { renderModes(); renderArenas(); renderInside(); }
+}
+try { muted = localStorage.getItem('wormstormMute') === '1'; } catch (e) {}
 async function enterLair() {
-  show('lair'); renderTop(); renderDen();
+  show('lair'); applyLang();
   if (!lobby.ch && sb) { lobby.onChange = renderStatus; try { await lobby.join({ id: api.profile.id, name: api.profile.username }); } catch (e) { lobby.leave(); } }
   renderStatus();
   const inv = new URLSearchParams(location.search).get('room');
   if (inv && codeOk(inv.toUpperCase())) {
     history.replaceState(null, '', location.pathname);
     $('arenas').hidden = false; renderArenas(); renderPick(); $('codeIn').value = inv.toUpperCase(); renderInside();
-    $('fMsg').className = 'msg ok'; $('fMsg').textContent = 'Քեզ հրավիրել են․ սեղմիր «Միանալ»';
+    $('fMsg').className = 'msg ok'; $('fMsg').textContent = tr('fr.invited');
   }
 }
-function renderStatus() { $('status').textContent = lobby.ch ? 'Օնլայն՝ ' + lobby.counts().online : sb ? 'Կապ չկա' : 'Բոտերի ռեժիմ'; if (!$('arenas').hidden) { renderArenas(); renderInside(); } }
+function renderStatus() { $('status').textContent = lobby.ch ? tr('st.online', { n: lobby.counts().online }) : sb ? tr('st.noconn') : tr('st.bots'); if (!$('arenas').hidden) { renderArenas(); renderInside(); } }
 function renderTop() {
   const p = api.profile, r = rankOf(p.xp);
   const pct = Math.floor(r.frac * 100);
   $('uName').textContent = p.username; $('uLvl').textContent = r.level; $('uRank').textContent = r.name;
   $('xpFill').style.width = pct + '%'; $('xpPct').textContent = r.next ? pct + '%' : 'MAX'; $('pbar').setAttribute('aria-valuenow', pct);
   $('xpText').textContent = r.next ? `${p.xp.toLocaleString('hy-AM')} / ${r.next.toLocaleString('hy-AM')} XP` : `${p.xp.toLocaleString('hy-AM')} XP`;
-  $('xpNext').textContent = r.next ? `${(r.next - p.xp).toLocaleString('hy-AM')} XP մինչև «${RANKS[r.level][1]}»` : 'Բարձրագույն կոչում';
+  $('xpNext').textContent = r.next ? tr('xp.to', { n: (r.next - p.xp).toLocaleString('hy-AM'), r: RANKS[r.level][1] }) : tr('xp.max');
   $('uDew').textContent = p.dew.toLocaleString('hy-AM');
 }
 for (const b of document.querySelectorAll('.nav')) b.onclick = () => {
   document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('on', x === b));
   for (const p of document.querySelectorAll('#lair .pane')) p.hidden = p.id !== 'p-' + b.dataset.p;
-  if (b.dataset.p === 'top') renderLeader(); sfx('click');
+  if (b.dataset.p === 'top') renderLeader(); if (b.dataset.p === 'missions') renderMissions(); if (b.dataset.p === 'chests') renderChests(); sfx('click');
 };
 for (const b of document.querySelectorAll('.kt')) b.onclick = () => { kind = b.dataset.k; sel = null; document.querySelectorAll('.kt').forEach((x) => x.classList.toggle('on', x === b)); renderDen(); sfx('click'); };
 const BODY_ICON = { swift: 'a-dash', hunter: 'i-worm', titan: 'a-burrow' };
 function renderDen() {
-  const p = api.profile, cat = kind === 'body' ? BODIES : WEAPONS, owned = kind === 'body' ? p.bodies : p.weapons, eq = p[kind];
+  const p = api.profile;
+  if (kind === 'color') return renderColors();
+  $('items').classList.remove('cols'); $('dStats').hidden = false; $('dBtn').hidden = false;
+  const cat = kind === 'body' ? BODIES : WEAPONS, owned = kind === 'body' ? p.bodies : p.weapons, eq = p[kind];
   if (!sel) sel = eq;
   $('items').innerHTML = Object.entries(cat).map(([id, it]) => `<button class="item${id === sel ? ' sel' : ''}" data-id="${id}"><svg><use href="#${kind === 'body' ? BODY_ICON[id] : 'w-' + id}"/></svg><b>${esc(it.name)}</b>
-    <small>${id === eq ? '<span class="eq">Միացված</span>' : owned.includes(id) ? 'Քոնն է' : DEW + it.price.toLocaleString('hy-AM')}</small></button>`).join('');
+    <small>${id === eq ? `<span class="eq">${tr('equipped')}</span>` : owned.includes(id) ? tr('owned') : DEW + it.price.toLocaleString('hy-AM')}</small></button>`).join('');
   for (const b of $('items').children) b.onclick = () => { sel = b.dataset.id; renderDen(); sfx('click'); };
   const it = cat[sel];
   $('dName').textContent = it.name; $('dDesc').textContent = it.desc;
   const stats = kind === 'body'
-    ? [['Կյանք', it.hp, 250, it.hp], ['Արագություն', it.speed, 9, it.speed.toFixed(1)], ['Պտույտ', it.turn, 3.3, it.turn.toFixed(1)]]
-    : [[it.dps ? 'Վնաս/վրկ' : 'Վնաս', it.dps || it.dmg, 85, it.dps || it.dmg], ['Կրակ/րոպե', it.reload ? 60 / it.reload : 250, 250, it.reload ? Math.round(60 / it.reload) : 'անընդհ.'], ['Հեռավորություն', it.range, 70, it.range + ' մ']];
-  if (it.splash) stats.push(['Պայթյուն', it.splash, 85, it.splash]);
-  $('dStats').innerHTML = stats.map(([n, v, m, t]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><em>${t}</em></div>`).join('');
+    ? [[tr('st.hp'), it.hp, 250, it.hp], [tr('st.speed'), it.speed, 9, it.speed.toFixed(1)], [tr('st.turn'), it.turn, 3.3, it.turn.toFixed(1)]]
+    : [[it.dps ? tr('st.dps') : tr('st.dmg'), it.dps || it.dmg, 85, it.dps || it.dmg], [tr('st.rpm'), it.reload ? 60 / it.reload : 250, 250, it.reload ? Math.round(60 / it.reload) : tr('st.cont')], [tr('st.range'), it.range, 70, it.range + ' ' + tr('unit.m')]];
+  if (it.splash) stats.push([tr('st.splash'), it.splash, 85, it.splash]);
+  $('dStats').innerHTML = stats.map(([n, v, m, x]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><em>${x}</em></div>`).join('');
   const btn = $('dBtn'); $('dMsg').textContent = '';
-  if (sel === eq) { btn.textContent = 'Միացված է'; btn.disabled = true; } else if (owned.includes(sel)) { btn.textContent = 'Միացնել'; btn.disabled = false; }
-  else { btn.innerHTML = `Ձեռք բերել · <svg class="dewi"><use href="#i-dew"/></svg> ${it.price.toLocaleString('hy-AM')}`; btn.disabled = false; }
+  if (sel === eq) { btn.textContent = tr('equippedBtn'); btn.disabled = true; } else if (owned.includes(sel)) { btn.textContent = tr('equip'); btn.disabled = false; }
+  else { btn.innerHTML = `${tr('buy')} · <svg class="dewi"><use href="#i-dew"/></svg> ${it.price.toLocaleString('hy-AM')}`; btn.disabled = false; }
   const b = kind === 'body' ? sel : p.body, w = kind === 'weapon' ? sel : p.weapon;
-  lair.setWorm(b, w, colorFor(p.username)); $('wName').textContent = BODIES[b].name + ' · ' + WEAPONS[w].name;
+  lair.setWorm(b, w, wormColor(p)); $('wName').textContent = BODIES[b].name + ' · ' + WEAPONS[w].name;
+}
+function renderColors() {
+  const p = api.profile, cur = p.color;
+  $('dName').textContent = tr('color.title'); $('dDesc').textContent = tr('color.desc'); $('dStats').hidden = true; $('dBtn').hidden = true; $('dMsg').textContent = '';
+  $('items').classList.add('cols');
+  $('items').innerHTML = `<button class="swc auto${cur == null ? ' sel' : ''}" data-c=""><span style="background:conic-gradient(${WORM_COLORS.map(hex).join(',')})"></span><small>${tr('color.auto')}</small></button>` +
+    WORM_COLORS.map((c) => `<button class="swc${cur === c ? ' sel' : ''}" data-c="${c}" aria-label="${hex(c)}"><span style="background:radial-gradient(circle at 35% 30%,#fff8 0,${hex(c)} 45%,${hex(c)})"></span></button>`).join('');
+  for (const b of $('items').children) b.onclick = async () => {
+    const c = b.dataset.c === '' ? null : +b.dataset.c; sfx('click');
+    try { await api.setColor(c); $('dMsg').className = 'msg ok'; $('dMsg').textContent = tr('color.saved'); } catch (e) { $('dMsg').className = 'msg'; $('dMsg').textContent = errText(e); }
+    renderColors();
+  };
+  lair.setWorm(p.body, p.weapon, wormColor(p)); $('wName').textContent = BODIES[p.body].name + ' · ' + WEAPONS[p.weapon].name;
 }
 $('dBtn').onclick = async () => {
   const p = api.profile, owned = kind === 'body' ? p.bodies : p.weapons; $('dBtn').disabled = true;
@@ -1953,11 +2458,11 @@ $('dBtn').onclick = async () => {
 };
 async function renderLeader() {
   const tb = $('topBody');
-    tb.innerHTML = '<tr><td colspan="4">Բեռնվում է…</td></tr>';
-  try { const rows = await api.leaderboard(); tb.innerHTML = rows.map((r, i) => `<tr class="${r.username === api.profile.username ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.username)}</td><td>${esc(rankOf(r.xp).name)}</td><td class="n">${r.xp}</td></tr>`).join('') || '<tr><td colspan="4">Դեռ ոչ ոք չկա</td></tr>'; }
+    tb.innerHTML = `<tr><td colspan="4">${tr('loading')}</td></tr>`;
+  try { const rows = await api.leaderboard(); tb.innerHTML = rows.map((r, i) => `<tr class="${r.username === api.profile.username ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.username)}</td><td>${esc(rankOf(r.xp).name)}</td><td class="n">${r.xp}</td></tr>`).join('') || `<tr><td colspan="4">${tr('nobody')}</td></tr>`; }
   catch (e) { tb.innerHTML = `<tr><td colspan="4">${esc(errText(e))}</td></tr>`; }
 }
-$('sndBtn').onclick = () => { muted = !muted; $('sndBtn').textContent = muted ? 'Ձայն՝ անջատ.' : 'Ձայն՝ միաց.'; };
+$('sndBtn').onclick = () => { muted = !muted; $('sndBtn').textContent = tr(muted ? 'snd.off' : 'snd.on'); try { localStorage.setItem('wormstormMute', muted ? '1' : ''); } catch (e) {} };
 
 $('playBtn').onclick = () => { sfx('click'); $('fMsg').className = 'msg'; $('fMsg').textContent = ''; $('arenas').hidden = false; renderModes(); renderArenas(); renderPick(); renderInside(); };
 $('arenaClose').onclick = () => { $('arenas').hidden = true; };
@@ -1970,13 +2475,13 @@ function renderModes() {
 const maxFor = (mode) => (mode === 'ctf' ? CONFIG.MAX_PER_CTF : CONFIG.MAX_PER_ROOM);
 function renderArenas() {
   const c = lobby.counts(), online = !!lobby.ch, mx = maxFor(curMode);
-  $('arenaNote').textContent = online ? `Օնլայն՝ ${c.online} խաղացող։ Ցուցակը թարմանում է իրական ժամանակում։` : 'Սերվերի հետ կապ չկա․ կխաղաս բոտերի դեմ։';
+  $('arenaNote').textContent = online ? tr('ar.noteOn', { n: c.online }) : tr('ar.noteOff');
   $('mapList').innerHTML = Object.entries(MAPS).map(([id, m]) => {
     const g = c.maps[curMode + ':' + id] || { n: 0, humans: [], hteams: [], bots: [], teams: [0, 0] };
-    const chips = g.humans.map((n, k) => `<i class="ch h${curMode === 'ctf' && g.hteams[k] >= 0 ? ' t' + g.hteams[k] : ''}">${esc(n)}</i>`).join('') + g.bots.map((n) => `<i class="ch b">${esc(n)} · բոտ</i>`).join('');
-    const who = !online ? '<i class="ch e">Բոտերի դեմ մարտ</i>' : chips || '<i class="ch e">Դատարկ է․ առաջինը մտիր, բոտերը կմիանան</i>';
-    const tline = curMode === 'ctf' && online && g.n ? `<small style="color:${TEAMS[0].css}">${g.teams[0]} կապույտ</small><small style="color:${TEAMS[1].css}">${g.teams[1]} կարմիր</small>` : '';
-    const cnt = online ? `<b>${g.n} / ${mx}</b><small>մարդ</small>${tline}${g.bots.length ? `<small>+${g.bots.length} բոտ</small>` : ''}` : '<small>բոտեր</small>';
+    const chips = g.humans.map((n, k) => `<i class="ch h${curMode === 'ctf' && g.hteams[k] >= 0 ? ' t' + g.hteams[k] : ''}">${esc(n)}</i>`).join('') + g.bots.map((n) => `<i class="ch b">${esc(n)}</i>`).join('');
+    const who = !online ? `<i class="ch e">${tr('ar.botsOnly')}</i>` : chips || `<i class="ch e">${tr('ar.empty')}</i>`;
+    const tline = curMode === 'ctf' && online && g.n ? `<small style="color:${TEAMS[0].css}">${tr('ar.blue', { n: g.teams[0] })}</small><small style="color:${TEAMS[1].css}">${tr('ar.red', { n: g.teams[1] })}</small>` : '';
+    const cnt = online ? `<b>${g.n} / ${mx}</b><small>${tr('ar.people')}</small>${tline}${g.bots.length ? `<small>${tr('ar.bots', { n: g.bots.length })}</small>` : ''}` : `<small>${tr('ar.botsWord')}</small>`;
     return `<button class="mapc${g.n >= mx ? ' full' : ''}" data-id="${id}"><span class="sw" style="background:linear-gradient(135deg,${m.swatch[0]},${m.swatch[1]})"></span>
       <span><b>${esc(m.name)}</b><small>${esc(m.desc)}</small><span class="who">${who}</span></span><span class="cnt">${cnt}</span></button>`;
   }).join('');
@@ -1999,33 +2504,33 @@ function renderPick() {
 }
 function renderInside() {
   const code = $('codeIn').value.trim().toUpperCase(), g = lobby.counts().priv[code];
-  $('inside').textContent = code.length === 5 ? (!codeOk(code) ? 'Սխալ կոդ' : (MODES[CODE_MODE[code[1]]].name + ' · ' + MAPS[CODE_MAP[code[0]]].name + ' · ') + (g ? 'ներսում՝ ' + g.humans.join(', ') : 'դեռ ոչ ոք չկա')) : '';
+  $('inside').textContent = code.length === 5 ? (!codeOk(code) ? tr('fr.bad') : (MODES[CODE_MODE[code[1]]].name + ' · ' + MAPS[CODE_MAP[code[0]]].name + ' · ') + (g ? tr('fr.inside', { n: g.humans.join(', ') }) : tr('fr.nobody'))) : '';
 }
 $('codeIn').oninput = () => { $('codeIn').value = $('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); renderInside(); };
 $('createBtn').onclick = () => {
-  if (!lobby.ch) { $('fMsg').textContent = 'Ընկերների հետ խաղալու համար պետք է կապ սերվերի հետ'; return; }
+  if (!lobby.ch) { $('fMsg').textContent = tr('fr.needConn'); return; }
   let code = MAP_CODE[pickMap] + MODE_CODE[curMode]; for (let i = 0; i < 3; i++) code += CODE_CH[Math.floor(Math.random() * CODE_CH.length)];
   $('cbCode').textContent = code; $('cbMap').textContent = MODES[curMode].name + ' · ' + MAPS[pickMap].name; $('cbMsg').textContent = '';
   $('arenas').hidden = true; $('codebox').hidden = false;
 };
 const shareUrl = (code) => location.origin + location.pathname + '?room=' + code;
 $('cbShare').onclick = async () => {
-  const code = $('cbCode').textContent, url = shareUrl(code), text = `Արի խաղանք Wormstorm․ կոդ՝ ${code}`;
+  const code = $('cbCode').textContent, url = shareUrl(code), text = tr('cb.text', { c: code });
   try { if (navigator.share) { await navigator.share({ title: 'Wormstorm', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text + ' ' + url); $('cbMsg').textContent = 'Հղումը պատճենվեց'; } catch (e) { $('cbMsg').textContent = url; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); $('cbMsg').textContent = tr('cb.copied'); } catch (e) { $('cbMsg').textContent = url; }
 };
 $('cbBack').onclick = () => { $('codebox').hidden = true; $('arenas').hidden = false; };
 $('cbGo').onclick = () => { const code = $('cbCode').textContent; $('codebox').hidden = true; goFullscreen(); enterBattle(CODE_MAP[code[0]], code, CODE_MODE[code[1]]); };
 $('joinBtn').onclick = () => {
   const code = $('codeIn').value.trim().toUpperCase(); $('fMsg').textContent = '';
-  if (!lobby.ch) { $('fMsg').textContent = 'Ընկերների հետ խաղալու համար պետք է կապ սերվերի հետ'; return; }
-  if (!codeOk(code)) { $('fMsg').textContent = 'Կոդը 5 նշան է, օր.՝ MC7K2'; return; }
-  const g = lobby.counts().priv[code]; if (g && g.n >= maxFor(CODE_MODE[code[1]])) { $('fMsg').textContent = 'Այս դաշտը լեցուն է'; return; }
+  if (!lobby.ch) { $('fMsg').textContent = tr('fr.needConn'); return; }
+  if (!codeOk(code)) { $('fMsg').textContent = tr('fr.fmt'); return; }
+  const g = lobby.counts().priv[code]; if (g && g.n >= maxFor(CODE_MODE[code[1]])) { $('fMsg').textContent = tr('fr.full'); return; }
   goFullscreen(); enterBattle(CODE_MAP[code[0]], code, CODE_MODE[code[1]]);
 };
 async function enterBattle(mapId, code = null, mode = 'dm') {
   const c = lobby.counts(), g = code ? c.priv[code] : c.maps[mode + ':' + mapId];
-  if (!code && lobby.ch && (g ? g.n : 0) >= maxFor(mode)) { $('arenaNote').textContent = 'Այս մարտադաշտը լեցուն է, ընտրիր մեկ ուրիշը։'; return; }
+  if (!code && lobby.ch && (g ? g.n : 0) >= maxFor(mode)) { $('arenaNote').textContent = tr('ar.full'); return; }
   const tc = (g && g.teams) || [0, 0], team = mode === 'ctf' ? (tc[0] < tc[1] ? 0 : tc[1] < tc[0] ? 1 : Math.random() < 0.5 ? 0 : 1) : -1;
   $('arenas').hidden = true; $('loading').hidden = false;
   let room = null;
@@ -2042,22 +2547,23 @@ $('cYes').onclick = () => { $('confirm').hidden = true; endBattle(); };
 async function endBattle() {
   if (!battle) return;
   $('confirm').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
-  let p = api.profile, err = ''; try { p = await api.finish(res.kills + (res.caps || 0) * 2, res.deaths, res.seconds, res.gold); } catch (e) { err = errText(e); }
+  let p = api.profile, err = ''; const winFlag = res.full && (res.ctf ? res.score[res.team] > res.score[1 - res.team] : res.ranking.findIndex((r) => r.me) === 0);
+  try { p = await api.finish(res.kills + (res.caps || 0) * 2, res.deaths, res.seconds, res.gold, res.eats || 0, res.caps || 0, winFlag); } catch (e) { err = errText(e); }
   $('loading').hidden = true;
   const dx = p.xp - before.xp, dd = p.dew - before.dew, r0 = rankOf(before.xp), r1 = rankOf(p.xp);
   const place = res.ranking.findIndex((r) => r.me) + 1;
   const won = res.ctf ? res.score[res.team] > res.score[1 - res.team] : place === 1, draw = res.ctf && res.score[0] === res.score[1];
-  $('rTitle').textContent = r1.level > r0.level ? 'Նոր կոչում՝ ' + r1.name + '!' : !res.full ? 'Դուրս եկար մարտից' : draw ? 'Ոչ-ոքի' : won ? 'Հաղթանակ!' : res.ctf ? 'Պարտություն' : 'Մարտն ավարտվեց';
-  $('rGrid').innerHTML = (res.ctf ? `<div style="grid-column:1/-1"><b><span style="color:${TEAMS[0].css}">${res.score[0]}</span> : <span style="color:${TEAMS[1].css}">${res.score[1]}</span></b><span>${TEAMS[res.team].name} · քո գրավումները՝ ${res.caps}</span></div>` : '') + `<div><b>${place}</b><span>Տեղ</span></div><div><b>${res.kills} / ${res.deaths}</b><span>Սպան. / Մահ</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>Ցող${res.gold ? ' (ոսկե ցող՝ +50)' : ''}</span></div>` +
+  $('rTitle').textContent = r1.level > r0.level ? tr('res.newRank', { r: r1.name }) : !res.full ? tr('res.left') : draw ? tr('res.draw') : won ? tr('res.win') : res.ctf ? tr('res.lose') : tr('res.ended');
+  $('rGrid').innerHTML = (res.ctf ? `<div style="grid-column:1/-1"><b><span style="color:${TEAMS[0].css}">${res.score[0]}</span> : <span style="color:${TEAMS[1].css}">${res.score[1]}</span></b><span>${tr('res.caps', { team: TEAMS[res.team].name, n: res.caps })}</span></div>` : '') + `<div><b>${place}</b><span>${tr('res.place')}</span></div><div><b>${res.kills} / ${res.deaths}</b><span>${tr('res.kd')}</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>${tr('dew')}${res.gold ? tr('res.gold') : ''}</span></div>` +
     `<table class="tbl" style="grid-column:1/-1"><tbody>${res.ranking.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${hex(r.color)}"></span>${esc(r.name)}</td><td class="n">${r.kills}</td><td class="n">${r.deaths}</td></tr>`).join('')}</tbody></table>` +
-    (res.seconds < 30 ? '<p class="sub" style="grid-column:1/-1">Պարգև չկա․ մարտում պետք է մնալ առնվազն 30 վայրկյան։</p>' : '') + (err ? `<p class="sub" style="grid-column:1/-1">${esc(err)}</p>` : '');
+    (res.seconds < 30 ? `<p class="sub" style="grid-column:1/-1">${tr('res.noReward')}</p>` : '') + (err ? `<p class="sub" style="grid-column:1/-1">${esc(err)}</p>` : '');
   show('lair'); $('result').hidden = false;
 }
-$('rOk').onclick = () => { $('result').hidden = true; renderTop(); renderDen(); };
+$('rOk').onclick = () => { $('result').hidden = true; renderTop(); renderDen(); renderBadges(); };
 
 (async () => {
   try { if (await api.restore()) { await afterLogin(); $('loading').hidden = true; return; } } catch (e) {}
-  show('auth'); lair.setWorm('hunter', 'thorn', 0x8cc860); $('loading').hidden = true;
+  show('auth'); applyLang(); lair.setWorm('hunter', 'thorn', 0x8cc860); $('loading').hidden = true;
 })();
 }
 </script>
