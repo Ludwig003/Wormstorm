@@ -306,6 +306,9 @@ input{-webkit-user-select:text;user-select:text}
     <div class="help">
       <p><b>Հեռախոսով՝</b> էկրանի ձախ կեսում սեղմիր և պահիր․ կհայտնվի շրջան, մատը որ կողմ տանես, որդն այդ ուղղությամբ կգնա։ Աջ կեսում սեղմած պահիր՝ կրակելու համար։ Փոքր կոճակով որդը թաղվում է հողի տակ։</p>
       <p><b>Համակարգչով՝</b> W A S D կամ սլաքներ՝ վերև, ներքև, ձախ, աջ։ Space կամ ձախ կլիկ՝ կրակ, Q՝ թաղվել, Tab՝ հաշիվ։</p>
+      <p><b>Զենքի ուղղություն (PC)՝</b> «&lt;» և «&gt;» ստեղներով (կամ Z և X) զենքը պտտվում է մարմնից անկախ, C՝ ուղղել առաջ։ Գետնի լուսավոր գիծը ցույց է տալիս, թե ուր է նշան բռնած։</p>
+      <p><b>Ժամանակ՝</b> ամեն մարտը տևում է 5 րոպե։ Ավարտին երևում է արդյունքների աղյուսակը։</p>
+      <p><b>Ընկերների հետ՝</b> «ՄԱՐՏ» → «Ստեղծել դաշտ», ուղարկիր կոդը կամ հղումը։ Ընկերը գրում է կոդը «Միանալ» դաշտում։</p>
       <p><b>Նշանառում՝</b> կրակելիս որդը ինքն է թեթևակի շրջվում դեպի առջևում գտնվող մոտակա թշնամին։</p>
       <p><b>Թաղվել՝</b> որդը մի պահ մտնում է հողի տակ, անխոցելի է և ավելի արագ։ Ծախսում է էներգիա։</p>
       <p><b>Պարգև՝</b> մարտից դուրս գալիս ստանում ես XP և ցող՝ ըստ սպանությունների և մարտում մնացած ժամանակի (առնվազն 30 վայրկյան)։</p>
@@ -335,6 +338,18 @@ input{-webkit-user-select:text;user-select:text}
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 .rgrid div{background:rgba(0,0,0,.3);border-radius:12px;padding:12px}.rgrid b{display:block;font-size:26px}.rgrid span{color:var(--mute);font-size:13px}
 .mbox .btn+.btn{margin-top:10px}
+.friends{border-top:1px solid var(--line);margin:12px 0 10px;padding-top:12px;text-align:left}
+.friends h3{margin:0 0 8px;font-size:18px;font-family:"Noto Serif Armenian",serif}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fcol{display:grid;gap:8px;align-content:start}.fl{font-size:13px;color:var(--mute);font-weight:600}
+.mpick{display:flex;flex-wrap:wrap;gap:6px}
+.mp{border:1px solid var(--line);background:rgba(0,0,0,.3);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;color:var(--mute);min-height:38px}
+.mp.on{border-color:var(--bronze);color:var(--ink);background:rgba(200,160,100,.18)}
+#codeIn{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px 12px;font:700 18px "Noto Sans Armenian",sans-serif;letter-spacing:3px;text-transform:uppercase;width:100%}
+.inside{color:var(--moss);font-size:12px;min-height:16px}
+.bigcode{font-family:"Noto Serif Armenian",serif;font-size:46px;font-weight:900;letter-spacing:8px;color:#f4e6c0;background:rgba(0,0,0,.35);border:1px dashed var(--bronze);border-radius:14px;padding:8px;margin:6px 0 12px;-webkit-user-select:all;user-select:all}
+@media(max-width:560px){.frow{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:540px){.bigcode{font-size:34px;margin:4px 0 8px}.friends{margin:8px 0}}
 @media (max-height:540px){.mbox{padding:14px}.mbox h2{font-size:22px}.sub{margin-bottom:8px}.maplist{gap:6px}.mapc{padding:6px;grid-template-columns:56px minmax(0,1fr) auto}.mapc .sw{width:56px;height:40px}.mapc b{font-size:16px}.rgrid{margin:8px 0}.rgrid div{padding:8px}.rgrid b{font-size:20px}}
 </style>
 <div class="modal" id="arenas" hidden>
@@ -342,11 +357,40 @@ input{-webkit-user-select:text;user-select:text}
     <h2 class="title">Ընտրիր մարտադաշտը</h2>
     <p class="sub" id="arenaNote"></p>
     <div class="maplist" id="mapList"></div>
+    <div class="friends" id="friends">
+      <h3>Ընկերների հետ</h3>
+      <div class="frow">
+        <div class="fcol">
+          <span class="fl">Ստեղծել փակ դաշտ</span>
+          <div class="mpick" id="mpick"></div>
+          <button class="btn wide" id="createBtn">Ստեղծել դաշտ</button>
+        </div>
+        <div class="fcol">
+          <span class="fl">Միանալ ընկերոջ դաշտին</span>
+          <input id="codeIn" maxlength="5" placeholder="Կոդ, օր.՝ M7K2Q" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <small class="inside" id="inside"></small>
+          <button class="btn ghost wide" id="joinBtn">Միանալ</button>
+        </div>
+      </div>
+      <div class="msg" id="fMsg"></div>
+    </div>
     <button class="btn ghost wide" id="arenaClose">Հետ</button>
   </div>
 </div>
 <div class="modal" id="result" hidden>
   <div class="mbox frame"><h2 class="title" id="rTitle"></h2><div class="rgrid" id="rGrid"></div><button class="btn wide" id="rOk">Վերադառնալ բույն</button></div>
+</div>
+<div class="modal" id="codebox" hidden>
+  <div class="mbox frame">
+    <h2 class="title">Դաշտը պատրաստ է</h2>
+    <p class="sub" id="cbMap"></p>
+    <div class="bigcode" id="cbCode"></div>
+    <p class="sub">Ուղարկիր կոդը կամ հղումը ընկերներիդ։ Նրանք «ՄԱՐՏ» → «Միանալ» դաշտում կգրեն կոդը։</p>
+    <button class="btn ghost wide" id="cbShare">Կիսվել հղումով</button>
+    <div class="msg ok" id="cbMsg"></div>
+    <button class="btn wide" id="cbGo">Մտնել մարտ</button>
+    <button class="btn ghost wide" id="cbBack">Հետ</button>
+  </div>
 </div>
 <div class="modal" id="confirm" hidden>
   <div class="mbox frame"><h2 class="title">Լքե՞լ մարտը</h2><p class="sub">Պարգևը կհաշվարկվի մինչ այս պահը։</p>
@@ -372,6 +416,9 @@ input{-webkit-user-select:text;user-select:text}
 .hud-r .ibtn,.hud-l2 .ibtn{background:rgba(14,18,10,.75);color:#fff}
 .hinfo{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(14,18,10,.6);border-radius:10px;padding:5px 12px;font-size:13px;white-space:nowrap;pointer-events:none}
 .hinfo b{color:var(--bronze)}
+.timer{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-family:"Noto Serif Armenian",serif;font-weight:900;font-size:24px;line-height:1;padding:6px 16px;border-radius:12px;background:rgba(14,18,10,.75);border:1px solid var(--bronze2);color:#f4e6c0;pointer-events:none;font-variant-numeric:tabular-nums}
+.timer.low{color:#ff8a70;border-color:#c84a3a;animation:pulse 1s infinite}@keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
+.hinfo{top:calc(54px + env(safe-area-inset-top))}
 .feed{position:absolute;top:62px;right:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
 .fi{background:rgba(14,18,10,.72);border-radius:8px;padding:3px 10px;font-size:13px;animation:fin .25s}
 .fi span{color:var(--mute);font-size:12px}.fi.mine{border:1px solid var(--moss)}.fi.dead{border:1px solid var(--bad)}
@@ -417,7 +464,7 @@ input{-webkit-user-select:text;user-select:text}
  .deadmsg{font-size:17px}
  .board{top:56px;max-height:calc(100% - 70px)}
 }
-@media (pointer:coarse) and (orientation:portrait){.rz .zh{display:none}.lz .zh{bottom:auto;top:calc(96px + env(safe-area-inset-top));white-space:normal;max-width:170px;font-size:12px}}
+@media (pointer:coarse) and (orientation:portrait){.timer{top:calc(78px + env(safe-area-inset-top));font-size:20px}.rz .zh{display:none}.lz .zh{bottom:auto;top:calc(96px + env(safe-area-inset-top));white-space:normal;max-width:170px;font-size:12px}}
 @media (pointer:coarse) and (max-height:420px){.slot:first-child .sq{width:92px;height:92px}.slot:nth-child(2){margin-bottom:50px}}
 @media(max-width:860px){.hinfo{display:none}}@media(max-width:600px){.bar{grid-template-columns:18px 110px}}
 </style>
@@ -436,6 +483,7 @@ input{-webkit-user-select:text;user-select:text}
       <div class="bar e"><svg><use href="#i-bolt"/></svg><div class="tr"><i id="enI"></i><b id="enB"></b></div></div>
     </div>
   </div>
+  <div class="timer" id="timer">5:00</div>
   <div class="hinfo" id="hinfo"></div>
   <div class="hud-r"><button class="ibtn" id="boardBtn">Հաշիվ</button><button class="ibtn" id="exitBtn">Դուրս գալ</button></div>
   <div class="feed" id="feed"></div>
@@ -465,6 +513,7 @@ const CONFIG = {
   MAX_PER_ROOM: 8,     // humans per arena
   FILL_WITH_BOTS: 4,   // arenas are topped up with bots to this many fighters
   SEND_HZ: 8,          // network state updates per second
+  MATCH_SECONDS: 300,  // length of one battle (5 minutes)
 };
 
 const T = window.THREE;
@@ -472,6 +521,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const nowS = () => performance.now() / 1000;
+const aimA = (e) => e.face + (e.aim || 0);
 const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const DEW = '<svg><use href="#i-dew"/></svg>';
 
@@ -733,7 +783,7 @@ function makeWorm(scene, bodyId, weaponId, color) {
   const gun = buildGun(weaponId, W.color); gun.position.y = 0.52 * sc; gun.scale.setScalar(sc); head.add(gun);
   const spacing = 0.46 * sc;
   return {
-    group, segs, head, sc, mats: [m1, m2, band],
+    group, segs, head, gun, sc, mats: [m1, m2, band],
     place(x, z, f) { for (let i = 0; i < n; i++) segs[i].p.set(x - Math.sin(f) * i * spacing, segs[i].r, z - Math.cos(f) * i * spacing); },
     update(x, y, z, face, move, time, dt) {
       const h = segs[0]; h.p.set(x, y + h.r, z);
@@ -859,20 +909,21 @@ const lobby = {
     await subscribe(this.ch, () => this.ch.track({ name: me.name, map: null }));
   },
   counts() {
-    const out = { online: 0, maps: {} }; if (!this.ch) return out; const st = this.ch.presenceState();
+    const out = { online: 0, maps: {}, priv: {} }; if (!this.ch) return out; const st = this.ch.presenceState();
     for (const k in st) {
       out.online++; const m = st[k][0];
+      if (m && m.priv) { const g = out.priv[m.priv] || (out.priv[m.priv] = { n: 0, humans: [] }); g.n++; g.humans.push(String(m.name || '?')); continue; }
       if (m && m.map) { const g = out.maps[m.map] || (out.maps[m.map] = { n: 0, humans: [], bots: [] }); g.n++; g.humans.push(String(m.name || '?')); for (const b of m.bots || []) g.bots.push(String(b)); }
     }
     return out;
   },
-  setMap(map, bots = []) { if (this.ch) this.ch.track({ name: this.me.name, map, bots }); },
+  setMap(map, bots = [], priv = null) { if (this.ch) this.ch.track({ name: this.me.name, map: priv ? null : map, bots, priv }); },
   leave() { if (this.ch) sb.removeChannel(this.ch); this.ch = null; },
 };
 class Room {
-  constructor(mapId, me) { this.mapId = mapId; this.me = me; this.members = [me.id]; this.onMsg = () => {}; this.onMembers = () => {}; }
+  constructor(mapId, me, key) { this.mapId = mapId; this.key = key || 'wormstorm-room-' + mapId; this.me = me; this.members = [me.id]; this.onMsg = () => {}; this.onMembers = () => {}; }
   async join() {
-    this.ch = sb.channel('wormstorm-room-' + this.mapId, { config: { broadcast: { self: false }, presence: { key: this.me.id } } });
+    this.ch = sb.channel(this.key, { config: { broadcast: { self: false }, presence: { key: this.me.id } } });
     this.ch.on('broadcast', { event: 'm' }, ({ payload }) => this.onMsg(payload));
     this.ch.on('presence', { event: 'sync' }, () => { this.members = Object.keys(this.ch.presenceState()).sort(); this.onMembers(this.members); });
     await subscribe(this.ch, () => this.ch.track({ name: this.me.name }));
@@ -933,7 +984,7 @@ const lair = (() => {
 // =====================================================================
 // BATTLE
 // =====================================================================
-function startBattle({ mapId, profile, room, onBots }) {
+function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   const MAP = MAPS[mapId], H = MAP.half, myId = profile.id, el = $('battle');
   el.classList.remove('touched'); $('joy').hidden = true;
   const renderer = new T.WebGLRenderer({ antialias: true });
@@ -1012,7 +1063,7 @@ function startBattle({ mapId, profile, room, onBots }) {
     const B = BODIES[o.body] || BODIES.swift, W = WEAPONS[o.weapon] || WEAPONS.acid;
     const worm = makeWorm(scene, o.body, o.weapon, o.color), label = makeLabel(o.name, o.color); scene.add(label);
     const e = Object.assign({ x: 0, z: 0, face: 0, hp: B.hp, maxHp: B.hp, alive: true, kills: 0, deaths: 0, move: 0, inv: 0, cd: 0, charge: 0, fuel: 1, energy: 100,
-      bcd: 0, burrow: 0, sink: 0, tx: 0, tz: 0, tf: 0, seen: nowS(), fireHeld: false, flashT: 0, barrel: 0, flameT: 0 }, o, { worm, label, B, W });
+      bcd: 0, burrow: 0, sink: 0, aim: 0, tx: 0, tz: 0, tf: 0, seen: nowS(), fireHeld: false, flashT: 0, barrel: 0, flameT: 0 }, o, { worm, label, B, W });
     e.tx = e.x; e.tz = e.z; e.tf = e.face; worm.place(e.x, e.z, e.face); ents.set(e.id, e); return e;
   }
   function removeEnt(id) { const e = ents.get(id); if (!e) return; e.worm.dispose(); scene.remove(e.label); ents.delete(id); }
@@ -1025,13 +1076,15 @@ function startBattle({ mapId, profile, room, onBots }) {
   const sp0 = spawnPoint();
   const me = addEnt({ id: myId, name: profile.username, color: colorFor(profile.username), body: profile.body, weapon: profile.weapon, x: sp0.x, z: sp0.z, face: Math.atan2(-sp0.x, -sp0.z), owned: true, inv: 2 });
   const hittable = (o) => o.alive && o.burrow <= 0;
+  const aimLine = new T.Mesh(new T.PlaneGeometry(0.12, 1), new T.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.45, depthWrite: false }));
+  aimLine.rotation.x = -Math.PI / 2; aimLine.geometry.translate(0, 0.5, 0); scene.add(aimLine); aimLine.visible = !MOBILE;
 
   // network
   const send = (p) => room && room.send(p);
   const isHost = () => !room || room.host;
-  let botSeq = 0;
+  let botSeq = 0, matchEnd = Date.now() + CONFIG.MATCH_SECONDS * 1000, ended = false;
   function onMsg(p) {
-    if (p.t === 's') { for (const s of p.l) applyState(s); }
+    if (p.t === 's') { for (const s of p.l) applyState(s); if (p.r != null && !isHost()) { const want = Date.now() + p.r * 1000; if (Math.abs(want - matchEnd) > 1500) matchEnd = want; } }
     else if (p.t === 'f') { const e = ents.get(p.id); if (e && !e.owned) shootVisual(e, p); }
     else if (p.t === 'r') { beam(p.x, p.z, p.a, p.len, 0xe8f8d0); sfx('thorn'); }
     else if (p.t === 'fl') { const e = ents.get(p.id); if (e && !e.owned) e.flameT = 0.2; }
@@ -1043,12 +1096,12 @@ function startBattle({ mapId, profile, room, onBots }) {
     let e = ents.get(s.id); if (e && e.owned) return;
     if (e && (e.body !== s.b || e.weapon !== s.w)) { removeEnt(s.id); e = null; }
     if (!e) e = addEnt({ id: s.id, name: s.n, color: s.c, body: s.b, weapon: s.w, x: s.x, z: s.z, face: s.f, owned: false });
-    Object.assign(e, { tx: s.x, tz: s.z, tf: s.f, hp: s.hp, maxHp: s.mh, kills: s.k, deaths: s.d, inv: s.i ? 0.5 : 0, mv: s.m, burrow: s.u ? 0.3 : 0 });
+    Object.assign(e, { tx: s.x, tz: s.z, tf: s.f, hp: s.hp, maxHp: s.mh, kills: s.k, deaths: s.d, inv: s.i ? 0.5 : 0, mv: s.m, burrow: s.u ? 0.3 : 0, aim: s.g || 0 });
     if (e.alive !== !!s.al) { e.alive = !!s.al; if (e.alive) { e.x = s.x; e.z = s.z; e.worm.place(s.x, s.z, s.f); } }
     e.seen = nowS();
   }
   if (room) { room.onMsg = onMsg; room.onMembers = () => syncBots(); }
-  const stateOf = (e) => ({ id: e.id, n: e.name, c: e.color, b: e.body, w: e.weapon, x: +e.x.toFixed(2), z: +e.z.toFixed(2), f: +e.face.toFixed(3), hp: Math.round(e.hp), mh: e.maxHp, al: e.alive ? 1 : 0, k: e.kills, d: e.deaths, i: e.inv > 0 ? 1 : 0, m: +e.move.toFixed(2), u: e.burrow > 0 ? 1 : 0 });
+  const stateOf = (e) => ({ id: e.id, n: e.name, c: e.color, b: e.body, w: e.weapon, x: +e.x.toFixed(2), z: +e.z.toFixed(2), f: +e.face.toFixed(3), hp: Math.round(e.hp), mh: e.maxHp, al: e.alive ? 1 : 0, k: e.kills, d: e.deaths, i: e.inv > 0 ? 1 : 0, m: +e.move.toFixed(2), u: e.burrow > 0 ? 1 : 0, g: +(e.aim || 0).toFixed(2) });
   function syncBots() {
     const humans = room ? Math.max(1, room.members.length) : 1, want = isHost() ? Math.max(0, CONFIG.FILL_WITH_BOTS - humans) : 0;
     const mine = [...ents.values()].filter((e) => e.bot);
@@ -1064,7 +1117,7 @@ function startBattle({ mapId, profile, room, onBots }) {
 
   // combat
   const projs = [];
-  const tip = (e) => { const s = e.B.scale; return { x: e.x + Math.sin(e.face) * 1.1 * s, z: e.z + Math.cos(e.face) * 1.1 * s }; };
+  const tip = (e) => { const s = e.B.scale, a = aimA(e); return { x: e.x + Math.sin(a) * 1.1 * s, z: e.z + Math.cos(a) * 1.1 * s }; };
   function shootVisual(e, p) {
     const W = WEAPONS[p.w], m = new T.Mesh(G.sph, new T.MeshStandardMaterial({ color: W.color, emissive: W.color, emissiveIntensity: 0.6, roughness: 0.2 }));
     m.scale.setScalar(p.w === 'bomb' ? 0.34 : p.w === 'seeds' ? 0.15 : 0.22); m.position.set(p.x, 1.15 * e.B.scale, p.z); scene.add(m);
@@ -1077,7 +1130,7 @@ function startBattle({ mapId, profile, room, onBots }) {
         e.fuel = Math.max(0, e.fuel - dt * 0.33); e.flameT = 0.15; e.flTick = (e.flTick || 0) - dt;
         if (e.flTick <= 0) { e.flTick = 0.1; send({ t: 'fl', id: e.id });
           for (const o of ents.values()) { if (o === e || !hittable(o)) continue; const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz);
-            if (d < W.range && Math.abs(angDiff(e.face, Math.atan2(dx, dz))) < W.cone && rayObs(e.x, e.z, dx / d, dz / d, d) >= d - 0.5) hit(o, W.dps * 0.1, e.id); } }
+            if (d < W.range && Math.abs(angDiff(aimA(e), Math.atan2(dx, dz))) < W.cone && rayObs(e.x, e.z, dx / d, dz / d, d) >= d - 0.5) hit(o, W.dps * 0.1, e.id); } }
       } else e.fuel = Math.min(1, e.fuel + dt * 0.25);
       return;
     }
@@ -1086,14 +1139,14 @@ function startBattle({ mapId, profile, room, onBots }) {
     e.cd = W.reload;
     if (e.weapon === 'thorn') { e.charge = W.charge; sfx('charge'); return; }
     const t = tip(e); let x = t.x, z = t.z;
-    if (e.weapon === 'seeds') { e.barrel ^= 1; const o = (e.barrel ? 0.13 : -0.13) * e.B.scale; x += Math.cos(e.face) * o; z -= Math.sin(e.face) * o; }
-    const p = { t: 'f', id: e.id, w: e.weapon, x: +x.toFixed(2), z: +z.toFixed(2), a: +e.face.toFixed(3) }; shootVisual(e, p); send(p);
+    if (e.weapon === 'seeds') { e.barrel ^= 1; const o = (e.barrel ? 0.13 : -0.13) * e.B.scale; x += Math.cos(aimA(e)) * o; z -= Math.sin(aimA(e)) * o; }
+    const p = { t: 'f', id: e.id, w: e.weapon, x: +x.toFixed(2), z: +z.toFixed(2), a: +aimA(e).toFixed(3) }; shootVisual(e, p); send(p);
   }
   function thornShot(e) {
-    const W = e.W, t = tip(e), dx = Math.sin(e.face), dz = Math.cos(e.face), len = rayObs(t.x, t.z, dx, dz, W.range);
+    const W = e.W, t = tip(e), dx = Math.sin(aimA(e)), dz = Math.cos(aimA(e)), len = rayObs(t.x, t.z, dx, dz, W.range);
     for (const o of ents.values()) { if (o === e || !hittable(o)) continue; const rx = o.x - t.x, rz = o.z - t.z, al = rx * dx + rz * dz; if (al < 0 || al > len) continue; if (Math.abs(rx * dz - rz * dx) < 0.9 * o.B.scale) hit(o, W.dmg, e.id); }
-    beam(t.x, t.z, e.face, len, W.color); sfx('thorn');
-    send({ t: 'r', id: e.id, x: +t.x.toFixed(2), z: +t.z.toFixed(2), a: +e.face.toFixed(3), len: +len.toFixed(1) });
+    beam(t.x, t.z, aimA(e), len, W.color); sfx('thorn');
+    send({ t: 'r', id: e.id, x: +t.x.toFixed(2), z: +t.z.toFixed(2), a: +aimA(e).toFixed(3), len: +len.toFixed(1) });
   }
   function explode(p, x, z, direct) {
     const W = p.W;
@@ -1157,14 +1210,14 @@ function startBattle({ mapId, profile, room, onBots }) {
     }
     if (ai.hurtT > 0 && b.hp < b.maxHp * 0.4 && Math.random() < dt * 1.5) useAbility(b, 'burrow');
     if (ai.unstuck > 0) { ai.unstuck -= dt; turn = ai.dir; fwd = 0.8; } else if (b.blockedT > 0.4) { ai.unstuck = 0.7; ai.dir = Math.random() < 0.5 ? -1 : 1; b.blockedT = 0; }
-    return { fwd: fwd * 0.9, turn };
+    b.aim = 0; return { fwd: fwd * 0.9, turn };
   }
 
   // input
   const keys = {};
-  const kd = (e) => { if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+  const kd = (e) => { if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Comma' || e.code === 'Period') e.preventDefault();
     if (e.code === 'Tab') { $('board').hidden = false; renderBoard(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); };
-  const ku = (e) => { keys[e.code] = 0; if (e.code === 'Tab') $('board').hidden = true; };
+  const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'Tab') $('board').hidden = true; };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   let mouseFire = false;
   const md = (e) => { if (e.button === 0 && e.pointerType !== 'touch') mouseFire = true; }, mu = () => { mouseFire = false; };
@@ -1192,7 +1245,7 @@ function startBattle({ mapId, profile, room, onBots }) {
 
   // HUD
   $('sFireIcon').innerHTML = `<use href="#w-${me.weapon}"/>`;
-  $('hinfo').innerHTML = `<b>${esc(MAP.name)}</b> · ${room ? 'օնլայն' : 'բոտերի հետ'} · <span id="hcnt"></span> · <span id="hsc"></span>`;
+  $('hinfo').innerHTML = `<b>${esc(MAP.name)}</b> · ${code ? 'կոդ՝ ' + esc(code) : room ? 'օնլայն' : 'բոտերի հետ'} · <span id="hcnt"></span> · <span id="hsc"></span>`;
   $('deadmsg').hidden = true; $('board').hidden = true;
   const slotCd = [...document.querySelectorAll('#battle .slot .cd')], slotPips = [...document.querySelectorAll('#battle .slot .pips')].map((p) => [...p.children]);
   function feed(k, v, w, mine, dead) {
@@ -1233,7 +1286,12 @@ function startBattle({ mapId, profile, room, onBots }) {
           e.face += Math.sign(da) * Math.min(Math.abs(da), e.B.turn * 3.4 * dt);
           ctl = { abs: true, mag: mag * Math.max(0.2, Math.cos(da)) };
         } else ctl = { abs: true, mag: 0 };
-        if (e.fireHeld) aimAssist(e, dt);
+        if (!MOBILE) {
+          const ad = (keys.Period || keys.KeyX ? 1 : 0) - (keys.Comma || keys.KeyZ ? 1 : 0);
+          if (ad) { e.aim = angDiff(0, e.aim - ad * 2.6 * dt); }
+          if (keys.KeyC) e.aim *= Math.max(0, 1 - dt * 12);
+        }
+        if (e.fireHeld && MOBILE) aimAssist(e, dt);
       }
       const slow = e.weapon === 'thorn' && e.charge > 0 ? 0.4 : 1;
       if (!ctl.abs) e.face -= ctl.turn * e.B.turn * dt;
@@ -1262,9 +1320,10 @@ function startBattle({ mapId, profile, room, onBots }) {
       e.label.visible = e.alive && e.id !== myId && e.sink < 0.5;
       if (!e.alive) continue;
       e.worm.update(e.x, -e.sink * 1.3 * e.B.scale, e.z, e.face, e.move, time + (e.id.length % 7), dt);
+      e.worm.gun.rotation.y = e.aim || 0;
       e.flashT -= dt; e.worm.flash(e.flashT > 0);
       e.label.position.set(e.x, 2.3 * e.B.scale + 0.6, e.z); e.label.userData.set(Math.max(0, e.hp / e.maxHp));
-      if (e.flameT > 0) { e.flameT -= dt; const tp = tip(e); for (let i = 0; i < 3; i++) { const q = parts[pi++ % parts.length]; q.m.visible = true; q.m.position.set(tp.x, 1.1 * e.B.scale, tp.z); q.m.material.color.setHex(i ? 0xc8d860 : 0x9ab040); const s = 8 + Math.random() * 4, a = e.face + (Math.random() - 0.5) * 0.7; q.v.set(Math.sin(a) * s, Math.random() * 1.5, Math.cos(a) * s); q.ml = q.l = 0.6 + Math.random() * 0.25; q.g = -0.2; q.m.scale.setScalar(1.4 + Math.random() * 1.2); } if (Math.random() < 0.15) sfx('spore'); }
+      if (e.flameT > 0) { e.flameT -= dt; const tp = tip(e); for (let i = 0; i < 3; i++) { const q = parts[pi++ % parts.length]; q.m.visible = true; q.m.position.set(tp.x, 1.1 * e.B.scale, tp.z); q.m.material.color.setHex(i ? 0xc8d860 : 0x9ab040); const s = 8 + Math.random() * 4, a = aimA(e) + (Math.random() - 0.5) * 0.7; q.v.set(Math.sin(a) * s, Math.random() * 1.5, Math.cos(a) * s); q.ml = q.l = 0.6 + Math.random() * 0.25; q.g = -0.2; q.m.scale.setScalar(1.4 + Math.random() * 1.2); } if (Math.random() < 0.15) sfx('spore'); }
       if (e.charge > 0) { const tp = tip(e); burst(tp.x, 1.1 * e.B.scale, tp.z, 0xe8ffc0, 1, 1.5, 0.3, 0.3, 0, 0.8); }
     }
     for (const p of projs) {
@@ -1282,7 +1341,8 @@ function startBattle({ mapId, profile, room, onBots }) {
     motes.rotation.y += dt * 0.015; motes.position.y = Math.sin(time * 0.5) * 0.3;
     rays.forEach((m, i) => (m.material.opacity = 0.14 + Math.sin(time * 0.6 + i) * 0.05));
     sendT -= dt;
-    if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf) }); }
+    if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf), r: isHost() ? Math.max(0, Math.round((matchEnd - Date.now()) / 100) / 10) : null }); }
+    if (aimLine.visible) { const L = Math.min(me.W.range || 9, 14), a = aimA(me); aimLine.position.set(me.x + Math.sin(a) * 0.8, 0.06, me.z + Math.cos(a) * 0.8); aimLine.scale.y = L; aimLine.rotation.z = a + Math.PI; aimLine.material.opacity = me.alive && me.burrow <= 0 ? 0.4 : 0; }
     // camera
     const co = camOff(), want = new T.Vector3(me.x, co[0], me.z + co[1]);
     camPos.lerp(want, Math.min(1, dt * 5)); shake = Math.max(0, shake - dt);
@@ -1297,6 +1357,9 @@ function startBattle({ mapId, profile, room, onBots }) {
     $('sBurrow').classList.toggle('off', me.energy < ABIL.burrow.cost || me.bcd > 0);
     const hc = $('hcnt'); if (hc) hc.textContent = ents.size + ' որդ'; const hs = $('hsc'); if (hs) hs.textContent = me.kills + ' սպան. / ' + me.deaths + ' մահ';
     if (!me.alive) $('deadmsg').querySelector('b').textContent = Math.max(0, Math.ceil(me.respawn - t));
+    const rem = Math.max(0, (matchEnd - Date.now()) / 1000), tm = $('timer');
+    tm.textContent = Math.floor(rem / 60) + ':' + String(Math.floor(rem % 60)).padStart(2, '0'); tm.classList.toggle('low', rem <= 15);
+    if (rem <= 0 && !ended) { ended = true; setTimeout(() => onEnd && onEnd(), 50); }
     hmT -= dt; $('hitmark').style.opacity = hmT > 0 ? 1 : 0; hurtT -= dt; $('vign').style.opacity = Math.max(0, hurtT * 2.5);
     $('under').style.opacity = me.burrow > 0 ? 1 : 0;
     if (!$('board').hidden && Math.floor(time * 4) !== Math.floor((time - dt) * 4)) renderBoard();
@@ -1312,7 +1375,8 @@ function startBattle({ mapId, profile, room, onBots }) {
       for (const e of ents.values()) if (e.bot) send({ t: 'bye', id: e.id });
       if (room) room.leave();
       renderer.dispose(); renderer.domElement.remove(); $('feed').innerHTML = '';
-      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started };
+      const ranking = [...ents.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: e.color }));
+      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, full: ended };
     },
   };
 }
@@ -1355,8 +1419,14 @@ async function enterLair() {
   show('lair'); renderTop(); renderDen();
   if (!lobby.ch && sb) { lobby.onChange = renderStatus; try { await lobby.join({ id: api.profile.id, name: api.profile.username }); } catch (e) { lobby.leave(); } }
   renderStatus();
+  const inv = new URLSearchParams(location.search).get('room');
+  if (inv && /^[MSR][A-Z0-9]{4}$/.test(inv.toUpperCase())) {
+    history.replaceState(null, '', location.pathname);
+    $('arenas').hidden = false; renderArenas(); renderPick(); $('codeIn').value = inv.toUpperCase(); renderInside();
+    $('fMsg').className = 'msg ok'; $('fMsg').textContent = 'Քեզ հրավիրել են․ սեղմիր «Միանալ»';
+  }
 }
-function renderStatus() { $('status').textContent = lobby.ch ? 'Օնլայն՝ ' + lobby.counts().online : sb ? 'Կապ չկա' : 'Բոտերի ռեժիմ'; if (!$('arenas').hidden) renderArenas(); }
+function renderStatus() { $('status').textContent = lobby.ch ? 'Օնլայն՝ ' + lobby.counts().online : sb ? 'Կապ չկա' : 'Բոտերի ռեժիմ'; if (!$('arenas').hidden) { renderArenas(); renderInside(); } }
 function renderTop() {
   const p = api.profile, r = rankOf(p.xp);
   $('uName').textContent = p.username; $('uRank').textContent = r.level + '. ' + r.name;
@@ -1402,7 +1472,7 @@ async function renderLeader() {
 }
 $('sndBtn').onclick = () => { muted = !muted; $('sndBtn').textContent = muted ? 'Ձայն՝ անջատ.' : 'Ձայն՝ միաց.'; };
 
-$('playBtn').onclick = () => { sfx('click'); $('arenas').hidden = false; renderArenas(); };
+$('playBtn').onclick = () => { sfx('click'); $('fMsg').className = 'msg'; $('fMsg').textContent = ''; $('arenas').hidden = false; renderArenas(); renderPick(); renderInside(); };
 $('arenaClose').onclick = () => { $('arenas').hidden = true; };
 function renderArenas() {
   const c = lobby.counts(), online = !!lobby.ch;
@@ -1424,27 +1494,67 @@ function goFullscreen() {
     Promise.resolve(pr).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
 }
 let battle = null, before = null;
-async function enterBattle(mapId) {
+const CODE_MAP = { M: 'moss', S: 'shroom', R: 'roots' }, MAP_CODE = { moss: 'M', shroom: 'S', roots: 'R' };
+const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let pickMap = 'moss';
+function renderPick() {
+  $('mpick').innerHTML = Object.entries(MAPS).map(([id, m]) => `<button class="mp${id === pickMap ? ' on' : ''}" data-id="${id}">${esc(m.name)}</button>`).join('');
+  for (const b of $('mpick').children) b.onclick = () => { pickMap = b.dataset.id; renderPick(); };
+}
+function renderInside() {
+  const code = $('codeIn').value.trim().toUpperCase(), g = lobby.counts().priv[code];
+  $('inside').textContent = code.length === 5 ? (g ? 'Ներսում՝ ' + g.humans.join(', ') : CODE_MAP[code[0]] ? 'Դեռ ոչ ոք չկա' : 'Սխալ կոդ') : '';
+}
+$('codeIn').oninput = () => { $('codeIn').value = $('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); renderInside(); };
+$('createBtn').onclick = () => {
+  if (!lobby.ch) { $('fMsg').textContent = 'Ընկերների հետ խաղալու համար պետք է կապ սերվերի հետ'; return; }
+  let code = MAP_CODE[pickMap]; for (let i = 0; i < 4; i++) code += CODE_CH[Math.floor(Math.random() * CODE_CH.length)];
+  $('cbCode').textContent = code; $('cbMap').textContent = 'Մարտադաշտ՝ ' + MAPS[pickMap].name; $('cbMsg').textContent = '';
+  $('arenas').hidden = true; $('codebox').hidden = false;
+};
+const shareUrl = (code) => location.origin + location.pathname + '?room=' + code;
+$('cbShare').onclick = async () => {
+  const code = $('cbCode').textContent, url = shareUrl(code), text = `Արի խաղանք Wormstorm․ կոդ՝ ${code}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Wormstorm', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); $('cbMsg').textContent = 'Հղումը պատճենվեց'; } catch (e) { $('cbMsg').textContent = url; }
+};
+$('cbBack').onclick = () => { $('codebox').hidden = true; $('arenas').hidden = false; };
+$('cbGo').onclick = () => { const code = $('cbCode').textContent; $('codebox').hidden = true; goFullscreen(); enterBattle(CODE_MAP[code[0]], code); };
+$('joinBtn').onclick = () => {
+  const code = $('codeIn').value.trim().toUpperCase(); $('fMsg').textContent = '';
+  if (!lobby.ch) { $('fMsg').textContent = 'Ընկերների հետ խաղալու համար պետք է կապ սերվերի հետ'; return; }
+  if (code.length !== 5 || !CODE_MAP[code[0]]) { $('fMsg').textContent = 'Կոդը 5 նշան է, օր.՝ M7K2Q'; return; }
+  const g = lobby.counts().priv[code]; if (g && g.n >= CONFIG.MAX_PER_ROOM) { $('fMsg').textContent = 'Այս դաշտը լեցուն է'; return; }
+  goFullscreen(); enterBattle(CODE_MAP[code[0]], code);
+};
+async function enterBattle(mapId, code = null) {
   const c = lobby.counts();
-  if (lobby.ch && (c.maps[mapId] ? c.maps[mapId].n : 0) >= CONFIG.MAX_PER_ROOM) { $('arenaNote').textContent = 'Այս մարտադաշտը լեցուն է, ընտրիր մեկ ուրիշը։'; return; }
+  if (!code && lobby.ch && (c.maps[mapId] ? c.maps[mapId].n : 0) >= CONFIG.MAX_PER_ROOM) { $('arenaNote').textContent = 'Այս մարտադաշտը լեցուն է, ընտրիր մեկ ուրիշը։'; return; }
   $('arenas').hidden = true; $('loading').hidden = false;
   let room = null;
-  if (lobby.ch) { room = new Room(mapId, { id: api.profile.id, name: api.profile.username }); try { await room.join(); lobby.setMap(mapId); } catch (e) { room = null; } }
+  if (lobby.ch) {
+    room = new Room(mapId, { id: api.profile.id, name: api.profile.username }, code ? 'wormstorm-priv-' + code : null);
+    try { await room.join(); lobby.setMap(mapId, [], code); } catch (e) { room = null; }
+  }
   before = { ...api.profile }; show('battle'); $('loading').hidden = true;
-  battle = startBattle({ mapId, profile: api.profile, room, onBots: room ? (names) => lobby.setMap(mapId, names) : null });
+  battle = startBattle({ mapId, profile: api.profile, room, code, onBots: room ? (names) => lobby.setMap(mapId, names, code) : null, onEnd: () => endBattle() });
 }
 $('exitBtn').onclick = () => { $('confirm').hidden = false; };
 $('cNo').onclick = () => { $('confirm').hidden = true; };
-$('cYes').onclick = async () => {
+$('cYes').onclick = () => { $('confirm').hidden = true; endBattle(); };
+async function endBattle() {
+  if (!battle) return;
   $('confirm').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
   let p = api.profile, err = ''; try { p = await api.finish(res.kills, res.deaths, res.seconds); } catch (e) { err = errText(e); }
   $('loading').hidden = true;
   const dx = p.xp - before.xp, dd = p.dew - before.dew, r0 = rankOf(before.xp), r1 = rankOf(p.xp);
-  $('rTitle').textContent = r1.level > r0.level ? 'Նոր կոչում՝ ' + r1.name + '!' : 'Մարտն ավարտվեց';
-  $('rGrid').innerHTML = `<div><b>${res.kills}</b><span>Սպանություն</span></div><div><b>${res.deaths}</b><span>Մահ</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>Ցող</span></div>` +
+  const place = res.ranking.findIndex((r) => r.me) + 1;
+  $('rTitle').textContent = r1.level > r0.level ? 'Նոր կոչում՝ ' + r1.name + '!' : res.full ? (place === 1 ? 'Հաղթանակ!' : 'Մարտն ավարտվեց') : 'Դուրս եկար մարտից';
+  $('rGrid').innerHTML = `<div><b>${place}</b><span>Տեղ</span></div><div><b>${res.kills} / ${res.deaths}</b><span>Սպան. / Մահ</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>Ցող</span></div>` +
+    `<table class="tbl" style="grid-column:1/-1"><tbody>${res.ranking.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${hex(r.color)}"></span>${esc(r.name)}</td><td class="n">${r.kills}</td><td class="n">${r.deaths}</td></tr>`).join('')}</tbody></table>` +
     (res.seconds < 30 ? '<p class="sub" style="grid-column:1/-1">Պարգև չկա․ մարտում պետք է մնալ առնվազն 30 վայրկյան։</p>' : '') + (err ? `<p class="sub" style="grid-column:1/-1">${esc(err)}</p>` : '');
   show('lair'); $('result').hidden = false;
-};
+}
 $('rOk').onclick = () => { $('result').hidden = true; renderTop(); renderDen(); };
 
 (async () => {
