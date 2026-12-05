@@ -447,6 +447,10 @@ input{-webkit-user-select:text;user-select:text}
 .xhair{display:none;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;pointer-events:none;border-radius:50%;border:2px solid rgba(255,240,200,.85);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .xhair::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff0c8}
 #battle.fps .xhair{display:block}#battle.fps .hitmark{top:50%}
+#battle.ontarget .xhair{border-color:#ff4030;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 10px rgba(255,40,20,.6)}#battle.ontarget .xhair::after{background:#ff4030}
+.dmgs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dmg{position:absolute;left:0;top:0;font-family:"Noto Serif Armenian",serif;font-weight:900;font-size:26px;color:#fff3c0;text-shadow:0 2px 0 #5a1a08,0 0 6px rgba(0,0,0,.8);white-space:nowrap;will-change:transform}
+.dmg.big{font-size:34px;color:#ffd24a}.dmg.me{color:#ff6a5a;font-size:20px}
 .feed{position:absolute;top:62px;right:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
 .fi{background:rgba(14,18,10,.72);border-radius:8px;padding:3px 10px;font-size:13px;animation:fin .25s}
 .fi span{color:var(--mute);font-size:12px}.fi.mine{border:1px solid var(--moss)}.fi.dead{border:1px solid var(--bad)}
@@ -522,6 +526,7 @@ input{-webkit-user-select:text;user-select:text}
     <button class="slot" id="sFire" aria-label="Կրակ"><span class="sq"><svg id="sFireIcon"><use href="#w-acid"/></svg><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
     <button class="slot" id="sBurrow" aria-label="Թաղվել"><span class="sq"><svg><use href="#a-burrow"/></svg><span class="cd"></span><span class="k">Q</span></span><span class="pips"><i></i><i></i><i></i></span></button>
   </div>
+  <div class="dmgs" id="dmgs"></div>
   <div class="xhair"></div>
   <div class="hitmark" id="hitmark"></div>
   <div class="vign" id="vign"></div>
@@ -566,11 +571,11 @@ const BODIES = {
   titan:  { name: 'Տիտան', desc: 'Հսկա որդ՝ կեղևե զրահով։ Դանդաղ է, բայց գրեթե անխորտակելի։', hp: 250, speed: 5.9, turn: 2.2, scale: 1.22, segs: 14, price: 1500 },
 };
 const WEAPONS = {
-  acid:  { name: 'Թթվաթուք',  desc: 'Թքում է թթվի կաթիլներ միջին հեռավորության վրա։', price: 0, dmg: 20, reload: 0.85, speed: 32, range: 38, color: 0xb8f060 },
-  spore: { name: 'Սպորամպ',   desc: 'Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', price: 500, dps: 42, range: 9, cone: 0.45, color: 0xd8e870 },
-  seeds: { name: 'Սերմնացան', desc: 'Երկու փողից արագ կրակում է պինդ սերմերով։', price: 700, dmg: 9, reload: 0.24, speed: 36, range: 32, color: 0xf0d090 },
-  bomb:  { name: 'Սնկառումբ', desc: 'Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', price: 1100, dmg: 34, splash: 20, radius: 3.6, reload: 1.9, speed: 26, range: 40, color: 0xffb070 },
-  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: 62, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
+  acid:  { name: 'Թթվաթուք',  desc: 'Թքում է թթվի կաթիլներ միջին հեռավորության վրա։', price: 0, dmg: 28, reload: 0.85, speed: 32, range: 38, color: 0xb8f060 },
+  spore: { name: 'Սպորամպ',   desc: 'Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', price: 500, dps: 58, range: 9, cone: 0.45, color: 0xd8e870 },
+  seeds: { name: 'Սերմնացան', desc: 'Երկու փողից արագ կրակում է պինդ սերմերով։', price: 700, dmg: 12, reload: 0.24, speed: 36, range: 32, color: 0xf0d090 },
+  bomb:  { name: 'Սնկառումբ', desc: 'Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', price: 1100, dmg: 46, splash: 28, radius: 3.6, reload: 1.9, speed: 26, range: 40, color: 0xffb070 },
+  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: 85, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
 };
 const ABIL = { burrow: { cost: 40, cd: 6, dur: 1.5 } };
 // food on the battlefield: eaten by crawling over it
@@ -792,6 +797,7 @@ function lights(scene, cfg, shadowHalf, smap = 2048) {
 // =====================================================================
 // WORM MODEL
 // =====================================================================
+const outlineM = new T.MeshBasicMaterial({ color: 0x8a0606, side: T.BackSide, transparent: true, opacity: 0.92, depthWrite: false });
 const eyeM = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 }), pupM = new T.MeshBasicMaterial({ color: 0x0a0a0a });
 const metal = new T.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.35, roughness: 0.5 });
 function tube(r1, r2, len, mat) { const m = new T.Mesh(new T.CylinderGeometry(r1, r2, len, 14), mat); m.rotation.x = Math.PI / 2; m.castShadow = true; return m; }
@@ -812,11 +818,12 @@ function makeWorm(scene, bodyId, weaponId, color) {
   const m2 = new T.MeshStandardMaterial({ color: base.clone().lerp(new T.Color(0xfff0e0), 0.18), roughness: 0.38 });
   const band = new T.MeshStandardMaterial({ color: base.clone().multiplyScalar(0.62), roughness: 0.4 });
   const armor = bodyId === 'titan' ? new T.MeshStandardMaterial({ map: barkTex(), color: 0xb09070, roughness: 0.8 }) : null;
-  const segs = [];
+  const segs = [], outlines = [];
   for (let i = 0; i < n; i++) {
     const r = 0.62 * sc * (1 - (i / n) * 0.55);
     const m = new T.Mesh(G.sph, i === 3 || i === 4 ? band : i % 2 ? m2 : m1); m.scale.set(r, r * 0.92, r); m.castShadow = true; group.add(m);
     if (armor && i % 2 === 0 && i > 0 && i < n - 2) { const a = new T.Mesh(G.cap, armor); a.scale.set(1.08, 0.75, 1.08); m.add(a); }
+    const ol = new T.Mesh(G.sph, outlineM); ol.scale.setScalar(1.22); ol.visible = false; ol.renderOrder = -1; m.add(ol); outlines.push(ol);
     segs.push({ m, r, p: new T.Vector3(0, r, i * 0.5 * sc) });
   }
   if (bodyId === 'hunter') for (let i = 2; i < n - 2; i += 2) { const sp = new T.Mesh(new T.ConeGeometry(0.18, 0.5, 6), band); sp.position.y = 0.95; segs[i].m.add(sp); }
@@ -844,6 +851,7 @@ function makeWorm(scene, bodyId, weaponId, color) {
       head.position.copy(segs[0].m.position); head.rotation.y = face;
     },
     flash(on) { for (const m of this.mats) m.emissive.setHex(on ? 0xff2a1a : 0x000000); },
+    outline(on) { if (on === this._ol) return; this._ol = on; for (const o of outlines) o.visible = on; },
     dispose() { scene.remove(group); },
   };
 }
@@ -1299,14 +1307,16 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   }
   function hit(o, dmg, by) {
     const atk = ents.get(by); if (atk && atk.owned && atk.fx.power > 0) dmg *= POWER_MUL;
+    if (!hittable(o) || o.inv > 0) return;
     if (o.owned) damage(o, dmg, by); else { send({ t: 'h', to: o.id, d: Math.round(dmg * 10) / 10, by }); o.flashT = 0.12; }
-    if (by === myId) { hmT = 0.15; sfx('hit'); }
+    if (by === myId) { hmT = 0.15; sfx('hit'); o.outT = 0.6; dmgNum(o, dmg, false); }
   }
   function damage(e, dmg, by) {
     if (!e.alive || e.inv > 0 || e.burrow > 0) return;
     if (e.fx.armor > 0) dmg *= ARMOR_MUL;
-    e.hp -= dmg; e.flashT = 0.15; if (e.bot) e.ai.hurtT = 1.2;
-    if (e.id === myId) { shake = Math.max(shake, 0.25); hurtT = 0.35; }
+    e.hp -= dmg; e.flashT = 0.15;
+    if (e.bot) { e.ai.hurtT = 1.2; const a = ents.get(by); if (a && a !== e && a.alive && Math.random() < 0.8) { e.ai.target = a; e.ai.think = 2.5; } }
+    if (e.id === myId) { shake = Math.max(shake, 0.25); hurtT = 0.35; dmgNum(e, dmg, true); }
     if (e.hp <= 0) { e.hp = 0; e.alive = false; e.deaths++; e.respawn = nowS() + 3.5; send({ t: 'k', v: e.id, by }); onKill(e.id, by); }
   }
   function onKill(vid, by) {
@@ -1383,12 +1393,43 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     if (gd) gold.spawned = true;
   }
 
+  // which enemy is my weapon pointing at right now (first body part on the shot line)
+  function aimTarget() {
+    if (!me.alive || me.burrow > 0) return null;
+    const t = tip(me), a = aimA(me), dx = Math.sin(a), dz = Math.cos(a), len = rayObs(t.x, t.z, dx, dz, me.W.range || 30);
+    let best = null, bd = 1e9;
+    for (const o of ents.values()) {
+      if (o === me || !hittable(o)) continue;
+      for (const c of o.worm.segs) { const rx = c.p.x - t.x, rz = c.p.z - t.z, al = rx * dx + rz * dz; if (al < -c.r || al > len + c.r) continue; if (Math.abs(rx * dz - rz * dx) < c.r + 0.35 && al < bd) { bd = al; best = o; break; } }
+    }
+    return best;
+  }
+  const nums = [], NV = new T.Vector3();
+  function dmgNum(o, dmg, mine) {
+    const now = time, last = nums.find((n) => n.o === o && n.mine === mine && now - n.t0 < 0.35);
+    if (last) { last.v += dmg; last.t0 = now; last.el.textContent = '-' + Math.round(last.v); return; }
+    const el = document.createElement('div'); el.className = 'dmg' + (mine ? ' me' : '') + (dmg >= 40 ? ' big' : '');
+    el.textContent = '-' + Math.round(dmg); $('dmgs').appendChild(el);
+    nums.push({ o, v: dmg, mine, t0: now, born: now, el, ox: (Math.random() - 0.5) * 0.8 });
+  }
+  function drawNums() {
+    const w = el.clientWidth, h = el.clientHeight;
+    for (let i = nums.length - 1; i >= 0; i--) {
+      const n = nums[i], age = time - n.born;
+      if (age > 1.1 || !ents.has(n.o.id)) { n.el.remove(); nums.splice(i, 1); continue; }
+      NV.set(n.o.x + n.ox, 2.4 * n.o.B.scale + 1.0 + age * 1.4, n.o.z).project(camera);
+      if (NV.z > 1) { n.el.style.opacity = 0; continue; }
+      n.el.style.transform = `translate(${((NV.x + 1) / 2) * w}px,${((1 - NV.y) / 2) * h}px) translate(-50%,-50%) scale(${age < 0.12 ? 1.4 - age * 3 : 1})`;
+      n.el.style.opacity = age > 0.75 ? Math.max(0, 1 - (age - 0.75) / 0.35) : 1;
+    }
+  }
+
   // bots
   function botThink(b, dt) {
     const ai = b.ai; ai.think -= dt; ai.hurtT = (ai.hurtT || 0) - dt;
     if (ai.think <= 0 || !ai.target || !ai.target.alive || !ents.has(ai.target.id)) {
       ai.think = 1 + Math.random(); let bd = 1e9; ai.target = null;
-      for (const o of ents.values()) { if (o === b || !o.alive) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + (o.bot ? 6 : 0) + Math.random() * 6; if (d < bd) { bd = d; ai.target = o; } }
+      for (const o of ents.values()) { if (o === b || !o.alive) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + Math.random() * 8; if (d < bd) { bd = d; ai.target = o; } }
     }
     const o = ai.target; let fwd = 0, turn = 0; b.fireHeld = false; // eslint-disable-line prefer-const
     if (o && o.burrow <= 0) {
@@ -1529,6 +1570,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       e.x += (e.tx - e.x) * k; e.z += (e.tz - e.z) * k; e.face += angDiff(e.face, e.tf) * k; e.move = e.mv || 0; e.inv -= dt;
       if (e.burrow > 0) { e.burrow -= dt * 0.2; if (Math.random() < 0.4) burst(e.x, 0.1, e.z, 0x5a4024, 1, 2, 1, 0.5); }
     }
+    const aimed = aimTarget(); $('battle').classList.toggle('ontarget', !!aimed);
     for (const e of ents.values()) {
       const tgtSink = e.burrow > 0 ? 1 : 0; e.sink += (tgtSink - e.sink) * Math.min(1, dt * 8);
       e.worm.group.visible = e.alive && e.sink < 0.95 && !(e.inv > 0 && Math.floor(time * 10) % 2);
@@ -1536,6 +1578,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       if (!e.alive) continue;
       e.worm.update(e.x, -e.sink * 1.3 * e.B.scale, e.z, e.face, e.move, time + (e.id.length % 7), dt);
       e.worm.gun.rotation.y = e.aim || 0;
+      if (e.outT > 0) e.outT -= dt;
+      e.worm.outline(e !== me && (e === aimed || e.outT > 0));
       e.flashT -= dt;
       const pw = fxOn(e, 'power'), em = e.flashT > 0 ? 0xff2a1a : pw ? (Math.sin(time * 10) > 0 ? 0x7a2200 : 0x3a0e00) : 0;
       for (const m of e.worm.mats) m.emissive.setHex(em);
@@ -1571,7 +1615,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     sendT -= dt;
     if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf), r: isHost() ? Math.max(0, Math.round((matchEnd - Date.now()) / 100) / 10) : null, it: isHost() ? spotMask() : null, gd: isHost() && gold.active ? [+gold.x.toFixed(2), +gold.z.toFixed(2)] : null }); }
     aimLine.visible = !MOBILE && !fps;
-    if (aimLine.visible) { const L = Math.min(me.W.range || 9, 14), a = aimA(me); aimLine.position.set(me.x + Math.sin(a) * 0.8, 0.06, me.z + Math.cos(a) * 0.8); aimLine.scale.y = L; aimLine.rotation.z = a + Math.PI; aimLine.material.opacity = me.alive && me.burrow <= 0 ? 0.4 : 0; }
+    if (aimLine.visible) { const L = Math.min(me.W.range || 9, 14), a = aimA(me); aimLine.position.set(me.x + Math.sin(a) * 0.8, 0.06, me.z + Math.cos(a) * 0.8); aimLine.scale.y = L; aimLine.rotation.z = a + Math.PI; aimLine.material.opacity = me.alive && me.burrow <= 0 ? (aimed ? 0.75 : 0.4) : 0; aimLine.material.color.setHex(aimed ? 0xff3a2a : 0xffe2a8); }
     // camera
     shake = Math.max(0, shake - dt);
     const fpsNow = fps && me.alive;
@@ -1592,6 +1636,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       camera.lookAt(camPos.x, 0.6, camPos.z - co[1] - co[2]);
       const f0 = el.clientWidth < el.clientHeight ? 62 : 52; if (camera.fov !== f0) { camera.fov = f0; camera.updateProjectionMatrix(); }
     }
+    drawNums();
     // HUD
     const hpF = Math.max(0, me.hp) / me.maxHp; $('hpI').style.width = hpF * 100 + '%'; $('hpB').textContent = Math.ceil(Math.max(0, me.hp)) + ' / ' + me.maxHp;
     $('enI').style.width = me.energy + '%'; $('enB').textContent = Math.floor(me.energy);
@@ -1620,7 +1665,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('mouseup', mu);
       for (const e of ents.values()) if (e.bot) send({ t: 'bye', id: e.id });
       if (room) room.leave();
-      renderer.dispose(); renderer.domElement.remove(); $('feed').innerHTML = '';
+      renderer.dispose(); renderer.domElement.remove(); $('feed').innerHTML = ''; $('dmgs').innerHTML = ''; $('battle').classList.remove('ontarget');
       const ranking = [...ents.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: e.color }));
       return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, full: ended, gold: myGold };
     },
@@ -1700,8 +1745,8 @@ function renderDen() {
   $('dName').textContent = it.name; $('dDesc').textContent = it.desc;
   const stats = kind === 'body'
     ? [['Կյանք', it.hp, 250, it.hp], ['Արագություն', it.speed, 9, it.speed.toFixed(1)], ['Պտույտ', it.turn, 3.3, it.turn.toFixed(1)]]
-    : [[it.dps ? 'Վնաս/վրկ' : 'Վնաս', it.dps || it.dmg, 62, it.dps || it.dmg], ['Կրակ/րոպե', it.reload ? 60 / it.reload : 250, 250, it.reload ? Math.round(60 / it.reload) : 'անընդհ.'], ['Հեռավորություն', it.range, 70, it.range + ' մ']];
-  if (it.splash) stats.push(['Պայթյուն', it.splash, 62, it.splash]);
+    : [[it.dps ? 'Վնաս/վրկ' : 'Վնաս', it.dps || it.dmg, 85, it.dps || it.dmg], ['Կրակ/րոպե', it.reload ? 60 / it.reload : 250, 250, it.reload ? Math.round(60 / it.reload) : 'անընդհ.'], ['Հեռավորություն', it.range, 70, it.range + ' մ']];
+  if (it.splash) stats.push(['Պայթյուն', it.splash, 85, it.splash]);
   $('dStats').innerHTML = stats.map(([n, v, m, t]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><em>${t}</em></div>`).join('');
   const btn = $('dBtn'); $('dMsg').textContent = '';
   if (sel === eq) { btn.textContent = 'Միացված է'; btn.disabled = true; } else if (owned.includes(sel)) { btn.textContent = 'Միացնել'; btn.disabled = false; }
