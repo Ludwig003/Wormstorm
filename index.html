@@ -930,7 +930,7 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="timer" id="timer">5:00</div>
   <div class="score" id="score" hidden></div>
   <div class="hinfo" id="hinfo"></div>
-  <div class="hud-r"><button class="ibtn" id="viewBtn"></button><button class="ibtn ico" id="boardBtn" data-tt="b.board"><svg><use href="#i-people"/></svg><kbd class="pc-only">T</kbd></button><button class="ibtn ico" id="fsBtn" data-tt="b.fs"><svg><use href="#i-fs"/></svg><kbd class="pc-only">F11</kbd></button><button class="ibtn" id="exitBtn"><span data-t="b.exit"></span><kbd class="pc-only">Esc</kbd></button></div>
+  <div class="hud-r"><button class="ibtn ico" id="boardBtn" data-tt="b.board"><svg><use href="#i-people"/></svg><kbd class="pc-only">T</kbd></button><button class="ibtn ico" id="fsBtn" data-tt="b.fs"><svg><use href="#i-fs"/></svg><kbd class="pc-only">F11</kbd></button><button class="ibtn" id="exitBtn"><span data-t="b.exit"></span><kbd class="pc-only">Esc</kbd></button></div>
   <div class="feed" id="feed"></div>
   <div class="slots">
     <button class="slot" id="sFire" data-ta="b.fire"><span class="sq"><svg id="sFireIcon"><use href="#w-acid"/></svg><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
@@ -987,7 +987,7 @@ const WEAPONS = {
   spore: { name: 'Սպորամպ',   desc: 'Թունավոր սպորների ամպ մոտ տարածությունում՝ վնասում է առջևում եղած բոլորին։', price: 500, dps: 820, range: 9, cone: 0.45, color: 0xd8e870 },
   seeds: { name: 'Սերմնացան', desc: 'Երկու փողից արագ կրակում է պինդ սերմերով։', price: 700, dmg: [340, 400], full: 14, reload: 0.24, speed: 36, range: 32, color: 0xf0d090 },
   bomb:  { name: 'Սնկառումբ', desc: 'Նետում է պայթող սունկ, որը վնասում է շուրջը եղածներին։', price: 1100, dmg: [800, 950], noHead: true, splash: 450, radius: 3.6, reload: 1.9, speed: 26, range: 40, color: 0xffb070 },
-  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: [1200, 1300], noCrit: true, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
+  thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: [1000, 1100], noCrit: true, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
 };
 const ABIL = { burrow: { cost: 40, cd: 6, dur: 1.5 } };
 // food on the battlefield: eaten by crawling over it
@@ -1138,7 +1138,7 @@ const TX = {
     '<b>Damage:</b> every shot rolls within its range. Acid and seeds weaken with distance (down to −50%). 10% chance of a <b>critical</b> hit ×1.5; a <b>head</b> hit gives +25%. The Thorn Lance gets no crit or head bonus and the Shroom Bomb no head bonus, so nobody dies to one shot. Bodies resist: Swift −15% vs seeds, Hunter −15% vs spores, Titan −20% vs blasts.'], 'st.speed': ['Արագություն', 'Скорость', 'Speed'], 'st.turn': ['Պտույտ', 'Поворот', 'Turning'],
   'st.dmg': ['Վնաս', 'Урон', 'Damage'], 'st.dps': ['Վնաս/վրկ', 'Урон/сек', 'Damage/s'], 'st.rpm': ['Կրակ/րոպե', 'Выстр./мин', 'Shots/min'],
   'st.range': ['Հեռավորություն', 'Дальность', 'Range'], 'st.splash': ['Պայթյուն', 'Взрыв', 'Splash'], 'st.cont': ['անընդհ.', 'непрер.', 'cont.'], 'unit.m': ['մ', 'м', 'm'],
-  'of.desc': ['Ընտրիր հագուստ քո որդի համար՝ բոլորը բաց են։ Դրոշի խաղում մարմինը ներկվում է թիմի գույնով, իսկ հագուստը մնում է։', 'Выбери наряд для червя — все открыты. В захвате флага тело красится в цвет команды, а наряд остаётся.', 'Pick an outfit for your worm — all are free. In Capture the Flag the body takes the team colour, the outfit stays.'],
+  'of.desc': ['Ընտրիր հագուստ քո որդի համար՝ բոլորը բաց են։ Դրոշի խաղում թիմը ճանաչվում է անվան գույնով՝ կապույտ կամ կարմիր, իսկ քո տեսքը մնում է։', 'Выбери наряд для червя — все открыты. В захвате флага команду видно по цвету имени — синему или красному, а твой облик остаётся.', 'Pick an outfit for your worm — all are free. In Capture the Flag the team shows in the name colour — blue or red — and your look stays.'],
   'of.none': ['Առանց հագուստի', 'Без наряда', 'No outfit'], 'of.wear': ['Հագնել', 'Надеть', 'Wear'], 'of.saved': ['Հագուստը փոխված է', 'Наряд надет', 'Outfit equipped'], 'of.locked': ['Կբացվի՝ «{r}» պաշտոնով', 'Откроется на звании «{r}»', 'Unlocks at rank “{r}”'],
   'err.rankLocked': ['Այս հագուստը դեռ փակ է քո պաշտոնի համար', 'Этот наряд пока закрыт для твоего звания', 'This outfit is locked for your rank'],
   'of.soldier': ['Զինվոր', 'Солдат', 'Soldier'], 'of.ghillie': ['Քողարկում', 'Маскхалат', 'Ghillie'], 'of.aviator': ['Ակնոցավոր', 'Авиатор', 'Aviator'], 'of.nurse': ['Բուժքույր', 'Медсестра', 'Nurse'],
@@ -1155,7 +1155,7 @@ const TX = {
   'st.online': ['Օնլայն՝ {n}', 'Онлайн: {n}', 'Online: {n}'], 'st.noconn': ['Կապ չկա', 'Нет связи', 'Offline'], 'st.bots': ['Բոտերի ռեժիմ', 'Режим ботов', 'Bots mode'],
   'help.phone': ['<b>Հեռախոսով՝</b> էկրանի ձախ կեսում սեղմիր և պահիր․ կհայտնվի շրջան, մատը որ կողմ տանես, որդն այդ ուղղությամբ կգնա։ Աջ կեսում սեղմած պահիր՝ կրակելու համար։', '<b>На телефоне:</b> зажми левую половину экрана — появится круг; куда ведёшь палец, туда ползёт червь. Удерживай правую половину, чтобы стрелять.', '<b>On a phone:</b> press and hold the left half of the screen — a circle appears; drag your finger and the worm crawls that way. Hold the right half to shoot.'],
   'help.pc': ['<b>Համակարգչով՝</b> W A S D կամ սլաքներ՝ շարժում, Space կամ ձախ կլիկ՝ կրակ, Q՝ թաղվել, 1–4՝ պաշարներ, Tab՝ հաշիվ, V՝ տեսք, Esc՝ դուրս գալ մարտից։ «&lt;» և «&gt;» (կամ Z, X) ստեղներով զենքը պտտվում է, C՝ ուղղել առաջ։', '<b>На компьютере:</b> W A S D или стрелки — движение, Space или левый клик — огонь, Q — зарыться, 1–4 — припасы, Tab — счёт, V — вид, Esc — выйти из боя. Клавиши «&lt;» и «&gt;» (или Z, X) поворачивают оружие, C — прямо.', '<b>On a computer:</b> W A S D or arrows to move, Space or left click to shoot, Q to burrow, 1–4 supplies, Tab score, V view, Esc to leave the battle. The "&lt;" and "&gt;" keys (or Z, X) turn the weapon, C straightens it.'],
-  'help.view': ['<b>Տեսք՝</b> «Հետևից» կոճակով տեսախցիկը կանգնում է որդի հետևում, «Վերևից»-ով՝ վերադառնում ես վերևի տեսքին։', '<b>Вид:</b> кнопка «Сзади» ставит камеру за червём, «Сверху» — возвращает вид сверху.', '<b>View:</b> "Behind" puts the camera behind your worm, "Top" brings back the view from above.'],
+  'help.view': ['<b>Տեսք՝</b> խաղը միշտ երևում է որդի հետևից՝ տեսախցիկը շրջվում է նշանառության հետ։', '<b>Вид:</b> игра всегда показана из-за спины червя — камера поворачивается вместе с прицелом.', '<b>View:</b> the game is always seen from behind your worm — the camera turns with your aim.'],
   'help.ctf': ['<b>Դրոշի գրավում 5×5՝</b> վերցրու թշնամու դրոշը, բեր քո բազա և բացիր հաշիվը։ Գրավել կարելի է, երբ քո դրոշը բազայում է։ 3 գրավում = հաղթանակ։', '<b>Захват флага 5×5:</b> укради флаг врага и принеси на свою базу. Захват засчитывается, если твой флаг на базе. 3 захвата = победа.', '<b>Capture the Flag 5×5:</b> steal the enemy flag and bring it to your base. A capture counts only while your own flag is home. 3 captures win.'],
   'help.food': ['<b>Ուտելիքներ դաշտում՝</b> սողա վրայով, որ ուտես։', '<b>Еда на поле:</b> проползи по ней, чтобы съесть.', '<b>Food on the field:</b> crawl over it to eat it.'],
   'help.supplies': ['<b>Պաշարներ՝</b> նույն ուժեղացումները, բայց քո պայուսակում։ Օգտագործիր մարտում՝ 1–4 ստեղներով կամ կոճակներով։ Ստանում ես առաջադրանքներից և արկղերից։', '<b>Припасы:</b> те же усиления, но в твоём рюкзаке. Используй в бою клавишами 1–4 или кнопками. Их дают задания и сундуки.', '<b>Supplies:</b> the same boosts, but in your backpack. Use them in battle with keys 1–4 or the buttons. You get them from missions and chests.'],
@@ -2124,7 +2124,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   const shellM = new T.MeshStandardMaterial({ color: 0xc08040, emissive: 0x5a2a08, transparent: true, opacity: 0.32, roughness: 0.3, depthWrite: false });
   function addEnt(o) {
     const B = BODIES[o.body] || BODIES.swift, W = WEAPONS[o.weapon] || WEAPONS.acid;
-    const worm = makeWorm(scene, o.body, o.weapon, o.color, o.outfit || null, CTF), label = makeLabel(o.name, CTF && (o.team === 0 || o.team === 1) ? TEAMS[o.team].col : o.color); scene.add(label);
+    const worm = makeWorm(scene, o.body, o.weapon, o.color, o.outfit || null), label = makeLabel(o.name, CTF && (o.team === 0 || o.team === 1) ? TEAMS[o.team].col : o.color); scene.add(label);
     const e = Object.assign({ x: 0, z: 0, face: 0, hp: B.hp, maxHp: B.hp, alive: true, kills: 0, deaths: 0, move: 0, inv: 0, cd: 0, charge: 0, fuel: 1, energy: 100,
       bcd: 0, burrow: 0, sink: 0, aim: 0, fxm: 0, tx: 0, tz: 0, tf: 0, seen: nowS(), fireHeld: false, flashT: 0, barrel: 0, flameT: 0 }, o, { worm, label, B, W });
     e.fx = { armor: 0, power: 0, speed: 0 };
@@ -2146,7 +2146,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     return best || { x: 0, z: H - 5 };
   }
   const sp0 = spawnPoint(CTF ? team : undefined);
-  const me = addEnt({ id: myId, name: profile.username, team: CTF ? team : -1, color: CTF ? teamColor(team, profile.username) : wormColor(profile), outfit: outfitOk(profile.outfit) ? profile.outfit : null, body: profile.body, weapon: profile.weapon, x: sp0.x, z: sp0.z, face: Math.atan2(-sp0.x, -sp0.z), owned: true, inv: 2 });
+  const me = addEnt({ id: myId, name: profile.username, team: CTF ? team : -1, color: wormColor(profile), outfit: outfitOk(profile.outfit) ? profile.outfit : null, body: profile.body, weapon: profile.weapon, x: sp0.x, z: sp0.z, face: Math.atan2(-sp0.x, -sp0.z), owned: true, inv: 2 });
   const hittable = (o) => o.alive && o.burrow <= 0;
   if (CTF) me.face = team === 0 ? Math.PI : 0;
   const fxOn = (e, k) => (e.owned ? e.fx[k] > 0 : !!(e.fxm & { armor: 1, power: 2, speed: 4 }[k]));
@@ -2193,8 +2193,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       while (mine.length > want) { const b = mine.pop(); removeEnt(b.id); send({ t: 'bye', id: b.id }); }
       for (let i = mine.length; i < want; i++) {
         const bodies = Object.keys(BODIES), weps = Object.keys(WEAPONS), sp = spawnPoint(tm), nm = BOT_NAMES[botSeq % BOT_NAMES.length];
-        const b = addEnt({ id: 'b:' + myId + ':' + (botSeq++), name: 'bot_' + nm, base: 'bot_' + nm, team: tm, color: CTF ? teamColor(tm, nm) : colorFor(nm), outfit: Math.random() < 0.7 ? OUTFIT_IDS[Math.floor(Math.random() * OUTFIT_IDS.length)] : null, body: bodies[Math.floor(Math.random() * 3)], weapon: weps[Math.floor(Math.random() * weps.length)], x: sp.x, z: sp.z, face: CTF ? (tm === 0 ? Math.PI : 0) : Math.random() * 6.28, owned: true, bot: true, inv: 1 });
-        b.ai = { target: null, think: 0, unstuck: 0, dir: 1, strafe: Math.random() * 6, role: i < 2 ? 'defend' : 'attack' };
+        const b = addEnt({ id: 'b:' + myId + ':' + (botSeq++), name: 'bot_' + nm, base: 'bot_' + nm, team: tm, color: colorFor(nm), outfit: Math.random() < 0.7 ? OUTFIT_IDS[Math.floor(Math.random() * OUTFIT_IDS.length)] : null, body: bodies[Math.floor(Math.random() * 3)], weapon: weps[Math.floor(Math.random() * weps.length)], x: sp.x, z: sp.z, face: CTF ? (tm === 0 ? Math.PI : 0) : Math.random() * 6.28, owned: true, bot: true, inv: 1 });
+        b.ai = { target: null, think: 0, unstuck: 0, dir: 1, strafe: Math.random() * 6, role: i < 2 ? 'defend' : 'attack', react: 0.45 + Math.random() * 0.4, cyc: Math.random() * 3 };
       }
     }
     if (onBots) onBots([...ents.values()].filter((e) => e.bot).map((e) => e.base));
@@ -2521,8 +2521,11 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   function botThink(b, dt) {
     const ai = b.ai; ai.think -= dt; ai.hurtT = (ai.hurtT || 0) - dt;
     if (ai.think <= 0 || !ai.target || !ai.target.alive || !ents.has(ai.target.id)) {
-      ai.think = 1 + Math.random(); let bd = 1e9; ai.target = null;
-      for (const o of ents.values()) { if (o === b || !o.alive || !foe(b, o)) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + Math.random() * 8 - (carrying(o) ? 18 : 0); if (d < bd) { bd = d; ai.target = o; } }
+      ai.think = 1 + Math.random(); let bd = 1e9; const prev = ai.target; ai.target = null;
+      // spread the bots out: a worm already hunted by other bots is less attractive, so nobody gets ganged up on
+      const hunted = (o) => { let n = 0; for (const x of ents.values()) if (x !== b && x.bot && x.ai && x.ai.target === o) n++; return n; };
+      for (const o of ents.values()) { if (o === b || !o.alive || !foe(b, o)) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + Math.random() * 8 - (carrying(o) ? 18 : 0) + hunted(o) * 9; if (d < bd) { bd = d; ai.target = o; } }
+      if (ai.target !== prev) ai.seeT = 0;
     }
     const o = ai.target; let fwd = 0, turn = 0; b.fireHeld = false; // eslint-disable-line prefer-const
     if (o && o.burrow <= 0) {
@@ -2530,7 +2533,11 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       const rng = b.W.range || 30, ideal = b.weapon === 'spore' ? 4 : b.weapon === 'thorn' ? 18 : 12, los = rayObs(b.x, b.z, dx / d, dz / d, d) >= d - 0.5;
       turn = Math.max(-1, Math.min(1, -da * 2.5));
       fwd = d > ideal || !los ? 1 : d < ideal * 0.5 ? -0.6 : Math.sin(nowS() + ai.strafe) * 0.4;
-      if (los && d < rng * 0.9 && Math.abs(da) < (b.weapon === 'spore' ? 0.4 : 0.12)) b.fireHeld = Math.random() < 0.9;
+      // fair bots: they need a moment to react, aim with a human-like error and fire in bursts instead of non-stop
+      ai.seeT = los && d < rng ? (ai.seeT || 0) + dt : 0;
+      ai.errT = (ai.errT || 0) - dt; if (ai.errT <= 0) { ai.errT = 0.5 + Math.random() * 0.5; ai.err = (Math.random() - 0.5) * 2 * (0.05 + Math.min(1, d / rng) * 0.1); }
+      ai.cyc = ((ai.cyc || 0) + dt) % 3.4;
+      if (los && d < rng * 0.9 && ai.seeT > (ai.react || 0.6) && ai.cyc < 2.3 && Math.abs(da) < (b.weapon === 'spore' ? 0.4 : 0.14)) b.fireHeld = Math.random() < 0.85;
     }
     if (ai.hurtT > 0 && b.hp < b.maxHp * 0.4 && Math.random() < dt * 1.5) useAbility(b, 'burrow');
     let goal = null, gd = 1e9;
@@ -2550,7 +2557,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     }
     if (goal) { const da = angDiff(b.face, Math.atan2(goal.x - b.x, goal.z - b.z)); turn = Math.max(-1, Math.min(1, -da * 2.5)); fwd = Math.abs(da) < 1.2 ? 1 : 0.3; }
     if (ai.unstuck > 0) { ai.unstuck -= dt; turn = ai.dir; fwd = 0.8; } else if (b.blockedT > 0.4) { ai.unstuck = 0.7; ai.dir = Math.random() < 0.5 ? -1 : 1; b.blockedT = 0; }
-    b.aim = 0; return { fwd: fwd * 0.9, turn };
+    b.aim = b.weapon === 'spore' ? 0 : ai.err || 0; return { fwd: fwd * 0.9, turn };
   }
 
   // input
@@ -2570,7 +2577,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   }
   renderSups();
   const kd = (e) => { if (e.code === 'Tab') e.preventDefault(); if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Comma' || e.code === 'Period') e.preventDefault();
-    if (e.code === 'Tab') showBoard(true); if (e.code === 'KeyT') { boardPinned = $('board').hidden; showBoard(boardPinned); } if (e.code === 'F11') { e.preventDefault(); toggleFullscreen(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (/^Digit[1-4]$/.test(e.code)) useSupply(SUPPLY_KINDS[+e.code[5] - 1]); if (e.code === 'KeyV') setView(!fps); };
+    if (e.code === 'Tab') showBoard(true); if (e.code === 'KeyT') { boardPinned = $('board').hidden; showBoard(boardPinned); } if (e.code === 'F11') { e.preventDefault(); toggleFullscreen(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (/^Digit[1-4]$/.test(e.code)) useSupply(SUPPLY_KINDS[+e.code[5] - 1]);  };
   const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'Tab' && !boardPinned) showBoard(false); };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   function escKey(e) {
@@ -2632,13 +2639,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 62 : 52; camera.updateProjectionMatrix(); }); ro.observe(el);
   const camOff = () => (el.clientHeight > el.clientWidth ? [21, 12, 1] : [14.5, 11, 2.2]);
   const camPos = new T.Vector3(me.x, camOff()[0], me.z + camOff()[1]);
-  let camYaw = aimA(me), fps = false; try { fps = localStorage.getItem('wormstormView') === 'fps'; } catch (e) {}
-  function setView(v) {
-    fps = v; try { localStorage.setItem('wormstormView', v ? 'fps' : 'top'); } catch (e) {}
-    $('viewBtn').textContent = v ? tr('v.top') : tr('v.behind'); el.classList.toggle('fps', v);
-  }
-  setView(fps);
-  $('viewBtn').onclick = () => setView(!fps);
+  let camYaw = aimA(me); const fps = true; // the game is played from behind the worm only
+  el.classList.add('fps');
   function setPips(i, frac) { const n = Math.round(frac * 3); slotPips[i].forEach((p, k) => p.classList.toggle('on', k < n)); }
 
   function step() {
@@ -2746,7 +2748,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     if (aimLine.visible) { const L = Math.min(me.W.range || 9, 14), a = aimA(me); aimLine.position.set(me.x + Math.sin(a) * 0.8, 0.06, me.z + Math.cos(a) * 0.8); aimLine.scale.y = L; aimLine.rotation.z = a + Math.PI; aimLine.material.opacity = me.alive && me.burrow <= 0 ? (aimed ? 0.75 : 0.4) : 0; aimLine.material.color.setHex(aimed ? 0xff3a2a : 0xffe2a8); }
     // camera
     shake = Math.max(0, shake - dt);
-    const fpsNow = fps && me.alive;
+    const fpsNow = fps;
     if (fpsNow) {
       // straight "behind the worm" view: horizon level, worm at the bottom centre, the field ahead in 3D
       const sc = me.B.scale; camYaw += angDiff(camYaw, aimA(me)) * Math.min(1, dt * 7);
