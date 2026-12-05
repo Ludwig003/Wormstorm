@@ -87,9 +87,9 @@
     return r;
   end $$;
 
-  create or replace function public.ws_finish_battle(p_kills integer, p_deaths integer, p_seconds integer) returns public.ws_players
+  create or replace function public.ws_finish_battle(p_kills integer, p_deaths integer, p_seconds integer, p_gold integer default 0) returns public.ws_players
   language plpgsql security definer set search_path = '' as $$
-  declare r public.ws_players; k integer; d integer; s integer;
+  declare r public.ws_players; k integer; d integer; s integer; g integer;
   begin
     select * into r from public.ws_players where id = auth.uid() for update;
     if not found then raise exception 'no_profile'; end if;
@@ -97,14 +97,15 @@
     if s < 30 then return r; end if;
     k := greatest(0, least(coalesce(p_kills,0), greatest(1, s / 6)));
     d := greatest(0, least(coalesce(p_deaths,0), 300));
+    g := case when s >= 60 then greatest(0, least(coalesce(p_gold,0), 1)) else 0 end;  -- at most one golden dew per battle
     update public.ws_players set kills = kills + k, deaths = deaths + d, battles = battles + 1,
-      xp = xp + k * 10 + s / 10, dew = dew + k * 8 + s / 6, last_reward_at = now()
+      xp = xp + k * 10 + s / 10, dew = dew + k * 8 + s / 6 + g * 50, last_reward_at = now()
     where id = auth.uid() returning * into r;
     return r;
   end $$;
 
-  revoke all on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text), public.ws_finish_battle(integer,integer,integer) from public, anon;
-  grant execute on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text), public.ws_finish_battle(integer,integer,integer) to authenticated;
+  revoke all on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text), public.ws_finish_battle(integer,integer,integer,integer) from public, anon;
+  grant execute on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text), public.ws_finish_battle(integer,integer,integer,integer) to authenticated;
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=Noto+Serif+Armenian:wght@700;900&display=swap" rel="stylesheet">
@@ -151,6 +152,12 @@ input{-webkit-user-select:text;user-select:text}
   <symbol id="a-burrow" viewBox="0 0 48 48"><ellipse cx="24" cy="34" rx="16" ry="6" fill="none" stroke="#e8dcc0" stroke-width="3"/><path d="M24 8v18m-6-6l6 6 6-6" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M3 21L21 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="p-heal" viewBox="0 0 48 48"><path d="M19 28h10l1 12c0 3-12 3-12 0z" fill="#f3e3c6"/><path d="M5 28c0-12 8-20 19-20s19 8 19 20z" fill="#e0241c"/><ellipse cx="16" cy="18" rx="4" ry="3" fill="#f6e8cc"/><ellipse cx="29" cy="14" rx="4" ry="2.6" fill="#f6e8cc"/><ellipse cx="35" cy="23" rx="3" ry="2.4" fill="#f6e8cc"/><ellipse cx="22" cy="24" rx="3" ry="2.2" fill="#f6e8cc"/></symbol>
+  <symbol id="p-armor" viewBox="0 0 48 48"><path d="M19 28h10l1 12c0 3-12 3-12 0z" fill="#f3e3c6"/><path d="M6 29c0-13 8-21 18-21s18 8 18 21z" fill="#9a5422"/><path d="M12 18c3-5 7-7 11-7" stroke="#d8a070" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="p-power" viewBox="0 0 48 48"><path d="M30 12c2 8 6 12 6 18-2 10-18 12-28 8 10-2 18-8 20-18z" fill="#e8261a"/><path d="M30 12c1-4 4-6 8-6" stroke="#3f9a24" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M14 30c2 4 8 4 12 0" stroke="#ffb030" stroke-width="2" fill="none"/></symbol>
+  <symbol id="p-speed" viewBox="0 0 48 48"><g fill="#ffd02a"><circle cx="22" cy="24" r="9"/><circle cx="31" cy="20" r="7"/><circle cx="29" cy="30" r="6"/><circle cx="15" cy="30" r="5"/><circle cx="40" cy="12" r="2"/><circle cx="9" cy="16" r="2.4"/><circle cx="38" cy="36" r="2"/></g></symbol>
+  <symbol id="p-energy" viewBox="0 0 48 48"><ellipse cx="17" cy="18" rx="9" ry="5" fill="#e8fbff" opacity=".7"/><ellipse cx="31" cy="18" rx="9" ry="5" fill="#e8fbff" opacity=".7"/><circle cx="24" cy="30" r="9" fill="#5ae8ff"/><circle cx="24" cy="18" r="4" fill="#2a3040"/></symbol>
+  <symbol id="p-gold" viewBox="0 0 48 48"><path d="M24 4C20 14 11 21 11 30a13 13 0 0026 0c0-9-9-16-13-26z" fill="#ffc83a" stroke="#a87410" stroke-width="2"/><ellipse cx="19" cy="30" rx="3" ry="5" fill="#fff6c8"/></symbol>
   <symbol id="a-dash" viewBox="0 0 48 48"><path d="M8 36C18 32 26 22 38 10" fill="none" stroke="#e8dcc0" stroke-width="3.2" stroke-linecap="round"/><path d="M8 28c7-3 12-8 18-15M14 40c8-2 14-6 19-12" fill="none" stroke="#e8dcc0" stroke-width="2" stroke-linecap="round" opacity=".7"/></symbol>
 </svg>
 
@@ -249,6 +256,7 @@ input{-webkit-user-select:text;user-select:text}
 .tbl th{color:var(--mute);font-size:13px;font-weight:600}.tbl .n{text-align:right}
 .tbl tr.me td{color:var(--moss);font-weight:700}
 .help p{margin:0 0 10px}.help b{color:var(--bronze)}
+.pkhelp{display:grid;gap:6px;margin:0 0 12px}.pkh{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center;background:rgba(0,0,0,.22);border-radius:10px;padding:5px 8px}.pkh svg{width:36px;height:36px}.pkh b{display:block;color:var(--ink)!important;font-size:14px}.pkh span{font-size:13px;color:var(--mute)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .wname{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);font-family:"Noto Serif Armenian",serif;font-size:clamp(20px,3vw,30px);font-weight:900;color:#f4e6c0;text-shadow:0 2px 12px #000;pointer-events:none;white-space:nowrap}
 @media(max-width:900px){
@@ -310,6 +318,8 @@ input{-webkit-user-select:text;user-select:text}
       <p><b>Ժամանակ՝</b> ամեն մարտը տևում է 5 րոպե։ Ավարտին երևում է արդյունքների աղյուսակը։</p>
       <p><b>Ընկերների հետ՝</b> «ՄԱՐՏ» → «Ստեղծել դաշտ», ուղարկիր կոդը կամ հղումը։ Ընկերը գրում է կոդը «Միանալ» դաշտում։</p>
       <p><b>Նշանառում՝</b> կրակելիս որդը ինքն է թեթևակի շրջվում դեպի առջևում գտնվող մոտակա թշնամին։</p>
+      <p><b>Ուտելիքներ դաշտում՝</b> սողա վրայով, որ ուտես։</p>
+      <div class="pkhelp" id="pkHelp"></div>
       <p><b>Թաղվել՝</b> որդը մի պահ մտնում է հողի տակ, անխոցելի է և ավելի արագ։ Ծախսում է էներգիա։</p>
       <p><b>Պարգև՝</b> մարտից դուրս գալիս ստանում ես XP և ցող՝ ըստ սպանությունների և մարտում մնացած ժամանակի (առնվազն 30 վայրկյան)։</p>
     </div>
@@ -419,6 +429,12 @@ input{-webkit-user-select:text;user-select:text}
 .timer{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-family:"Noto Serif Armenian",serif;font-weight:900;font-size:24px;line-height:1;padding:6px 16px;border-radius:12px;background:rgba(14,18,10,.75);border:1px solid var(--bronze2);color:#f4e6c0;pointer-events:none;font-variant-numeric:tabular-nums}
 .timer.low{color:#ff8a70;border-color:#c84a3a;animation:pulse 1s infinite}@keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
 .hinfo{top:calc(54px + env(safe-area-inset-top))}
+.fxs{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(96px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:none}
+.fxc{display:flex;align-items:center;gap:3px;background:rgba(14,18,10,.8);border:1px solid var(--bronze2);border-radius:12px;padding:3px 8px 3px 4px;font-size:13px;font-weight:800}
+.fxc svg{width:26px;height:26px}.fxc.g{border-color:#ffc83a;color:#ffd870}
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);background:rgba(14,18,10,.82);border:1px solid var(--bronze);border-radius:14px;padding:8px 16px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;white-space:nowrap}
+.toast.show{animation:toast 1.8s ease-out}@keyframes toast{0%{opacity:0;transform:translate(-50%,-30%)}12%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+.fi.gold{border:1px solid #ffc83a;color:#ffd870}
 .feed{position:absolute;top:62px;right:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
 .fi{background:rgba(14,18,10,.72);border-radius:8px;padding:3px 10px;font-size:13px;animation:fin .25s}
 .fi span{color:var(--mute);font-size:12px}.fi.mine{border:1px solid var(--moss)}.fi.dead{border:1px solid var(--bad)}
@@ -465,6 +481,7 @@ input{-webkit-user-select:text;user-select:text}
  .board{top:56px;max-height:calc(100% - 70px)}
 }
 @media (pointer:coarse) and (orientation:portrait){.timer{top:calc(78px + env(safe-area-inset-top));font-size:20px}.rz .zh{display:none}.lz .zh{bottom:auto;top:calc(96px + env(safe-area-inset-top));white-space:normal;max-width:170px;font-size:12px}}
+@media (pointer:coarse){.fxs{top:calc(74px + env(safe-area-inset-top))}.fxc svg{width:22px;height:22px}.toast{font-size:13px}}
 @media (pointer:coarse) and (max-height:420px){.slot:first-child .sq{width:92px;height:92px}.slot:nth-child(2){margin-bottom:50px}}
 @media(max-width:860px){.hinfo{display:none}}@media(max-width:600px){.bar{grid-template-columns:18px 110px}}
 </style>
@@ -483,6 +500,8 @@ input{-webkit-user-select:text;user-select:text}
       <div class="bar e"><svg><use href="#i-bolt"/></svg><div class="tr"><i id="enI"></i><b id="enB"></b></div></div>
     </div>
   </div>
+  <div class="fxs" id="fxs"></div>
+  <div class="toast" id="toast"></div>
   <div class="timer" id="timer">5:00</div>
   <div class="hinfo" id="hinfo"></div>
   <div class="hud-r"><button class="ibtn" id="boardBtn">Հաշիվ</button><button class="ibtn" id="exitBtn">Դուրս գալ</button></div>
@@ -541,6 +560,16 @@ const WEAPONS = {
   thorn: { name: 'Փշասլաք',   desc: 'Լիցքավորվում է և արձակում փուշ, որը ծակում է բոլոր թիրախները գծի վրա։', price: 1400, dmg: 62, reload: 2.8, charge: 0.7, range: 70, color: 0xe8f8d0 },
 };
 const ABIL = { burrow: { cost: 40, cd: 6, dur: 1.5 } };
+// food on the battlefield: eaten by crawling over it
+const PK = {
+  heal:   { name: 'Կարմիր սունկ',   desc: 'Վերականգնում է կյանքի կեսը',                  dur: 0,  respawn: 30, color: 0xe8322a },
+  armor:  { name: 'Կեղևասունկ',     desc: 'Ստացվող վնասը կիսով չափ քիչ է՝ 20 վայրկյան',   dur: 20, respawn: 45, color: 0xa8682e },
+  power:  { name: 'Կրակե պղպեղ',    desc: 'Զենքի վնասը ×1.6՝ 20 վայրկյան',                 dur: 20, respawn: 45, color: 0xff5a1a },
+  speed:  { name: 'Ծաղկափոշի',      desc: 'Արագությունը +45%՝ 15 վայրկյան',                dur: 15, respawn: 35, color: 0xffd23a },
+  energy: { name: 'Լուսատտիկ',      desc: 'Էներգիան լցնում է մինչև վերջ',                  dur: 0,  respawn: 30, color: 0x5ae8ff },
+  gold:   { name: 'Ոսկե ցողակաթիլ', desc: 'Հազվադեպ է․ մարտից հետո +50 ցող',               dur: 0,  color: 0xffc83a },
+};
+const POWER_MUL = 1.6, ARMOR_MUL = 0.5, SPEED_MUL = 1.45;
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 const RANKS = [[0, 'Թրթուր'], [100, 'Սողնակ'], [300, 'Հողափոր'], [700, 'Թունելագործ'], [1500, 'Արմատապահ'], [3000, 'Մամռապահ'], [6000, 'Անտառի որս'], [12000, 'Ստորգետնյա իշխան'], [25000, 'Հողի տիրակալ'], [50000, 'Փոթորկի որդ']];
 function rankOf(xp) {
@@ -588,7 +617,8 @@ const SFX = {
   spore: () => tone(120 + Math.random() * 60, 0.12, 'sawtooth', 80, 0.025), charge: () => tone(200, 0.7, 'sine', 1400, 0.05), thorn: () => tone(1800, 0.35, 'sawtooth', 90, 0.06),
   boom: () => tone(90, 0.45, 'sawtooth', 30, 0.1), hit: () => tone(1200, 0.05, 'triangle', 900, 0.05), die: () => tone(500, 0.55, 'sawtooth', 50, 0.08),
   click: () => tone(700, 0.05, 'triangle', 500, 0.04), buy: () => { tone(660, 0.12, 'square', 660, 0.05); setTimeout(() => tone(990, 0.2, 'square', 990, 0.05), 110); },
-  burrow: () => tone(140, 0.4, 'triangle', 50, 0.08), dash: () => tone(300, 0.2, 'sawtooth', 900, 0.05),
+  burrow: () => tone(140, 0.4, 'triangle', 50, 0.08), eat: () => { tone(520, 0.08, 'triangle', 780, 0.06); setTimeout(() => tone(780, 0.12, 'triangle', 1040, 0.05), 70); },
+  gold: () => { [880, 1100, 1320, 1760].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'square', f, 0.045), i * 90)); }, dash: () => tone(300, 0.2, 'sawtooth', 900, 0.05),
 };
 const sfx = (n) => { const f = SFX[n]; if (f) f(); };
 addEventListener('pointerdown', initAudio);
@@ -821,6 +851,87 @@ function makeLabel(name, color) {
 }
 
 // =====================================================================
+// FOOD PICKUPS — glossy 3D versions of the item art
+// =====================================================================
+const gloss = (color, o = {}) => new T.MeshPhysicalMaterial(Object.assign({ color, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.08 }, o));
+const flameTex = () => canvasTex('flame', 64, 96, (g) => {
+  const gr = g.createRadialGradient(32, 66, 2, 32, 60, 34); gr.addColorStop(0, 'rgba(255,250,200,1)'); gr.addColorStop(0.35, 'rgba(255,190,40,.95)'); gr.addColorStop(0.7, 'rgba(255,90,10,.7)'); gr.addColorStop(1, 'rgba(255,60,0,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(32, 2); g.bezierCurveTo(50, 30, 62, 50, 58, 70); g.bezierCurveTo(54, 92, 10, 92, 6, 70); g.bezierCurveTo(2, 50, 16, 30, 32, 2); g.fill();
+});
+function shroomModel(capColor, spotted) {
+  const g = new T.Group();
+  const sp = [new T.Vector2(0, 0)]; for (let i = 0; i <= 10; i++) { const t = i / 10; sp.push(new T.Vector2(0.2 + 0.07 * Math.sin(t * Math.PI) + (1 - t) * 0.07, t * 0.56)); } sp.push(new T.Vector2(0, 0.56));
+  g.add(new T.Mesh(new T.LatheGeometry(sp, 22), gloss(0xf3e3c6, { roughness: 0.45, clearcoat: 0.4 })));
+  const gill = new T.Mesh(new T.CylinderGeometry(0.56, 0.2, 0.1, 30, 1, true), new T.MeshStandardMaterial({ color: 0xe9d2ab, roughness: 0.8, side: T.DoubleSide })); gill.position.y = 0.53; g.add(gill);
+  const cp = [new T.Vector2(0.52, 0.5)]; for (let i = 0; i <= 18; i++) { const a = (i / 18) * Math.PI / 2; cp.push(new T.Vector2(Math.cos(a) * 0.62, 0.5 + Math.sin(a) * (spotted ? 0.4 : 0.46))); }
+  g.add(new T.Mesh(new T.LatheGeometry(cp, 32), gloss(capColor)));
+  if (spotted) {
+    const dm = gloss(0xf6e8cc, { roughness: 0.5, clearcoat: 0.5 }), Z = new T.Vector3(0, 0, 1);
+    [[0.35, 0.2], [0.35, 2.2], [0.35, 4.2], [0.95, 1.2], [0.95, 3.2], [0.95, 5.3], [1.35, 0.4]].forEach(([el, az]) => {
+      const n = new T.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).normalize();
+      const d = new T.Mesh(G.sph, dm); d.scale.set(0.12, 0.12, 0.035);
+      d.position.set(n.x * 0.62, 0.5 + n.y * 0.4, n.z * 0.62); d.quaternion.setFromUnitVectors(Z, new T.Vector3(n.x / 0.62, n.y / 0.4, n.z / 0.62).normalize()); g.add(d);
+    });
+  }
+  return g;
+}
+function pepperModel() {
+  const g = new T.Group();
+  const curve = new T.CatmullRomCurve3([new T.Vector3(-0.55, 0.1, 0), new T.Vector3(-0.25, 0.08, 0), new T.Vector3(0.1, 0.22, 0), new T.Vector3(0.32, 0.5, 0), new T.Vector3(0.38, 0.72, 0)]);
+  const TS = 28, RS = 14, geo = new T.TubeGeometry(curve, TS, 1, RS, false), pos = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
+  const rad = (t) => 0.035 + 0.17 * Math.pow(t, 0.7) * (t > 0.9 ? 1 - (t - 0.9) * 2.5 : 1);
+  for (let k = 0; k < pos.count; k++) { const j = Math.floor(k / (RS + 1)), t = j / TS; curve.getPointAt(t, c); v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(rad(t)).add(c); pos.setXYZ(k, v.x, v.y, v.z); }
+  geo.computeVertexNormals();
+  const red = gloss(0xd81808), body = new T.Mesh(geo, red); g.add(body);
+  const tipB = new T.Mesh(G.sph, red); tipB.scale.setScalar(0.035); tipB.position.copy(curve.getPointAt(0)); g.add(tipB);
+  const green = gloss(0x3f9a24, { roughness: 0.35 });
+  const capM = new T.Mesh(G.sph, green); capM.scale.set(0.16, 0.06, 0.16); capM.position.copy(curve.getPointAt(1)); g.add(capM);
+  const st = new T.CatmullRomCurve3([curve.getPointAt(1), new T.Vector3(0.36, 0.9, 0), new T.Vector3(0.24, 1.02, 0), new T.Vector3(0.14, 0.98, 0)]);
+  g.add(new T.Mesh(new T.TubeGeometry(st, 12, 0.04, 8, false), green));
+  const flames = [];
+  for (let i = 0; i < 4; i++) { const f = new T.Sprite(new T.SpriteMaterial({ map: flameTex(), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); f.position.set(-0.3 + i * 0.22, 0.35 + i * 0.08, -0.08); f.scale.set(0.35, 0.55, 1); g.add(f); flames.push(f); }
+  g.userData.flames = flames;
+  return g;
+}
+function pollenModel() {
+  const g = new T.Group(), m = new T.MeshStandardMaterial({ color: 0xffb800, emissive: 0x8a5400, emissiveIntensity: 0.75, roughness: 0.85 });
+  for (let i = 0; i < 18; i++) { const b = new T.Mesh(G.sph, m); const a = Math.random() * 6.28, e = (Math.random() - 0.3) * 1.2, r = 0.1 + Math.random() * 0.26; b.position.set(Math.cos(a) * Math.cos(e) * r * 1.3, 0.45 + Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r * 1.1); b.scale.setScalar(0.13 + Math.random() * 0.13); g.add(b); }
+  const orb = new T.Group(); for (let i = 0; i < 14; i++) { const d = new T.Mesh(G.sph, m); const a = (i / 14) * 6.28; const r = 0.62 + Math.random() * 0.2; d.position.set(Math.cos(a) * r, 0.3 + Math.random() * 0.4, Math.sin(a) * r); d.scale.setScalar(0.03 + Math.random() * 0.04); orb.add(d); }
+  g.add(orb); g.userData.orb = orb; return g;
+}
+function fireflyModel() {
+  const g = new T.Group();
+  const body = new T.Mesh(G.sph, gloss(0x2a3040, { roughness: 0.4 })); body.scale.set(0.13, 0.13, 0.26); body.position.set(0, 0.55, 0.08); g.add(body);
+  const glow = new T.Mesh(G.sph, new T.MeshStandardMaterial({ color: 0xaaf6ff, emissive: 0x3ad8ff, emissiveIntensity: 2.6, roughness: 0.3 })); glow.scale.set(0.22, 0.2, 0.28); glow.position.set(0, 0.52, -0.22); g.add(glow);
+  const wm = new T.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false }), wings = [];
+  for (const sd of [-1, 1]) { const piv = new T.Group(); piv.position.set(sd * 0.06, 0.66, 0.06); const w = new T.Mesh(G.circ, wm); w.scale.set(0.3, 0.13, 1); w.position.x = sd * 0.28; w.rotation.x = -Math.PI / 2; piv.add(w); g.add(piv); wings.push(piv); }
+  g.userData.wings = wings; return g;
+}
+function goldModel() {
+  const pts = []; for (let i = 0; i <= 14; i++) { const a = -Math.PI / 2 + (i / 14) * (Math.PI * 0.75); pts.push(new T.Vector2(Math.cos(a) * 0.34, 0.34 + Math.sin(a) * 0.34)); } pts.push(new T.Vector2(0, 0.98));
+  const m = new T.Mesh(new T.LatheGeometry(pts, 32), new T.MeshPhysicalMaterial({ color: 0xffc83a, metalness: 0.85, roughness: 0.18, clearcoat: 1, emissive: 0x7a4a00, emissiveIntensity: 0.5 }));
+  m.position.y = 0.05; const g = new T.Group(); g.add(m); return g;
+}
+function makePickup(type) {
+  const root = new T.Group(), inner = type === 'heal' ? shroomModel(0xc40c06, true) : type === 'armor' ? shroomModel(0x5a2a0c, false) : type === 'power' ? pepperModel() : type === 'speed' ? pollenModel() : type === 'energy' ? fireflyModel() : goldModel();
+  inner.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  inner.scale.setScalar(type === 'gold' ? 1.5 : 1.45); root.add(inner);
+  const ring = new T.Mesh(G.circ, new T.MeshBasicMaterial({ map: dotTex(), color: PK[type].color, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.scale.setScalar(type === 'gold' ? 1.9 : 1.4); root.add(ring);
+  root.userData = { inner, ring, type, ph: Math.random() * 6 };
+  return root;
+}
+function animPickup(root, time) {
+  const u = root.userData, t = time + u.ph;
+  u.inner.position.y = 0.25 + Math.sin(t * 2.2) * 0.12; u.inner.rotation.y = t * (u.type === 'gold' ? 1.8 : 0.9);
+  u.ring.material.opacity = 0.5 + Math.sin(t * 3) * 0.25;
+  const i = u.inner.userData;
+  if (i.flames) i.flames.forEach((f, k) => { f.scale.set(0.3 + Math.sin(t * 9 + k) * 0.06, 0.5 + Math.sin(t * 11 + k * 2) * 0.12, 1); f.material.opacity = 0.75 + Math.sin(t * 13 + k) * 0.25; });
+  if (i.orb) i.orb.rotation.y = -t * 1.6;
+  if (i.wings) { const w = Math.sin(t * 30) * 0.6; i.wings[0].rotation.z = w; i.wings[1].rotation.z = -w; }
+}
+
+// =====================================================================
 // ACCOUNTS (Supabase if configured, otherwise stored on this device)
 // =====================================================================
 let sb = null;
@@ -880,10 +991,10 @@ const api = {
     p.dew -= price; list.push(item); p[kind] = item; this.save(); return p;
   },
   async equip(kind, item) { if (!this.local) return (this.profile = await ok(sb.rpc('ws_equip', { p_kind: kind, p_item: item }))); this.profile[kind] = item; this.save(); return this.profile; },
-  async finish(kills, deaths, seconds) {
-    if (!this.local) return (this.profile = await ok(sb.rpc('ws_finish_battle', { p_kills: kills, p_deaths: deaths, p_seconds: Math.round(seconds) })));
-    const p = this.profile, s = Math.min(seconds, 1800); if (s < 30) return p; const k = Math.min(kills, Math.floor(s / 6));
-    Object.assign(p, { kills: p.kills + k, deaths: p.deaths + deaths, battles: p.battles + 1, xp: p.xp + k * 10 + Math.floor(s / 10), dew: p.dew + k * 8 + Math.floor(s / 6) }); this.save(); return p;
+  async finish(kills, deaths, seconds, gold = 0) {
+    if (!this.local) return (this.profile = await ok(sb.rpc('ws_finish_battle', { p_kills: kills, p_deaths: deaths, p_seconds: Math.round(seconds), p_gold: gold })));
+    const p = this.profile, s = Math.min(seconds, 1800); if (s < 30) return p; const k = Math.min(kills, Math.floor(s / 6)), g = s >= 60 ? Math.min(gold, 1) : 0;
+    Object.assign(p, { kills: p.kills + k, deaths: p.deaths + deaths, battles: p.battles + 1, xp: p.xp + k * 10 + Math.floor(s / 10), dew: p.dew + k * 8 + Math.floor(s / 6) + g * 50 }); this.save(); return p;
   },
   async leaderboard() {
     if (this.local) return Object.values(this.users()).map((u) => u.profile).sort((a, b) => b.xp - a.xp).slice(0, 10);
@@ -1059,11 +1170,14 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
 
   // entities
   const ents = new Map();
+  const shellM = new T.MeshStandardMaterial({ color: 0xc08040, emissive: 0x5a2a08, transparent: true, opacity: 0.32, roughness: 0.3, depthWrite: false });
   function addEnt(o) {
     const B = BODIES[o.body] || BODIES.swift, W = WEAPONS[o.weapon] || WEAPONS.acid;
     const worm = makeWorm(scene, o.body, o.weapon, o.color), label = makeLabel(o.name, o.color); scene.add(label);
     const e = Object.assign({ x: 0, z: 0, face: 0, hp: B.hp, maxHp: B.hp, alive: true, kills: 0, deaths: 0, move: 0, inv: 0, cd: 0, charge: 0, fuel: 1, energy: 100,
-      bcd: 0, burrow: 0, sink: 0, aim: 0, tx: 0, tz: 0, tf: 0, seen: nowS(), fireHeld: false, flashT: 0, barrel: 0, flameT: 0 }, o, { worm, label, B, W });
+      bcd: 0, burrow: 0, sink: 0, aim: 0, fxm: 0, tx: 0, tz: 0, tf: 0, seen: nowS(), fireHeld: false, flashT: 0, barrel: 0, flameT: 0 }, o, { worm, label, B, W });
+    e.fx = { armor: 0, power: 0, speed: 0 };
+    e.shell = new T.Mesh(G.sph, shellM); e.shell.scale.setScalar(1.05 * B.scale); e.shell.visible = false; worm.head.add(e.shell);
     e.tx = e.x; e.tz = e.z; e.tf = e.face; worm.place(e.x, e.z, e.face); ents.set(e.id, e); return e;
   }
   function removeEnt(id) { const e = ents.get(id); if (!e) return; e.worm.dispose(); scene.remove(e.label); ents.delete(id); }
@@ -1076,6 +1190,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   const sp0 = spawnPoint();
   const me = addEnt({ id: myId, name: profile.username, color: colorFor(profile.username), body: profile.body, weapon: profile.weapon, x: sp0.x, z: sp0.z, face: Math.atan2(-sp0.x, -sp0.z), owned: true, inv: 2 });
   const hittable = (o) => o.alive && o.burrow <= 0;
+  const fxOn = (e, k) => (e.owned ? e.fx[k] > 0 : !!(e.fxm & { armor: 1, power: 2, speed: 4 }[k]));
   const aimLine = new T.Mesh(new T.PlaneGeometry(0.12, 1), new T.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.45, depthWrite: false }));
   aimLine.rotation.x = -Math.PI / 2; aimLine.geometry.translate(0, 0.5, 0); scene.add(aimLine); aimLine.visible = !MOBILE;
 
@@ -1084,24 +1199,28 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   const isHost = () => !room || room.host;
   let botSeq = 0, matchEnd = Date.now() + CONFIG.MATCH_SECONDS * 1000, ended = false;
   function onMsg(p) {
-    if (p.t === 's') { for (const s of p.l) applyState(s); if (p.r != null && !isHost()) { const want = Date.now() + p.r * 1000; if (Math.abs(want - matchEnd) > 1500) matchEnd = want; } }
+    if (p.t === 's') { for (const s of p.l) applyState(s); if (p.r != null && !isHost()) { const want = Date.now() + p.r * 1000; if (Math.abs(want - matchEnd) > 1500) matchEnd = want; applyMask(p.it, p.gd); } }
     else if (p.t === 'f') { const e = ents.get(p.id); if (e && !e.owned) shootVisual(e, p); }
     else if (p.t === 'r') { beam(p.x, p.z, p.a, p.len, 0xe8f8d0); sfx('thorn'); }
     else if (p.t === 'fl') { const e = ents.get(p.id); if (e && !e.owned) e.flameT = 0.2; }
     else if (p.t === 'h') { const e = ents.get(p.to); if (e && e.owned) damage(e, p.d, p.by); }
     else if (p.t === 'k') onKill(p.v, p.by);
+    else if (p.t === 'eat') { if (isHost()) grantEat(p.i, p.by); }
+    else if (p.t === 'pk') onPicked(p);
+    else if (p.t === 'pu') { const sp = spots[p.i]; if (sp) { sp.active = true; sp.respawnAt = 0; } }
+    else if (p.t === 'gs') { if (!gold.spawned) spawnGold(p.x, p.z); }
     else if (p.t === 'bye') { removeEnt(p.id); for (const e of [...ents.values()]) if (e.id.startsWith('b:' + p.id + ':')) removeEnt(e.id); }
   }
   function applyState(s) {
     let e = ents.get(s.id); if (e && e.owned) return;
     if (e && (e.body !== s.b || e.weapon !== s.w)) { removeEnt(s.id); e = null; }
     if (!e) e = addEnt({ id: s.id, name: s.n, color: s.c, body: s.b, weapon: s.w, x: s.x, z: s.z, face: s.f, owned: false });
-    Object.assign(e, { tx: s.x, tz: s.z, tf: s.f, hp: s.hp, maxHp: s.mh, kills: s.k, deaths: s.d, inv: s.i ? 0.5 : 0, mv: s.m, burrow: s.u ? 0.3 : 0, aim: s.g || 0 });
+    Object.assign(e, { tx: s.x, tz: s.z, tf: s.f, hp: s.hp, maxHp: s.mh, kills: s.k, deaths: s.d, inv: s.i ? 0.5 : 0, mv: s.m, burrow: s.u ? 0.3 : 0, aim: s.g || 0, fxm: s.x2 || 0 });
     if (e.alive !== !!s.al) { e.alive = !!s.al; if (e.alive) { e.x = s.x; e.z = s.z; e.worm.place(s.x, s.z, s.f); } }
     e.seen = nowS();
   }
   if (room) { room.onMsg = onMsg; room.onMembers = () => syncBots(); }
-  const stateOf = (e) => ({ id: e.id, n: e.name, c: e.color, b: e.body, w: e.weapon, x: +e.x.toFixed(2), z: +e.z.toFixed(2), f: +e.face.toFixed(3), hp: Math.round(e.hp), mh: e.maxHp, al: e.alive ? 1 : 0, k: e.kills, d: e.deaths, i: e.inv > 0 ? 1 : 0, m: +e.move.toFixed(2), u: e.burrow > 0 ? 1 : 0, g: +(e.aim || 0).toFixed(2) });
+  const stateOf = (e) => ({ id: e.id, n: e.name, c: e.color, b: e.body, w: e.weapon, x: +e.x.toFixed(2), z: +e.z.toFixed(2), f: +e.face.toFixed(3), hp: Math.round(e.hp), mh: e.maxHp, al: e.alive ? 1 : 0, k: e.kills, d: e.deaths, i: e.inv > 0 ? 1 : 0, m: +e.move.toFixed(2), u: e.burrow > 0 ? 1 : 0, g: +(e.aim || 0).toFixed(2), x2: (e.fx.armor > 0 ? 1 : 0) | (e.fx.power > 0 ? 2 : 0) | (e.fx.speed > 0 ? 4 : 0) });
   function syncBots() {
     const humans = room ? Math.max(1, room.members.length) : 1, want = isHost() ? Math.max(0, CONFIG.FILL_WITH_BOTS - humans) : 0;
     const mine = [...ents.values()].filter((e) => e.bot);
@@ -1156,11 +1275,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     } else burst(x, 1, z, W.color, 7, 5, 2, 0.4);
   }
   function hit(o, dmg, by) {
+    const atk = ents.get(by); if (atk && atk.owned && atk.fx.power > 0) dmg *= POWER_MUL;
     if (o.owned) damage(o, dmg, by); else { send({ t: 'h', to: o.id, d: Math.round(dmg * 10) / 10, by }); o.flashT = 0.12; }
     if (by === myId) { hmT = 0.15; sfx('hit'); }
   }
   function damage(e, dmg, by) {
     if (!e.alive || e.inv > 0 || e.burrow > 0) return;
+    if (e.fx.armor > 0) dmg *= ARMOR_MUL;
     e.hp -= dmg; e.flashT = 0.15; if (e.bot) e.ai.hurtT = 1.2;
     if (e.id === myId) { shake = Math.max(shake, 0.25); hurtT = 0.35; }
     if (e.hp <= 0) { e.hp = 0; e.alive = false; e.deaths++; e.respawn = nowS() + 3.5; send({ t: 'k', v: e.id, by }); onKill(e.id, by); }
@@ -1173,7 +1294,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     if (vid === myId) $('deadmsg').hidden = false;
   }
   function respawn(e) {
-    const sp = spawnPoint(); Object.assign(e, { x: sp.x, z: sp.z, face: Math.atan2(-sp.x, -sp.z), hp: e.maxHp, alive: true, inv: 2.5, fuel: 1, energy: 100, cd: 0, charge: 0, burrow: 0 });
+    const sp = spawnPoint(); Object.assign(e, { x: sp.x, z: sp.z, face: Math.atan2(-sp.x, -sp.z), hp: e.maxHp, alive: true, inv: 2.5, fuel: 1, energy: 100, cd: 0, charge: 0, burrow: 0 }); e.fx = { armor: 0, power: 0, speed: 0 };
     e.worm.place(e.x, e.z, e.face); if (e.id === myId) $('deadmsg').hidden = true;
   }
   // phone-friendly: while firing, gently turn toward the closest enemy roughly in front
@@ -1193,6 +1314,52 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     if (kind === 'burrow' && e.bcd <= 0 && e.energy >= ABIL.burrow.cost && e.charge <= 0) { e.energy -= ABIL.burrow.cost; e.bcd = ABIL.burrow.cd; e.burrow = ABIL.burrow.dur; burst(e.x, 0.3, e.z, 0x6a4a2a, 18, 6, 3, 0.7); sfx('burrow'); }
   }
 
+  // ---------- food pickups (host decides who ate what) ----------
+  const SPOT_TYPES = ['heal', 'power', 'armor', 'speed', 'energy', 'heal', 'speed', 'armor'];
+  const spots = SPOT_TYPES.map((type, i) => {
+    const a = (i / SPOT_TYPES.length) * Math.PI * 2 + 0.39; let r = H * (i % 2 ? 0.42 : 0.72), x = Math.cos(a) * r, z = Math.sin(a) * r, n = 0;
+    while (inBox(x, z, 1.6) && n++ < 14) { r *= 0.9; x = Math.cos(a) * r; z = Math.sin(a) * r; }
+    const mesh = makePickup(type); mesh.position.set(x, 0, z); scene.add(mesh);
+    return { i, type, x, z, active: true, respawnAt: 0, pend: 0, mesh };
+  });
+  const gold = { type: 'gold', x: 0, z: 0, active: false, spawned: false, pend: 0, at: CONFIG.MATCH_SECONDS * (0.3 + Math.random() * 0.35), mesh: makePickup('gold') };
+  gold.mesh.visible = false; scene.add(gold.mesh);
+  const goldLight = new T.PointLight(0xffc83a, 1.2, 9); gold.mesh.add(goldLight); goldLight.position.y = 1.2;
+  let myGold = 0;
+  const spotOf = (i) => (i === 'g' ? gold : spots[i]);
+  function eatCheck(e) {
+    const rr = 1.0 * e.B.scale + 0.55;
+    for (const sp of spots) if (sp.active && sp.pend <= time && Math.hypot(e.x - sp.x, e.z - sp.z) < rr) { sp.pend = time + 0.7; requestEat(sp.i, e.id); }
+    if (gold.active && gold.pend <= time && Math.hypot(e.x - gold.x, e.z - gold.z) < rr) { gold.pend = time + 0.7; requestEat('g', e.id); }
+  }
+  function requestEat(i, by) { if (isHost()) grantEat(i, by); else send({ t: 'eat', i, by }); }
+  function grantEat(i, by) { const sp = spotOf(i); if (!sp || !sp.active) return; const m = { t: 'pk', i, by }; send(m); onPicked(m); }
+  function onPicked({ i, by }) {
+    const sp = spotOf(i); if (!sp) return;
+    sp.active = false; sp.mesh.visible = false; if (i !== 'g') sp.respawnAt = time + PK[sp.type].respawn;
+    burst(sp.x, 0.9, sp.z, PK[sp.type].color, 16, 6, 3, 0.7);
+    const e = ents.get(by);
+    if (e && e.owned) {
+      if (sp.type === 'heal') e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.5);
+      else if (sp.type === 'energy') e.energy = 100;
+      else if (sp.type === 'gold') { if (by === myId) myGold++; }
+      else e.fx[sp.type] = PK[sp.type].dur;
+    }
+    if (by === myId) { sfx(sp.type === 'gold' ? 'gold' : 'eat'); toast(PK[sp.type].name + '․ ' + PK[sp.type].desc.toLowerCase()); }
+    if (sp.type === 'gold') note(`${e ? e.name : '?'}-ը կերավ ոսկե ցողակաթիլը`);
+  }
+  function spawnGold(x, z) { Object.assign(gold, { x, z, active: true, spawned: true }); gold.mesh.position.set(x, 0, z); gold.mesh.visible = true; note('Ոսկե ցողակաթիլ է ընկել դաշտում!'); sfx('gold'); }
+  function pickupsHost(rem) {
+    for (const sp of spots) { if (!sp.active && !sp.respawnAt) sp.respawnAt = time + PK[sp.type].respawn; if (!sp.active && time >= sp.respawnAt) { sp.active = true; sp.respawnAt = 0; send({ t: 'pu', i: sp.i }); } }
+    if (!gold.spawned && rem <= gold.at && rem > 5) { let x, z, n = 0; do { x = (Math.random() * 2 - 1) * (H - 5); z = (Math.random() * 2 - 1) * (H - 5); } while (inBox(x, z, 2) && n++ < 20); spawnGold(x, z); send({ t: 'gs', x: +x.toFixed(2), z: +z.toFixed(2) }); }
+  }
+  const spotMask = () => spots.map((sp) => (sp.active ? 1 : 0)).join('');
+  function applyMask(mask, gd) {
+    if (typeof mask === 'string') spots.forEach((sp, k) => { const on = mask[k] === '1'; if (on && !sp.active) sp.respawnAt = 0; if (!on && sp.active) sp.respawnAt = time + PK[sp.type].respawn; sp.active = on; });
+    if (gd && !gold.active && !gold.spawned) spawnGold(gd[0], gd[1]); else if (!gd && gold.active && gold.spawned) { gold.active = false; }
+    if (gd) gold.spawned = true;
+  }
+
   // bots
   function botThink(b, dt) {
     const ai = b.ai; ai.think -= dt; ai.hurtT = (ai.hurtT || 0) - dt;
@@ -1200,7 +1367,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       ai.think = 1 + Math.random(); let bd = 1e9; ai.target = null;
       for (const o of ents.values()) { if (o === b || !o.alive) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + (o.bot ? 6 : 0) + Math.random() * 6; if (d < bd) { bd = d; ai.target = o; } }
     }
-    const o = ai.target; let fwd = 0, turn = 0; b.fireHeld = false;
+    const o = ai.target; let fwd = 0, turn = 0; b.fireHeld = false; // eslint-disable-line prefer-const
     if (o && o.burrow <= 0) {
       const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), da = angDiff(b.face, want);
       const rng = b.W.range || 30, ideal = b.weapon === 'spore' ? 4 : b.weapon === 'thorn' ? 18 : 12, los = rayObs(b.x, b.z, dx / d, dz / d, d) >= d - 0.5;
@@ -1209,6 +1376,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       if (los && d < rng * 0.9 && Math.abs(da) < (b.weapon === 'spore' ? 0.4 : 0.12)) b.fireHeld = Math.random() < 0.9;
     }
     if (ai.hurtT > 0 && b.hp < b.maxHp * 0.4 && Math.random() < dt * 1.5) useAbility(b, 'burrow');
+    let goal = null, gd = 1e9;
+    for (const sp of spots.concat(gold.active ? [gold] : [])) {
+      if (!sp.active) continue; const d = Math.hypot(sp.x - b.x, sp.z - b.z);
+      const want = sp.type === 'heal' ? (b.hp < b.maxHp * 0.55 ? 28 : 0) : sp.type === 'gold' ? 30 : 7;
+      if (d < want && d < gd) { gd = d; goal = sp; }
+    }
+    if (goal) { const da = angDiff(b.face, Math.atan2(goal.x - b.x, goal.z - b.z)); turn = Math.max(-1, Math.min(1, -da * 2.5)); fwd = Math.abs(da) < 1.2 ? 1 : 0.3; }
     if (ai.unstuck > 0) { ai.unstuck -= dt; turn = ai.dir; fwd = 0.8; } else if (b.blockedT > 0.4) { ai.unstuck = 0.7; ai.dir = Math.random() < 0.5 ? -1 : 1; b.blockedT = 0; }
     b.aim = 0; return { fwd: fwd * 0.9, turn };
   }
@@ -1257,7 +1431,10 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     $('board').querySelector('tbody').innerHTML = rows.map((e, i) => `<tr class="${e.id === myId ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${hex(e.color)}"></span>${esc(e.name)}</td><td>${esc(e.W.name)}</td><td class="n">${e.kills}</td><td class="n">${e.deaths}</td></tr>`).join('');
   }
   $('boardBtn').onclick = () => { $('board').hidden = !$('board').hidden; renderBoard(); };
-  let hmT = 0, hurtT = 0;
+  let hmT = 0, hurtT = 0, lastFx = '';
+  function toast(text) { const t = $('toast'); t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+  function note(text) { const d = document.createElement('div'); d.className = 'fi gold'; d.textContent = text; $('feed').prepend(d); setTimeout(() => d.remove(), 6000); }
+  $('fxs').innerHTML = '';
 
   // loop
   let shake = 0, last = nowS(), sendT = 0, raf = 0, time = 0, stopped = false;
@@ -1272,6 +1449,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     for (const e of ents.values()) {
       if (!e.owned) continue;
       e.inv -= dt; e.cd -= dt; e.bcd -= dt; e.burrow -= dt; e.energy = Math.min(100, e.energy + dt * 11);
+      for (const k in e.fx) if (e.fx[k] > 0) e.fx[k] -= dt;
       if (!e.alive) { if (t > e.respawn) respawn(e); continue; }
       let ctl;
       if (e.bot) ctl = botThink(e, dt);
@@ -1296,7 +1474,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       const slow = e.weapon === 'thorn' && e.charge > 0 ? 0.4 : 1;
       if (!ctl.abs) e.face -= ctl.turn * e.B.turn * dt;
       const fwd = ctl.abs ? ctl.mag : ctl.fwd;
-      const sp = e.B.speed * fwd * (fwd < 0 ? 0.6 : 1) * slow * (e.burrow > 0 ? 1.4 : 1);
+      const sp = e.B.speed * fwd * (fwd < 0 ? 0.6 : 1) * slow * (e.burrow > 0 ? 1.4 : 1) * (e.fx.speed > 0 ? SPEED_MUL : 1);
       const ox = e.x, oz = e.z;
       e.x += Math.sin(e.face) * sp * dt; e.z += Math.cos(e.face) * sp * dt; pushOut(e, 0.62 * e.B.scale);
       if (e.burrow <= 0) for (const o of ents.values()) { if (o === e || !o.alive || o.burrow > 0) continue; const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), m = 0.62 * (e.B.scale + o.B.scale); if (d < m && d > 1e-4) { e.x = o.x + dx / d * m; e.z = o.z + dz / d * m; } }
@@ -1305,6 +1483,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       e.move += (Math.min(1, Math.abs(fwd) + (ctl.abs ? 0 : Math.abs(ctl.turn) * 0.4)) - e.move) * Math.min(1, dt * 8);
       if (e.burrow > 0 && Math.random() < 0.5) burst(e.x, 0.1, e.z, 0x5a4024, 1, 2, 1, 0.5);
       fire(e, dt);
+      if (e.burrow <= 0) eatCheck(e);
     }
     for (const e of [...ents.values()]) {
       if (e.owned) continue;
@@ -1321,7 +1500,12 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       if (!e.alive) continue;
       e.worm.update(e.x, -e.sink * 1.3 * e.B.scale, e.z, e.face, e.move, time + (e.id.length % 7), dt);
       e.worm.gun.rotation.y = e.aim || 0;
-      e.flashT -= dt; e.worm.flash(e.flashT > 0);
+      e.flashT -= dt;
+      const pw = fxOn(e, 'power'), em = e.flashT > 0 ? 0xff2a1a : pw ? (Math.sin(time * 10) > 0 ? 0x7a2200 : 0x3a0e00) : 0;
+      for (const m of e.worm.mats) m.emissive.setHex(em);
+      e.shell.visible = fxOn(e, 'armor'); if (e.shell.visible) e.shell.material.opacity = 0.26 + Math.sin(time * 4) * 0.06;
+      if (pw && Math.random() < 0.35) burst(e.x, 1.2 * e.B.scale, e.z, Math.random() < 0.5 ? 0xffb030 : 0xff5a1a, 1, 1, 1.2, 0.5, -0.3, 0.8);
+      if (fxOn(e, 'speed') && e.move > 0.2) { const tl = e.worm.segs[e.worm.segs.length - 1].p; burst(tl.x, tl.y, tl.z, 0xffd23a, 1, 0.6, 0.3, 0.6, 0, 0.7); }
       e.label.position.set(e.x, 2.3 * e.B.scale + 0.6, e.z); e.label.userData.set(Math.max(0, e.hp / e.maxHp));
       if (e.flameT > 0) { e.flameT -= dt; const tp = tip(e); for (let i = 0; i < 3; i++) { const q = parts[pi++ % parts.length]; q.m.visible = true; q.m.position.set(tp.x, 1.1 * e.B.scale, tp.z); q.m.material.color.setHex(i ? 0xc8d860 : 0x9ab040); const s = 8 + Math.random() * 4, a = aimA(e) + (Math.random() - 0.5) * 0.7; q.v.set(Math.sin(a) * s, Math.random() * 1.5, Math.cos(a) * s); q.ml = q.l = 0.6 + Math.random() * 0.25; q.g = -0.2; q.m.scale.setScalar(1.4 + Math.random() * 1.2); } if (Math.random() < 0.15) sfx('spore'); }
       if (e.charge > 0) { const tp = tip(e); burst(tp.x, 1.1 * e.B.scale, tp.z, 0xe8ffc0, 1, 1.5, 0.3, 0.3, 0, 0.8); }
@@ -1340,8 +1524,11 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.l -= dt; b.m.material.opacity = b.l / 0.45; b.m.scale.x = b.m.scale.z = 0.3 + b.l * 2; if (b.l <= 0) { scene.remove(b.g); b.m.geometry.dispose(); beams.splice(i, 1); } }
     motes.rotation.y += dt * 0.015; motes.position.y = Math.sin(time * 0.5) * 0.3;
     rays.forEach((m, i) => (m.material.opacity = 0.14 + Math.sin(time * 0.6 + i) * 0.05));
+    if (isHost()) pickupsHost((matchEnd - Date.now()) / 1000);
+    for (const sp of spots) { sp.mesh.visible = sp.active; if (sp.active) animPickup(sp.mesh, time); }
+    gold.mesh.visible = gold.active; if (gold.active) { animPickup(gold.mesh, time); if (Math.random() < 0.3) burst(gold.x + (Math.random() - 0.5), 0.8 + Math.random(), gold.z + (Math.random() - 0.5), 0xfff0a0, 1, 0.5, 0.6, 0.6, -0.1, 0.6); }
     sendT -= dt;
-    if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf), r: isHost() ? Math.max(0, Math.round((matchEnd - Date.now()) / 100) / 10) : null }); }
+    if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf), r: isHost() ? Math.max(0, Math.round((matchEnd - Date.now()) / 100) / 10) : null, it: isHost() ? spotMask() : null, gd: isHost() && gold.active ? [+gold.x.toFixed(2), +gold.z.toFixed(2)] : null }); }
     if (aimLine.visible) { const L = Math.min(me.W.range || 9, 14), a = aimA(me); aimLine.position.set(me.x + Math.sin(a) * 0.8, 0.06, me.z + Math.cos(a) * 0.8); aimLine.scale.y = L; aimLine.rotation.z = a + Math.PI; aimLine.material.opacity = me.alive && me.burrow <= 0 ? 0.4 : 0; }
     // camera
     const co = camOff(), want = new T.Vector3(me.x, co[0], me.z + co[1]);
@@ -1362,6 +1549,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     if (rem <= 0 && !ended) { ended = true; setTimeout(() => onEnd && onEnd(), 50); }
     hmT -= dt; $('hitmark').style.opacity = hmT > 0 ? 1 : 0; hurtT -= dt; $('vign').style.opacity = Math.max(0, hurtT * 2.5);
     $('under').style.opacity = me.burrow > 0 ? 1 : 0;
+    const fxKey = ['armor', 'power', 'speed'].map((k) => (me.fx[k] > 0 ? k + Math.ceil(me.fx[k]) : '')).join('') + (myGold ? 'g' : '');
+    if (fxKey !== lastFx) { lastFx = fxKey; $('fxs').innerHTML = ['armor', 'power', 'speed'].filter((k) => me.fx[k] > 0).map((k) => `<span class="fxc"><svg><use href="#p-${k}"/></svg><b>${Math.ceil(me.fx[k])}</b></span>`).join('') + (myGold ? '<span class="fxc g"><svg><use href="#p-gold"/></svg><b>+50</b></span>' : ''); }
     if (!$('board').hidden && Math.floor(time * 4) !== Math.floor((time - dt) * 4)) renderBoard();
     renderer.render(scene, camera);
     if (!stopped) raf = requestAnimationFrame(step);
@@ -1376,7 +1565,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       if (room) room.leave();
       renderer.dispose(); renderer.domElement.remove(); $('feed').innerHTML = '';
       const ranking = [...ents.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: e.color }));
-      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, full: ended };
+      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, full: ended, gold: myGold };
     },
   };
 }
@@ -1415,6 +1604,7 @@ $('outBtn').onclick = async () => { lobby.leave(); await api.signOut(); $('aPass
 async function afterLogin() { const p = await api.loadProfile(); if (!p) { $('nName').value = (api.user && api.user.user_metadata && api.user.user_metadata.username) || ''; show('nick'); return; } enterLair(); }
 
 let kind = 'body', sel = null;
+$('pkHelp').innerHTML = Object.entries(PK).map(([k, v]) => `<div class="pkh"><svg><use href="#p-${k}"/></svg><div><b>${esc(v.name)}</b><span>${esc(v.desc)}</span></div></div>`).join('');
 async function enterLair() {
   show('lair'); renderTop(); renderDen();
   if (!lobby.ch && sb) { lobby.onChange = renderStatus; try { await lobby.join({ id: api.profile.id, name: api.profile.username }); } catch (e) { lobby.leave(); } }
@@ -1545,12 +1735,12 @@ $('cYes').onclick = () => { $('confirm').hidden = true; endBattle(); };
 async function endBattle() {
   if (!battle) return;
   $('confirm').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
-  let p = api.profile, err = ''; try { p = await api.finish(res.kills, res.deaths, res.seconds); } catch (e) { err = errText(e); }
+  let p = api.profile, err = ''; try { p = await api.finish(res.kills, res.deaths, res.seconds, res.gold); } catch (e) { err = errText(e); }
   $('loading').hidden = true;
   const dx = p.xp - before.xp, dd = p.dew - before.dew, r0 = rankOf(before.xp), r1 = rankOf(p.xp);
   const place = res.ranking.findIndex((r) => r.me) + 1;
   $('rTitle').textContent = r1.level > r0.level ? 'Նոր կոչում՝ ' + r1.name + '!' : res.full ? (place === 1 ? 'Հաղթանակ!' : 'Մարտն ավարտվեց') : 'Դուրս եկար մարտից';
-  $('rGrid').innerHTML = `<div><b>${place}</b><span>Տեղ</span></div><div><b>${res.kills} / ${res.deaths}</b><span>Սպան. / Մահ</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>Ցող</span></div>` +
+  $('rGrid').innerHTML = `<div><b>${place}</b><span>Տեղ</span></div><div><b>${res.kills} / ${res.deaths}</b><span>Սպան. / Մահ</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>Ցող${res.gold ? ' (ոսկե ցող՝ +50)' : ''}</span></div>` +
     `<table class="tbl" style="grid-column:1/-1"><tbody>${res.ranking.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${hex(r.color)}"></span>${esc(r.name)}</td><td class="n">${r.kills}</td><td class="n">${r.deaths}</td></tr>`).join('')}</tbody></table>` +
     (res.seconds < 30 ? '<p class="sub" style="grid-column:1/-1">Պարգև չկա․ մարտում պետք է մնալ առնվազն 30 վայրկյան։</p>' : '') + (err ? `<p class="sub" style="grid-column:1/-1">${esc(err)}</p>` : '');
   show('lair'); $('result').hidden = false;
