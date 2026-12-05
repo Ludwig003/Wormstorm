@@ -6,6 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Wormstorm</title>
+<!-- logos & icons live in the logo/ folder next to this file -->
+<link rel="icon" href="logo/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="logo/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="logo/favicon-16.png">
+<link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
+<link rel="manifest" href="logo/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Wormstorm">
 <meta name="theme-color" content="#0f1a0e">
 <!--
   WORMSTORM — single-file game (three.js r128 + optional Supabase for accounts and online battles)
@@ -387,7 +394,17 @@ input{-webkit-user-select:text;user-select:text}
 .ibtn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;min-height:40px}
 .msg{min-height:22px;font-size:14px;color:var(--bad);margin:6px 0}.msg.ok{color:var(--moss)}
 .dewi{display:inline-block;width:14px;height:18px;vertical-align:-3px}
-.loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);font-family:"Noto Serif Armenian",serif;font-size:22px;color:var(--bronze);z-index:40}
+:root{--logo:url('logo/wormstorm-logo.webp')}
+.logoimg{display:block;background:var(--logo) center/contain no-repeat;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
+.logo-auth{width:clamp(120px,min(30vw,24vh),190px);aspect-ratio:1;margin:0 auto 6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.loading .logoimg{width:150px;aspect-ratio:1;margin:0 auto 12px;animation:logoPulse 1.6s ease-in-out infinite}
+@keyframes logoPulse{50%{transform:scale(1.06)}}
+.toplogo{width:54px;height:54px;flex:none;cursor:pointer}
+.helplogo{width:120px;aspect-ratio:1;margin:0 auto 8px}
+@media (max-width:900px){.toplogo{display:none}}
+@media (max-height:520px){.logo-auth{width:84px;margin-bottom:2px}}
+.loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:var(--bg);font-family:"Noto Serif Armenian",serif;font-size:22px;color:var(--bronze);z-index:40}
 </style>
 </head>
 <body>
@@ -448,7 +465,8 @@ input{-webkit-user-select:text;user-select:text}
 <section id="auth" class="screen" hidden>
   <div class="authbox frame">
     <div class="langs" data-langs></div>
-    <h1 class="logo title">Wormstorm<small data-t="auth.tagline"></small></h1>
+    <div class="logoimg logo-auth" role="img" aria-label="Wormstorm"></div>
+    <h1 class="logo title"><span class="sr">Wormstorm</span><small data-t="auth.tagline"></small></h1>
     <p class="tag" data-t="auth.intro"></p>
     <div class="tabs" role="tablist">
       <button class="tab on" data-tab="in" role="tab" data-t="tab.in"></button>
@@ -468,7 +486,8 @@ input{-webkit-user-select:text;user-select:text}
 </section>
 <section id="nick" class="screen" hidden>
   <form class="authbox frame" id="nickForm">
-    <h1 class="logo title">Wormstorm</h1>
+    <div class="logoimg logo-auth" role="img" aria-label="Wormstorm"></div>
+    <h1 class="logo title sr">Wormstorm</h1>
     <p class="tag" data-t="nick.intro"></p>
     <label class="f"><span data-t="nick.label"></span><input id="nName" maxlength="16" autocapitalize="off" spellcheck="false"></label>
     <div class="hint" data-t="hint.user"></div>
@@ -609,6 +628,7 @@ input{-webkit-user-select:text;user-select:text}
 </style>
 <section id="lair" class="screen" hidden>
   <header class="top frame">
+    <div class="logoimg toplogo" role="img" aria-label="Wormstorm"></div>
     <button class="port rport" id="uBadge" data-tt="nav.ranks"></button>
     <div class="prog" data-tt="prog.title">
       <div class="pl"><span class="lv" id="uLvl">1</span><b id="uName"></b><span id="uRank"></span></div>
@@ -669,6 +689,7 @@ input{-webkit-user-select:text;user-select:text}
     <div class="rk" id="rkList"></div>
   </main>
   <main class="pane frame" id="p-help" hidden>
+    <div class="logoimg helplogo" role="img" aria-label="Wormstorm"></div>
     <h2 class="title" data-t="nav.help"></h2>
     <div class="help">
       <p data-th="help.phone"></p><p data-th="help.pc"></p><p data-th="help.view"></p><p data-th="help.ctf"></p>
@@ -945,7 +966,7 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="board" id="board" hidden></div>
 </section>
 
-<div class="loading" id="loading">Wormstorm…</div>
+<div class="loading" id="loading"><div><div class="logoimg"></div>Wormstorm…</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -2194,7 +2215,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       for (let i = mine.length; i < want; i++) {
         const bodies = Object.keys(BODIES), weps = Object.keys(WEAPONS), sp = spawnPoint(tm), nm = BOT_NAMES[botSeq % BOT_NAMES.length];
         const b = addEnt({ id: 'b:' + myId + ':' + (botSeq++), name: 'bot_' + nm, base: 'bot_' + nm, team: tm, color: colorFor(nm), outfit: Math.random() < 0.7 ? OUTFIT_IDS[Math.floor(Math.random() * OUTFIT_IDS.length)] : null, body: bodies[Math.floor(Math.random() * 3)], weapon: weps[Math.floor(Math.random() * weps.length)], x: sp.x, z: sp.z, face: CTF ? (tm === 0 ? Math.PI : 0) : Math.random() * 6.28, owned: true, bot: true, inv: 1 });
-        b.ai = { target: null, think: 0, unstuck: 0, dir: 1, strafe: Math.random() * 6, role: i < 2 ? 'defend' : 'attack', react: 0.45 + Math.random() * 0.4, cyc: Math.random() * 3 };
+        b.ai = { target: null, think: 0, unstuck: 0, dir: 1, strafe: Math.random() * 6, role: i < 2 ? 'defend' : 'attack', skill: 0.4 + Math.random() * 0.55, cyc: Math.random() * 3 }; b.ai.react = 0.55 - b.ai.skill * 0.35;
       }
     }
     if (onBots) onBots([...ents.values()].filter((e) => e.bot).map((e) => e.base));
@@ -2523,21 +2544,27 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     if (ai.think <= 0 || !ai.target || !ai.target.alive || !ents.has(ai.target.id)) {
       ai.think = 1 + Math.random(); let bd = 1e9; const prev = ai.target; ai.target = null;
       // spread the bots out: a worm already hunted by other bots is less attractive, so nobody gets ganged up on
+      // bots and humans are equal targets: the nearest worm wins, so bots fight each other as much as they fight you
       const hunted = (o) => { let n = 0; for (const x of ents.values()) if (x !== b && x.bot && x.ai && x.ai.target === o) n++; return n; };
-      for (const o of ents.values()) { if (o === b || !o.alive || !foe(b, o)) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + Math.random() * 8 - (carrying(o) ? 18 : 0) + hunted(o) * 9; if (d < bd) { bd = d; ai.target = o; } }
+      for (const o of ents.values()) { if (o === b || !o.alive || !foe(b, o)) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + Math.random() * 8 - (carrying(o) ? 18 : 0) + hunted(o) * 6; if (d < bd) { bd = d; ai.target = o; } }
       if (ai.target !== prev) ai.seeT = 0;
     }
-    const o = ai.target; let fwd = 0, turn = 0; b.fireHeld = false; // eslint-disable-line prefer-const
+    const o = ai.target, sk = ai.skill || 0.6; let fwd = 0, turn = 0; b.fireHeld = false; // eslint-disable-line prefer-const
     if (o && o.burrow <= 0) {
-      const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), da = angDiff(b.face, want);
+      // track the target's speed so good bots can lead moving targets like a human does
+      if (ai.tid !== o.id) { ai.tid = o.id; ai.lx = o.x; ai.lz = o.z; ai.vx = 0; ai.vz = 0; }
+      ai.vx += ((o.x - ai.lx) / Math.max(dt, 1e-3) - ai.vx) * Math.min(1, dt * 4); ai.vz += ((o.z - ai.lz) / Math.max(dt, 1e-3) - ai.vz) * Math.min(1, dt * 4); ai.lx = o.x; ai.lz = o.z;
+      const d0 = Math.hypot(o.x - b.x, o.z - b.z), fly = b.W.speed ? d0 / b.W.speed : 0, lead = fly * (ai.skill || 0.6) * 0.9;
+      const dx = o.x + ai.vx * lead - b.x, dz = o.z + ai.vz * lead - b.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), da = angDiff(b.face, want);
       const rng = b.W.range || 30, ideal = b.weapon === 'spore' ? 4 : b.weapon === 'thorn' ? 18 : 12, los = rayObs(b.x, b.z, dx / d, dz / d, d) >= d - 0.5;
       turn = Math.max(-1, Math.min(1, -da * 2.5));
-      fwd = d > ideal || !los ? 1 : d < ideal * 0.5 ? -0.6 : Math.sin(nowS() + ai.strafe) * 0.4;
-      // fair bots: they need a moment to react, aim with a human-like error and fire in bursts instead of non-stop
+      fwd = d > ideal || !los ? 1 : d < ideal * 0.5 ? -0.6 : Math.sin(nowS() * (0.8 + sk) + ai.strafe) * (0.35 + sk * 0.4); // weave while fighting
+      if (ai.hurtT > 0 && los) turn += Math.sin(nowS() * 3 + ai.strafe) * 0.5 * sk;                                    // dodge when hit
+      // like a human player: a short reaction time, a small aiming error and bursts of fire; every bot has its own skill
       ai.seeT = los && d < rng ? (ai.seeT || 0) + dt : 0;
-      ai.errT = (ai.errT || 0) - dt; if (ai.errT <= 0) { ai.errT = 0.5 + Math.random() * 0.5; ai.err = (Math.random() - 0.5) * 2 * (0.05 + Math.min(1, d / rng) * 0.1); }
-      ai.cyc = ((ai.cyc || 0) + dt) % 3.4;
-      if (los && d < rng * 0.9 && ai.seeT > (ai.react || 0.6) && ai.cyc < 2.3 && Math.abs(da) < (b.weapon === 'spore' ? 0.4 : 0.14)) b.fireHeld = Math.random() < 0.85;
+      ai.errT = (ai.errT || 0) - dt; if (ai.errT <= 0) { ai.errT = 0.4 + Math.random() * 0.5; ai.err = (Math.random() - 0.5) * 2 * (0.025 + Math.min(1, d / rng) * 0.06) * (1.5 - sk); }
+      ai.cyc = ((ai.cyc || 0) + dt) % 3;
+      if (los && d < rng * 0.9 && ai.seeT > ai.react && ai.cyc < 2.1 + sk * 0.7 && Math.abs(da) < (b.weapon === 'spore' ? 0.4 : 0.12)) b.fireHeld = Math.random() < 0.9;
     }
     if (ai.hurtT > 0 && b.hp < b.maxHp * 0.4 && Math.random() < dt * 1.5) useAbility(b, 'burrow');
     let goal = null, gd = 1e9;
