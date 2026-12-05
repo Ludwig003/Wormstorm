@@ -314,6 +314,8 @@ input{-webkit-user-select:text;user-select:text}
     <div class="help">
       <p><b>Հեռախոսով՝</b> էկրանի ձախ կեսում սեղմիր և պահիր․ կհայտնվի շրջան, մատը որ կողմ տանես, որդն այդ ուղղությամբ կգնա։ Աջ կեսում սեղմած պահիր՝ կրակելու համար։ Փոքր կոճակով որդը թաղվում է հողի տակ։</p>
       <p><b>Համակարգչով՝</b> W A S D կամ սլաքներ՝ վերև, ներքև, ձախ, աջ։ Space կամ ձախ կլիկ՝ կրակ, Q՝ թաղվել, Tab՝ հաշիվ։</p>
+      <p><b>Տեսք՝</b> «1-ին դեմք» կոճակով (կամ V ստեղնով) խաղում ես որդի աչքերով, «Վերևից»-ով՝ վերադառնում վերևի տեսքին։ Առաջին դեմքում W/S՝ առաջ-հետ, A/D՝ պտույտ, հեռախոսում ջոյստիկը վերև՝ առաջ, կողքեր՝ պտույտ։ Ընտրությունը հիշվում է։</p>
+      <p><b>Հարվածներ՝</b> զենքը վնասում է որդի ամբողջ մարմինը՝ գլուխից մինչև պոչ։</p>
       <p><b>Զենքի ուղղություն (PC)՝</b> «&lt;» և «&gt;» ստեղներով (կամ Z և X) զենքը պտտվում է մարմնից անկախ, C՝ ուղղել առաջ։ Գետնի լուսավոր գիծը ցույց է տալիս, թե ուր է նշան բռնած։</p>
       <p><b>Ժամանակ՝</b> ամեն մարտը տևում է 5 րոպե։ Ավարտին երևում է արդյունքների աղյուսակը։</p>
       <p><b>Ընկերների հետ՝</b> «ՄԱՐՏ» → «Ստեղծել դաշտ», ուղարկիր կոդը կամ հղումը։ Ընկերը գրում է կոդը «Միանալ» դաշտում։</p>
@@ -435,6 +437,9 @@ input{-webkit-user-select:text;user-select:text}
 .toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);background:rgba(14,18,10,.82);border:1px solid var(--bronze);border-radius:14px;padding:8px 16px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;white-space:nowrap}
 .toast.show{animation:toast 1.8s ease-out}@keyframes toast{0%{opacity:0;transform:translate(-50%,-30%)}12%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
 .fi.gold{border:1px solid #ffc83a;color:#ffd870}
+.xhair{display:none;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;pointer-events:none;border-radius:50%;border:2px solid rgba(255,240,200,.85);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.xhair::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff0c8}
+#battle.fps .xhair{display:block}#battle.fps .hitmark{top:50%}
 .feed{position:absolute;top:62px;right:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
 .fi{background:rgba(14,18,10,.72);border-radius:8px;padding:3px 10px;font-size:13px;animation:fin .25s}
 .fi span{color:var(--mute);font-size:12px}.fi.mine{border:1px solid var(--moss)}.fi.dead{border:1px solid var(--bad)}
@@ -504,12 +509,13 @@ input{-webkit-user-select:text;user-select:text}
   <div class="toast" id="toast"></div>
   <div class="timer" id="timer">5:00</div>
   <div class="hinfo" id="hinfo"></div>
-  <div class="hud-r"><button class="ibtn" id="boardBtn">Հաշիվ</button><button class="ibtn" id="exitBtn">Դուրս գալ</button></div>
+  <div class="hud-r"><button class="ibtn" id="viewBtn">1-ին դեմք</button><button class="ibtn" id="boardBtn">Հաշիվ</button><button class="ibtn" id="exitBtn">Դուրս գալ</button></div>
   <div class="feed" id="feed"></div>
   <div class="slots">
     <button class="slot" id="sFire" aria-label="Կրակ"><span class="sq"><svg id="sFireIcon"><use href="#w-acid"/></svg><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
     <button class="slot" id="sBurrow" aria-label="Թաղվել"><span class="sq"><svg><use href="#a-burrow"/></svg><span class="cd"></span><span class="k">Q</span></span><span class="pips"><i></i><i></i><i></i></span></button>
   </div>
+  <div class="xhair"></div>
   <div class="hitmark" id="hitmark"></div>
   <div class="vign" id="vign"></div>
   <div class="deadmsg" id="deadmsg" hidden>Քեզ խոցեցին։ Վերածնունդ <b>3</b></div>
@@ -1192,7 +1198,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   const hittable = (o) => o.alive && o.burrow <= 0;
   const fxOn = (e, k) => (e.owned ? e.fx[k] > 0 : !!(e.fxm & { armor: 1, power: 2, speed: 4 }[k]));
   const aimLine = new T.Mesh(new T.PlaneGeometry(0.12, 1), new T.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.45, depthWrite: false }));
-  aimLine.rotation.x = -Math.PI / 2; aimLine.geometry.translate(0, 0.5, 0); scene.add(aimLine); aimLine.visible = !MOBILE;
+  aimLine.rotation.x = -Math.PI / 2; aimLine.geometry.translate(0, 0.5, 0); scene.add(aimLine);
 
   // network
   const send = (p) => room && room.send(p);
@@ -1242,14 +1248,21 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     m.scale.setScalar(p.w === 'bomb' ? 0.34 : p.w === 'seeds' ? 0.15 : 0.22); m.position.set(p.x, 1.15 * e.B.scale, p.z); scene.add(m);
     projs.push({ m, owner: e.id, real: !!e.owned, w: p.w, dx: Math.sin(p.a), dz: Math.cos(p.a), left: W.range, W, t: 0 }); sfx(p.w);
   }
+  // distance from a point to the closest part of a worm's body (head or any segment surface)
+  function bodyDist(o, x, z) { let best = 1e9; for (const c of o.worm.segs) { const d = Math.hypot(c.p.x - x, c.p.z - z) - c.r; if (d < best) best = d; } return best; }
   function fire(e, dt) {
     const W = e.W; if (!e.alive || e.burrow > 0) return;
     if (e.weapon === 'spore') {
       if (e.fireHeld && e.fuel > 0.02) {
         e.fuel = Math.max(0, e.fuel - dt * 0.33); e.flameT = 0.15; e.flTick = (e.flTick || 0) - dt;
         if (e.flTick <= 0) { e.flTick = 0.1; send({ t: 'fl', id: e.id });
-          for (const o of ents.values()) { if (o === e || !hittable(o)) continue; const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz);
-            if (d < W.range && Math.abs(angDiff(aimA(e), Math.atan2(dx, dz))) < W.cone && rayObs(e.x, e.z, dx / d, dz / d, d) >= d - 0.5) hit(o, W.dps * 0.1, e.id); } }
+          for (const o of ents.values()) {
+            if (o === e || !hittable(o)) continue;
+            for (const c of o.worm.segs) {
+              const dx = c.p.x - e.x, dz = c.p.z - e.z, d = Math.hypot(dx, dz) - c.r;
+              if (d < W.range && Math.abs(angDiff(aimA(e), Math.atan2(dx, dz))) < W.cone && rayObs(e.x, e.z, dx / (d + c.r), dz / (d + c.r), d) >= d - 0.5) { hit(o, W.dps * 0.1, e.id); break; }
+            }
+          } }
       } else e.fuel = Math.min(1, e.fuel + dt * 0.25);
       return;
     }
@@ -1263,7 +1276,10 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   }
   function thornShot(e) {
     const W = e.W, t = tip(e), dx = Math.sin(aimA(e)), dz = Math.cos(aimA(e)), len = rayObs(t.x, t.z, dx, dz, W.range);
-    for (const o of ents.values()) { if (o === e || !hittable(o)) continue; const rx = o.x - t.x, rz = o.z - t.z, al = rx * dx + rz * dz; if (al < 0 || al > len) continue; if (Math.abs(rx * dz - rz * dx) < 0.9 * o.B.scale) hit(o, W.dmg, e.id); }
+    for (const o of ents.values()) {
+      if (o === e || !hittable(o)) continue;
+      for (const c of o.worm.segs) { const rx = c.p.x - t.x, rz = c.p.z - t.z, al = rx * dx + rz * dz; if (al < -c.r || al > len + c.r) continue; if (Math.abs(rx * dz - rz * dx) < c.r + 0.2) { hit(o, W.dmg, e.id); break; } }
+    }
     beam(t.x, t.z, aimA(e), len, W.color); sfx('thorn');
     send({ t: 'r', id: e.id, x: +t.x.toFixed(2), z: +t.z.toFixed(2), a: +aimA(e).toFixed(3), len: +len.toFixed(1) });
   }
@@ -1271,7 +1287,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     const W = p.W;
     if (p.w === 'bomb') {
       burst(x, 1, z, 0xffd090, 22, 12, 5, 0.7); burst(x, 1, z, 0xc8a070, 14, 8, 4, 0.9, 0.3, 1.8); sfx('boom');
-      if (p.real) for (const o of ents.values()) { if (o.id === p.owner || o === direct || !hittable(o)) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < W.radius) hit(o, W.splash * (1 - d / W.radius * 0.6), p.owner); }
+      if (p.real) for (const o of ents.values()) { if (o.id === p.owner || o === direct || !hittable(o)) continue; const d = Math.max(0, bodyDist(o, x, z)); if (d < W.radius) hit(o, W.splash * (1 - d / W.radius * 0.6), p.owner); }
     } else burst(x, 1, z, W.color, 7, 5, 2, 0.4);
   }
   function hit(o, dmg, by) {
@@ -1390,7 +1406,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   // input
   const keys = {};
   const kd = (e) => { if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Comma' || e.code === 'Period') e.preventDefault();
-    if (e.code === 'Tab') { $('board').hidden = false; renderBoard(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); };
+    if (e.code === 'Tab') { $('board').hidden = false; renderBoard(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (e.code === 'KeyV') setView(!fps); };
   const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'Tab') $('board').hidden = true; };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   let mouseFire = false;
@@ -1442,6 +1458,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
   const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 62 : 52; camera.updateProjectionMatrix(); }); ro.observe(el);
   const camOff = () => (el.clientHeight > el.clientWidth ? [21, 12, 1] : [14.5, 11, 2.2]);
   const camPos = new T.Vector3(me.x, camOff()[0], me.z + camOff()[1]);
+  let fps = false; try { fps = localStorage.getItem('wormstormView') === 'fps'; } catch (e) {}
+  function setView(v) {
+    fps = v; try { localStorage.setItem('wormstormView', v ? 'fps' : 'top'); } catch (e) {}
+    $('viewBtn').textContent = v ? 'Վերևից' : '1-ին դեմք'; el.classList.toggle('fps', v);
+  }
+  setView(fps);
+  $('viewBtn').onclick = () => setView(!fps);
   function setPips(i, frac) { const n = Math.round(frac * 3); slotPips[i].forEach((p, k) => p.classList.toggle('on', k < n)); }
 
   function step() {
@@ -1454,12 +1477,18 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       let ctl;
       if (e.bot) ctl = botThink(e, dt);
       else {
+        if (fps) {
+          // first person: W/S forward-back, A/D turn (joystick: up = forward, sideways = turn)
+          const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
+          const r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+          ctl = { fwd: Math.max(-1, Math.min(1, f)), turn: Math.max(-1, Math.min(1, r)) * 0.85 };
+        }
         // screen-relative: up = away from camera (-z), right = +x
         const ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
         const iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
         const mag = Math.min(1, Math.hypot(ix, iz));
         e.fireHeld = !!(keys.Space || keys.KeyF || fireIds.size || mouseFire);
-        if (mag > 0.15) {
+        if (fps) { /* handled above */ } else if (mag > 0.15) {
           const want = Math.atan2(ix, iz), da = angDiff(e.face, want);
           e.face += Math.sign(da) * Math.min(Math.abs(da), e.B.turn * 3.4 * dt);
           ctl = { abs: true, mag: mag * Math.max(0.2, Math.cos(da)) };
@@ -1511,12 +1540,17 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
       if (e.charge > 0) { const tp = tip(e); burst(tp.x, 1.1 * e.B.scale, tp.z, 0xe8ffc0, 1, 1.5, 0.3, 0.3, 0, 0.8); }
     }
     for (const p of projs) {
-      const sp = p.W.speed * dt; p.t += dt; p.m.position.x += p.dx * sp; p.m.position.z += p.dz * sp; p.left -= sp;
+      const sp = p.W.speed * dt; p.t += dt;
       if (p.w === 'bomb') { p.m.position.y = 1.2 + Math.sin(Math.min(1, p.t / (p.W.range / p.W.speed)) * Math.PI) * 1.5; p.m.rotation.x += dt * 8; }
-      const x = p.m.position.x, z = p.m.position.z;
+      // move in small steps so fast shots cannot pass through a thin worm body
+      const steps = Math.max(1, Math.ceil(sp / 0.35)); let done = false, direct = null, x = p.m.position.x, z = p.m.position.z;
+      for (let k = 0; k < steps && !done; k++) {
+        x += p.dx * sp / steps; z += p.dz * sp / steps; p.left -= sp / steps;
+        if (p.left <= 0 || inBox(x, z, 0.1)) { done = true; break; }
+        for (const o of ents.values()) { if (o.id === p.owner || !hittable(o)) continue; if (Math.hypot(o.x - x, o.z - z) < 7 * o.B.scale && bodyDist(o, x, z) < 0.2) { direct = o; done = true; break; } }
+      }
+      p.m.position.x = x; p.m.position.z = z;
       if (Math.random() < 0.4) burst(x, p.m.position.y, z, p.W.color, 1, 0.4, 0.2, 0.3, 0, 0.6);
-      let done = p.left <= 0 || inBox(x, z, 0.1), direct = null;
-      if (!done) for (const o of ents.values()) { if (o.id === p.owner || !hittable(o)) continue; if (Math.hypot(o.x - x, o.z - z) < 0.75 * o.B.scale + 0.15) { direct = o; done = true; break; } }
       if (done) { if (direct && p.real) hit(direct, p.W.dmg, p.owner); explode(p, x, z, direct); scene.remove(p.m); p.m.material.dispose(); p.dead = true; }
     }
     for (let i = projs.length - 1; i >= 0; i--) if (projs[i].dead) projs.splice(i, 1);
@@ -1529,12 +1563,27 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code }) {
     gold.mesh.visible = gold.active; if (gold.active) { animPickup(gold.mesh, time); if (Math.random() < 0.3) burst(gold.x + (Math.random() - 0.5), 0.8 + Math.random(), gold.z + (Math.random() - 0.5), 0xfff0a0, 1, 0.5, 0.6, 0.6, -0.1, 0.6); }
     sendT -= dt;
     if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf), r: isHost() ? Math.max(0, Math.round((matchEnd - Date.now()) / 100) / 10) : null, it: isHost() ? spotMask() : null, gd: isHost() && gold.active ? [+gold.x.toFixed(2), +gold.z.toFixed(2)] : null }); }
+    aimLine.visible = !MOBILE && !fps;
     if (aimLine.visible) { const L = Math.min(me.W.range || 9, 14), a = aimA(me); aimLine.position.set(me.x + Math.sin(a) * 0.8, 0.06, me.z + Math.cos(a) * 0.8); aimLine.scale.y = L; aimLine.rotation.z = a + Math.PI; aimLine.material.opacity = me.alive && me.burrow <= 0 ? 0.4 : 0; }
     // camera
-    const co = camOff(), want = new T.Vector3(me.x, co[0], me.z + co[1]);
-    camPos.lerp(want, Math.min(1, dt * 5)); shake = Math.max(0, shake - dt);
-    camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
-    camera.lookAt(camPos.x, 0.6, camPos.z - co[1] - co[2]);
+    shake = Math.max(0, shake - dt);
+    const fpsNow = fps && me.alive;
+    const headSeg = me.worm.segs[0].m; headSeg.visible = !fpsNow; me.worm.segs[1].m.visible = !fpsNow;
+    me.worm.head.children.forEach((c) => { if (c !== me.shell) c.visible = !fpsNow; });
+    if (fpsNow) {
+      const a = aimA(me), sc = me.B.scale, eyeY = 1.1 * sc - me.sink * 1.2;
+      const want = new T.Vector3(me.x + Math.sin(a) * 0.2 * sc, eyeY, me.z + Math.cos(a) * 0.2 * sc);
+      camPos.lerp(want, Math.min(1, dt * 14));
+      camera.position.copy(camPos); camera.position.y += (Math.random() - 0.5) * shake * 0.4 + Math.sin(time * 12) * 0.03 * me.move;
+      camera.lookAt(camPos.x + Math.sin(a) * 10, eyeY - 0.15, camPos.z + Math.cos(a) * 10);
+      if (camera.fov !== 74) { camera.fov = 74; camera.updateProjectionMatrix(); }
+    } else {
+      const co = camOff(), want = new T.Vector3(me.x, co[0], me.z + co[1]);
+      camPos.lerp(want, Math.min(1, dt * 5));
+      camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
+      camera.lookAt(camPos.x, 0.6, camPos.z - co[1] - co[2]);
+      const f0 = el.clientWidth < el.clientHeight ? 62 : 52; if (camera.fov !== f0) { camera.fov = f0; camera.updateProjectionMatrix(); }
+    }
     // HUD
     const hpF = Math.max(0, me.hp) / me.maxHp; $('hpI').style.width = hpF * 100 + '%'; $('hpB').textContent = Math.ceil(Math.max(0, me.hp)) + ' / ' + me.maxHp;
     $('enI').style.width = me.energy + '%'; $('enB').textContent = Math.floor(me.energy);
