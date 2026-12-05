@@ -216,6 +216,55 @@
 
   revoke all on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text) from public, anon;
   grant execute on function public.ws_create_profile(text), public.ws_buy(text,text), public.ws_equip(text,text) to authenticated;
+
+  -- friends
+  create table if not exists public.ws_friends (
+    a uuid not null references auth.users(id) on delete cascade,
+    b uuid not null references auth.users(id) on delete cascade,
+    status text not null default 'pending' check (status in ('pending','accepted')),
+    created_at timestamptz not null default now(),
+    primary key (a, b)
+  );
+  alter table public.ws_friends enable row level security;
+  revoke all on table public.ws_friends from anon, authenticated;
+
+  create or replace function public.ws_friend_request(p_username text) returns text
+  language plpgsql security definer set search_path = '' as $$
+  declare other uuid;
+  begin
+    if auth.uid() is null then raise exception 'not_authenticated'; end if;
+    select id into other from public.ws_players where lower(username) = lower(p_username);
+    if other is null then raise exception 'no_such_user'; end if;
+    if other = auth.uid() then raise exception 'self_friend'; end if;
+    if exists (select 1 from public.ws_friends where a = other and b = auth.uid()) then
+      update public.ws_friends set status = 'accepted' where a = other and b = auth.uid(); return 'accepted';
+    end if;
+    if exists (select 1 from public.ws_friends where a = auth.uid() and b = other) then raise exception 'already_requested'; end if;
+    if (select count(*) from public.ws_friends where a = auth.uid() or b = auth.uid()) >= 100 then raise exception 'too_many_friends'; end if;
+    insert into public.ws_friends (a, b) values (auth.uid(), other);
+    return 'pending';
+  end $$;
+
+  create or replace function public.ws_friend_respond(p_other uuid, p_accept boolean) returns void
+  language plpgsql security definer set search_path = '' as $$
+  begin
+    if p_accept then update public.ws_friends set status = 'accepted' where a = p_other and b = auth.uid() and status = 'pending';
+    else delete from public.ws_friends where a = p_other and b = auth.uid() and status = 'pending'; end if;
+  end $$;
+
+  create or replace function public.ws_friend_remove(p_other uuid) returns void
+  language sql security definer set search_path = '' as $$
+    delete from public.ws_friends where (a = auth.uid() and b = p_other) or (a = p_other and b = auth.uid()) $$;
+
+  create or replace function public.ws_friends_list() returns table (id uuid, username text, xp integer, status text, incoming boolean)
+  language sql stable security definer set search_path = '' as $$
+    select p.id, p.username, p.xp, f.status, (f.b = auth.uid()) as incoming
+    from public.ws_friends f join public.ws_players p on p.id = case when f.a = auth.uid() then f.b else f.a end
+    where f.a = auth.uid() or f.b = auth.uid()
+    order by f.status, p.username $$;
+
+  revoke all on function public.ws_friend_request(text), public.ws_friend_respond(uuid, boolean), public.ws_friend_remove(uuid), public.ws_friends_list() from public, anon;
+  grant execute on function public.ws_friend_request(text), public.ws_friend_respond(uuid, boolean), public.ws_friend_remove(uuid), public.ws_friends_list() to authenticated;
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=Noto+Serif+Armenian:wght@700;900&display=swap" rel="stylesheet">
@@ -260,6 +309,9 @@ input{-webkit-user-select:text;user-select:text}
   <symbol id="w-bomb" viewBox="0 0 48 48"><path d="M8 26a16 12 0 0132 0z" fill="none" stroke="#f0d890" stroke-width="3"/><path d="M20 26v12h8V26" fill="none" stroke="#f0d890" stroke-width="3"/><circle cx="18" cy="19" r="2" fill="#f0d890"/><circle cx="29" cy="17" r="2" fill="#f0d890"/></symbol>
   <symbol id="w-thorn" viewBox="0 0 48 48"><path d="M10 38L36 12" stroke="#e8e0c8" stroke-width="3" stroke-linecap="round"/><path d="M36 12l-9 2 7 7z" fill="#e8e0c8"/><circle cx="10" cy="38" r="3" fill="#e8e0c8"/></symbol>
   <symbol id="a-burrow" viewBox="0 0 48 48"><ellipse cx="24" cy="34" rx="16" ry="6" fill="none" stroke="#e8dcc0" stroke-width="3"/><path d="M24 8v18m-6-6l6 6 6-6" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-4 3.2-6.6 7-6.6s7 2.6 7 6.6z"/><circle cx="17" cy="9" r="2.8" opacity=".75"/><path d="M15.6 13.6c3.4-.5 6.4 1.6 6.4 5.4h-4.4c0-2-.7-3.9-2-5.4z" opacity=".75"/></g></symbol>
+  <symbol id="i-fs" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fs-x" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M3 21L21 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
   <symbol id="p-heal" viewBox="0 0 48 48"><path d="M19 28h10l1 12c0 3-12 3-12 0z" fill="#f3e3c6"/><path d="M5 28c0-12 8-20 19-20s19 8 19 20z" fill="#e0241c"/><ellipse cx="16" cy="18" rx="4" ry="3" fill="#f6e8cc"/><ellipse cx="29" cy="14" rx="4" ry="2.6" fill="#f6e8cc"/><ellipse cx="35" cy="23" rx="3" ry="2.4" fill="#f6e8cc"/><ellipse cx="22" cy="24" rx="3" ry="2.2" fill="#f6e8cc"/></symbol>
@@ -419,7 +471,7 @@ input{-webkit-user-select:text;user-select:text}
 .wname{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);font-family:"Noto Serif Armenian",serif;font-size:clamp(20px,3vw,30px);font-weight:900;color:#f4e6c0;text-shadow:0 2px 12px #000;pointer-events:none;white-space:nowrap}
 @media(max-width:900px){
  #lair{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 34vh minmax(0,1fr);overflow:auto;gap:10px;padding:10px}
- .side{flex-direction:row;flex-wrap:wrap;padding:10px}.play{flex:1 1 100%;font-size:24px;padding:10px;margin:0}.nav{flex:1;text-align:center;padding:8px}
+ .side{flex-direction:row;flex-wrap:wrap;padding:10px}.play{flex:1 1 100%;font-size:24px;padding:10px;margin:0}.nav{flex:1 1 30%;text-align:center;padding:8px;white-space:nowrap}.nav .badge{top:2px;right:2px;transform:none}
  .status{display:none}.wname{display:none}
  .pane{max-height:none}
 }
@@ -457,6 +509,7 @@ input{-webkit-user-select:text;user-select:text}
     <button class="nav on" data-p="den" data-t="nav.den"></button>
     <button class="nav" data-p="missions"><span data-t="nav.missions"></span><i class="badge" id="miBadge" hidden></i></button>
     <button class="nav" data-p="chests"><span data-t="nav.chests"></span><i class="badge" id="chBadge" hidden></i></button>
+    <button class="nav" data-p="friends"><span data-t="nav.friends"></span><i class="badge" id="fdBadge" hidden></i></button>
     <button class="nav" data-p="top" data-t="nav.top"></button>
     <button class="nav" data-p="help" data-t="nav.help"></button>
   </nav>
@@ -485,6 +538,14 @@ input{-webkit-user-select:text;user-select:text}
     <h3 class="subh" data-t="sup.inv"></h3>
     <div class="inv" id="invList"></div>
     <div class="msg" id="chMsg"></div>
+  </main>
+  <main class="pane frame" id="p-friends" hidden>
+    <h2 class="title" data-t="nav.friends"></h2><p class="d" data-t="fd.desc"></p>
+    <form class="fr-add" id="fdForm" autocomplete="off"><input id="fdIn" maxlength="16" data-tp="fd.ph" autocapitalize="off" spellcheck="false"><button class="btn" id="fdAdd" data-t="fd.send"></button></form>
+    <div class="msg" id="fdMsg"></div>
+    <div id="fdIncBox" hidden><h3 class="fr-h" data-t="fd.incoming"></h3><div class="fr-list" id="fdInc"></div></div>
+    <h3 class="fr-h"><span data-t="fd.list"></span> <span id="fdCount"></span></h3><div class="fr-list" id="fdList"></div>
+    <div id="fdOutBox" hidden><h3 class="fr-h" data-t="fd.sent"></h3><div class="fr-list" id="fdOut"></div></div>
   </main>
   <main class="pane frame" id="p-help" hidden>
     <h2 class="title" data-t="nav.help"></h2>
@@ -516,6 +577,18 @@ input{-webkit-user-select:text;user-select:text}
 .ch{font-style:normal;font-size:12px;line-height:1.3;padding:2px 8px;border-radius:10px;background:rgba(155,208,74,.16);color:#d8f0b0;border:1px solid rgba(155,208,74,.35);white-space:nowrap}
 .ch.b{background:rgba(200,160,100,.12);color:var(--bronze);border-color:rgba(200,160,100,.3)}
 .ch.e{background:none;border:0;color:var(--mute);padding:0;white-space:normal}
+#result .mbox{max-width:900px;max-height:96vh;overflow:auto}#result .rgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:640px){#result .rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rboard{text-align:left;margin:0 0 14px}.rboard .tbh{margin-bottom:6px}
+.fr-add{display:flex;gap:8px;margin:10px 0 4px}.fr-add input{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px 12px;font:16px "Noto Sans Armenian",sans-serif}.fr-add .btn{margin:0;white-space:nowrap}
+.fr-h{margin:16px 0 6px;font-size:14px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.fr-list{display:flex;flex-direction:column;gap:6px}
+.fitem{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:10px;background:rgba(0,0,0,.25);border:1px solid rgba(91,74,46,.5);border-radius:12px;padding:8px 10px}
+.fitem .od{width:12px;height:12px;border-radius:50%;background:#5a5a50}.fitem.on .od{background:#5ad04a;box-shadow:0 0 8px #5ad04a}
+.fitem b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fitem small{display:block;color:var(--mute);font-size:12px}
+.fitem.on small.where{color:#9be07a}.fitem .fa{display:flex;gap:6px}.fitem .fa .btn{min-height:36px;padding:6px 12px;font-size:14px;margin:0}
+.fitem .x{background:none;border:1px solid var(--line);color:var(--mute);border-radius:10px;min-width:36px;min-height:36px}
+.fr-empty{color:var(--mute);font-size:14px;padding:6px 2px}
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 .rgrid div{background:rgba(0,0,0,.3);border-radius:12px;padding:12px}.rgrid b{display:block;font-size:26px}.rgrid span{color:var(--mute);font-size:13px}
 .mbox .btn+.btn{margin-top:10px}
@@ -566,7 +639,7 @@ input{-webkit-user-select:text;user-select:text}
   </div>
 </div>
 <div class="modal" id="result" hidden>
-  <div class="mbox frame"><h2 class="title" id="rTitle"></h2><div class="rgrid" id="rGrid"></div><button class="btn wide" id="rOk" data-t="res.back"></button></div>
+  <div class="mbox frame"><h2 class="title" id="rTitle"></h2><div class="rgrid" id="rGrid"></div><div class="rboard" id="rBoard"></div><button class="btn wide" id="rOk" data-t="res.back"></button></div>
 </div>
 <div class="modal" id="codebox" hidden>
   <div class="mbox frame">
@@ -659,7 +732,29 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
 .under{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(40,24,10,.85));transition:opacity .2s}
 .deadmsg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(14,18,10,.82);padding:14px 24px;border-radius:14px;font-weight:800;font-size:20px;text-align:center;border:1px solid var(--line)}
 .deadmsg b{color:var(--bronze)}
-.board{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(620px,94vw);background:rgba(14,18,10,.9);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:70vh;overflow:auto}
+.board{z-index:6;position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(940px,96vw);background:rgba(8,12,16,.86);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px;max-height:74vh;overflow:auto;backdrop-filter:blur(4px)}
+.hud-r .ibtn.ico{display:inline-flex;align-items:center;gap:2px}.hud-r .ibtn.ico svg{width:20px;height:20px}
+.tbh{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px;font-weight:800;font-size:15px;color:#e8eef4}
+.fshint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:14px 22px;border-radius:16px;border:2px solid #d8b070;background:rgba(14,18,10,.88);color:#fff;font-weight:800;font-size:17px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:5}
+.fshint svg{width:26px;height:26px}.rcap{color:var(--mute);font-weight:600;font-size:12px}
+.tbh .sc{font-size:20px;letter-spacing:1px}.tbh .sc .b{color:#6ab0ff}.tbh .sc .r{color:#ff7a6a}.tbh kbd{margin-left:auto}
+.tbw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tbw.one{grid-template-columns:minmax(0,1fr)}
+.tp{border-radius:8px;overflow:hidden;background:rgba(12,18,28,.75);--tc:#3a8ee8;--tr:rgba(58,142,232,.16);--tr2:rgba(58,142,232,.07)}
+.tp.red{background:rgba(28,12,12,.75);--tc:#e0483a;--tr:rgba(224,72,58,.18);--tr2:rgba(224,72,58,.07)}
+.tp.dm{background:rgba(20,22,12,.75);--tc:#b98a48;--tr:rgba(185,138,72,.18);--tr2:rgba(185,138,72,.07)}
+.tpt{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:linear-gradient(90deg,var(--tc),transparent);font-weight:800;font-size:14px;color:#fff}
+.tpt small{font-weight:700;opacity:.85}
+.tph,.tpr{display:grid;grid-template-columns:minmax(0,1fr) 46px 58px 56px;align-items:center;gap:6px;padding:5px 10px;font-size:14px}
+.tph{color:rgba(255,255,255,.55);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}.tph span:not(:first-child),.tpr span:not(:first-child){text-align:right}
+.tpr{background:var(--tr2)}.tpr:nth-child(even){background:var(--tr)}
+.tpr .nm{display:flex;align-items:center;gap:6px;min-width:0;color:#e8eef4;font-weight:600}.tpr .nm i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpr .ic{display:inline-flex;gap:2px;flex:none}.tpr .ic svg{width:18px;height:18px;opacity:.9}
+.tpr .sco{font-weight:800;color:#fff}.tpr .kd{color:rgba(255,255,255,.75)}
+.tpr.me{box-shadow:inset 3px 0 0 #ffd46a}.tpr.me .nm i{color:#ffd46a;font-weight:800}
+.tpr.bot .nm i{opacity:.8}.tpr .fl{color:#ffd46a}
+.tpr.empty{color:rgba(255,255,255,.3);font-style:italic}
+@media (max-width:640px) and (orientation:portrait){.tbw{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.tph,.tpr{grid-template-columns:minmax(0,1fr) 38px 46px 44px;font-size:12px;padding:4px 8px}.tpr .ic svg{width:15px;height:15px}.tpt{font-size:12px;padding:5px 8px}}
 .touch{display:none}
 #battle{touch-action:none}
 .hud-l{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
@@ -712,7 +807,7 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="timer" id="timer">5:00</div>
   <div class="score" id="score" hidden></div>
   <div class="hinfo" id="hinfo"></div>
-  <div class="hud-r"><button class="ibtn" id="viewBtn"></button><button class="ibtn" id="boardBtn" data-t="b.board"></button><button class="ibtn" id="exitBtn"><span data-t="b.exit"></span><kbd class="pc-only">Esc</kbd></button></div>
+  <div class="hud-r"><button class="ibtn" id="viewBtn"></button><button class="ibtn ico" id="boardBtn" data-tt="b.board"><svg><use href="#i-people"/></svg><kbd class="pc-only">T</kbd></button><button class="ibtn ico" id="fsBtn" data-tt="b.fs"><svg><use href="#i-fs"/></svg><kbd class="pc-only">F11</kbd></button><button class="ibtn" id="exitBtn"><span data-t="b.exit"></span><kbd class="pc-only">Esc</kbd></button></div>
   <div class="feed" id="feed"></div>
   <div class="slots">
     <button class="slot" id="sFire" data-ta="b.fire"><span class="sq"><svg id="sFireIcon"><use href="#w-acid"/></svg><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
@@ -722,8 +817,9 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="xhair"></div>
   <div class="hitmark" id="hitmark"></div>
   <div class="vign" id="vign"></div>
+  <button class="fshint" id="fsHint" hidden><svg><use href="#i-fs"/></svg><span data-t="fs.tap"></span></button>
   <div class="deadmsg" id="deadmsg" hidden><span data-t="b.dead"></span> <b>3</b></div>
-  <div class="board" id="board" hidden><table class="tbl"><thead><tr><th>#</th><th data-t="th.player"></th><th data-t="th.weapon"></th><th class="n" data-t="th.kills"></th><th class="n" data-t="th.deaths"></th></tr></thead><tbody></tbody></table></div>
+  <div class="board" id="board" hidden></div>
 </section>
 
 <div class="loading" id="loading">Wormstorm…</div>
@@ -918,7 +1014,7 @@ const TX = {
   'res.noReward': ['Պարգև չկա․ մարտում պետք է մնալ առնվազն 30 վայրկյան։', 'Награды нет: нужно пробыть в бою не меньше 30 секунд.', 'No reward: stay in battle for at least 30 seconds.'],
   'res.back': ['Վերադառնալ բույն', 'Вернуться в логово', 'Back to the den'],
   'z.left': ['Սեղմիր ու քաշիր՝ շարժվելու համար', 'Зажми и веди — движение', 'Press and drag to move'], 'z.right': ['Սեղմած պահիր՝ կրակելու համար', 'Удерживай — огонь', 'Hold to shoot'],
-  'v.top': ['Վերևից', 'Сверху', 'Top'], 'v.behind': ['Հետևից', 'Сзади', 'Behind'], 'b.board': ['Հաշիվ', 'Счёт', 'Score'], 'b.exit': ['Դուրս գալ', 'Выйти', 'Leave'],
+  'v.top': ['Վերևից', 'Сверху', 'Top'], 'v.behind': ['Հետևից', 'Сзади', 'Behind'], 'b.board': ['Խաղացողներ (T)', 'Игроки (T)', 'Players (T)'], 'b.fs': ['Ամբողջ էկրան (F11)', 'Во весь экран (F11)', 'Fullscreen (F11)'], 'b.exit': ['Դուրս գալ', 'Выйти', 'Leave'],
   'b.fire': ['Կրակ', 'Огонь', 'Fire'], 'b.burrow': ['Թաղվել', 'Зарыться', 'Burrow'], 'b.dead': ['Քեզ խոցեցին։ Վերածնունդ', 'Тебя сразили. Возрождение', 'You were taken down. Respawn in'],
   'th.player': ['Խաղացող', 'Игрок', 'Player'], 'th.weapon': ['Զենք', 'Оружие', 'Weapon'], 'th.kills': ['Սպան.', 'Убийств', 'Kills'], 'th.deaths': ['Մահ', 'Смертей', 'Deaths'],
   'h.online': ['օնլայն', 'онлайн', 'online'], 'h.bots': ['բոտերի հետ', 'с ботами', 'vs bots'], 'h.code': ['կոդ՝ {c}', 'код: {c}', 'code: {c}'],
@@ -948,6 +1044,24 @@ const TX = {
   'key.bronze': ['Բրոնզե բանալի', 'Бронзовый ключ', 'Bronze key'], 'key.silver': ['Արծաթե բանալի', 'Серебряный ключ', 'Silver key'], 'key.gold': ['Ոսկե բանալի', 'Золотой ключ', 'Golden key'],
   'rw.dew': ['{n} ցող', '{n} росы', '{n} dew'],
   'lang': ['Լեզու', 'Язык', 'Language'],
+  'th.score': ['Միավոր', 'Очки', 'Score'], 'th.ratio': ['Գործ.', 'Коэф.', 'Ratio'], 'th.kd': ['Սպ. / Մահ', 'У / С', 'K / D'], 'tb.ours': ['մեր թիմը', 'наша команда', 'our team'], 'tb.all': ['Բոլորը բոլորի դեմ', 'Все против всех', 'Free for all'],
+  'fs.tap': ['Խաղալ ամբողջ էկրանով', 'Играть во весь экран', 'Play fullscreen'],
+  'fs.ios': ['iPhone-ում՝ Share → «Add to Home Screen», ապա բացիր խաղը այդտեղից՝ ամբողջ էկրանով։', 'На iPhone: Поделиться → «На экран Домой», затем открой игру оттуда — во весь экран.', 'On iPhone: Share → “Add to Home Screen”, then open the game from there for fullscreen.'],
+  'nav.friends': ['Ընկերներ', 'Друзья', 'Friends'],
+  'fd.desc': ['Ավելացրու ընկերներ օգտանունով։ Կտեսնես՝ ով է օնլայն, որ դաշտում է խաղում, և կկարողանաս միանալ նրան։', 'Добавляй друзей по имени. Увидишь, кто онлайн, на каком поле играет, и сможешь присоединиться.', 'Add friends by username. See who is online, which field they are on, and join them.'],
+  'fd.ph': ['Ընկերոջ օգտանունը', 'Имя друга', 'Friend’s username'], 'fd.send': ['Ուղարկել հայտ', 'Отправить заявку', 'Send request'],
+  'fd.incoming': ['Ընկերության հայտեր', 'Заявки в друзья', 'Friend requests'], 'fd.list': ['Իմ ընկերները', 'Мои друзья', 'My friends'], 'fd.sent': ['Ուղարկված հայտեր', 'Отправленные заявки', 'Sent requests'],
+  'fd.offline': ['Օֆլայն', 'Не в сети', 'Offline'], 'fd.inLair': ['Օնլայն է՝ Բնում', 'В сети — в Логове', 'Online — in the Lair'],
+  'fd.playing': ['Խաղում է՝ {map} · {mode}', 'Играет: {map} · {mode}', 'Playing: {map} · {mode}'], 'fd.inPriv': ['Փակ դաշտ՝ {map} · {mode} · {code}', 'Закрытое поле: {map} · {mode} · {code}', 'Private field: {map} · {mode} · {code}'],
+  'fd.join': ['Միանալ', 'Присоединиться', 'Join'], 'fd.accept': ['Ընդունել', 'Принять', 'Accept'], 'fd.decline': ['Մերժել', 'Отклонить', 'Decline'], 'fd.cancel': ['Չեղարկել', 'Отменить', 'Cancel'],
+  'fd.wait': ['Սպասում է պատասխանի', 'Ждёт ответа', 'Waiting for reply'], 'fd.wantsYou': ['Ուզում է ընկերանալ', 'Хочет дружить', 'Wants to be friends'],
+  'fd.remove': ['Հեռացնել ընկերներից', 'Удалить из друзей', 'Remove friend'], 'fd.sure': ['Հաստատե՞լ', 'Точно?', 'Sure?'],
+  'fd.sentOk': ['Հայտն ուղարկված է {name}-ին', 'Заявка отправлена: {name}', 'Request sent to {name}'], 'fd.nowFriends': ['{name}-ը հիմա քո ընկերն է', '{name} теперь твой друг', '{name} is now your friend'],
+  'fd.noUser': ['Այդպիսի խաղացող չկա', 'Такого игрока нет', 'No such player'], 'fd.self': ['Ինքդ քեզ չես կարող ավելացնել', 'Нельзя добавить себя', 'You can’t add yourself'],
+  'fd.already': ['Հայտն արդեն ուղարկված է', 'Заявка уже отправлена', 'Request already sent'], 'fd.tooMany': ['Չափազանց շատ ընկերներ', 'Слишком много друзей', 'Too many friends'],
+  'fd.needServer': ['Ընկերները աշխատում են միայն սերվերին միացված ժամանակ', 'Друзья работают только при подключении к серверу', 'Friends need a server connection'],
+  'fd.none': ['Դեռ ընկերներ չունես', 'Пока нет друзей', 'No friends yet'], 'fd.full': ['Ընկերոջ դաշտը լեցուն է', 'Поле друга заполнено', 'Your friend’s field is full'],
+  'fd.online': ['{n} օնլայն', '{n} в сети', '{n} online'],
 };
 function tr(k, v) {
   const a = TX[k]; let s = a ? (a[LI()] != null ? a[LI()] : a[0]) : k;
@@ -1336,7 +1450,8 @@ function animPickup(root, time) {
 let sb = null;
 if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY && window.supabase) { try { sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY); } catch (e) { sb = null; } }
 const ERR = { 'Invalid login credentials': 'err.login', 'User already registered': 'err.taken', username_taken: 'err.taken', confirm_on: 'err.confirm', bad_username: 'err.badUser',
-  not_enough_dew: 'err.noDew', already_owned: 'err.owned', not_owned: 'err.notOwned', no_key: 'err.noKey', no_supply: 'err.noSupply', not_done: 'err.notDone', already_claimed: 'err.claimed' };
+  not_enough_dew: 'err.noDew', already_owned: 'err.owned', not_owned: 'err.notOwned', no_key: 'err.noKey', no_supply: 'err.noSupply', not_done: 'err.notDone', already_claimed: 'err.claimed',
+  no_such_user: 'fd.noUser', self_friend: 'fd.self', already_requested: 'fd.already', too_many_friends: 'fd.tooMany', need_server: 'fd.needServer' };
 function errText(e) { const m = (e && (e.message || e)) + ''; for (const k in ERR) if (m.includes(k)) return tr(ERR[k]); if (/fetch|network/i.test(m)) return tr('err.net'); if (/rate limit/i.test(m)) return tr('err.rate'); return m; }
 const ok = async (p) => { const { data, error } = await p; if (error) throw error; return data; };
 // usernames become an internal e-mail address for Supabase Auth (any script, case-insensitive)
@@ -1432,6 +1547,10 @@ const api = {
     while (n-- > 0) { const k = SUPPLY_KINDS[rint(0, 3)]; rw[k] = (rw[k] || 0) + 1; }
     this.grantLocal(rw); this.save(); return rw;
   },
+  async friends() { if (this.local) throw new Error('need_server'); return ok(sb.rpc('ws_friends_list')); },
+  async friendRequest(name) { if (this.local) throw new Error('need_server'); return ok(sb.rpc('ws_friend_request', { p_username: name })); },
+  async friendRespond(id, accept) { if (this.local) throw new Error('need_server'); return ok(sb.rpc('ws_friend_respond', { p_other: id, p_accept: !!accept })); },
+  async friendRemove(id) { if (this.local) throw new Error('need_server'); return ok(sb.rpc('ws_friend_remove', { p_other: id })); },
   async leaderboard() {
     if (this.local) return Object.values(this.users()).map((u) => u.profile).sort((a, b) => b.xp - a.xp).slice(0, 10);
     return ok(sb.from('ws_players').select('username,xp').order('xp', { ascending: false }).limit(10));
@@ -1453,6 +1572,7 @@ const lobby = {
     if (!sb) throw new Error('offline'); this.me = me;
     this.ch = sb.channel('wormstorm-lobby', { config: { presence: { key: me.id } } });
     this.ch.on('presence', { event: 'sync' }, () => this.onChange && this.onChange());
+    this.ch.on('broadcast', { event: 'fd' }, ({ payload }) => { if (payload && payload.to === me.id && this.onFriend) this.onFriend(payload); });
     await subscribe(this.ch, () => this.ch.track({ name: me.name, map: null }));
   },
   counts() {
@@ -1466,6 +1586,8 @@ const lobby = {
     return out;
   },
   setMap(map, bots = [], priv = null, mode = 'dm', team = -1) { if (this.ch) this.ch.track({ name: this.me.name, map: priv ? null : map, bots, priv, mode, team }); },
+  where(id) { if (!this.ch) return null; const st = this.ch.presenceState()[id]; return st && st[0] ? st[0] : null; },
+  ping(to, kind) { if (this.ch) try { this.ch.send({ type: 'broadcast', event: 'fd', payload: { to, kind, from: this.me.name } }); } catch (e) {} },
   leave() { if (this.ch) sb.removeChannel(this.ch); this.ch = null; },
 };
 class Room {
@@ -1532,6 +1654,22 @@ const lair = (() => {
 // =====================================================================
 // BATTLE
 // =====================================================================
+// Tanki-style scoreboard: own team on the left (its colour), enemies on the right; one panel in free-for-all
+const boardScore = (r) => r.kills * 10 + (r.caps || 0) * 25;
+const sortBoard = (a, b) => boardScore(b) - boardScore(a) || a.deaths - b.deaths || String(a.name).localeCompare(String(b.name));
+function teamBoard(rows, o) {
+  const ctf = o.ctf, ratio = (r) => (r.deaths ? r.kills / r.deaths : r.kills).toFixed(1);
+  const row = (r, i) => `<div class="tpr${r.me ? ' me' : ''}${r.bot ? ' bot' : ''}"><span class="nm">${ctf ? '' : `<small>${i + 1}.</small>`}<span class="ic"><svg><use href="#w-${esc(r.weapon || 'acid')}"/></svg><svg><use href="#${BODY_ICON[r.body] || 'i-worm'}"/></svg></span><i>${esc(r.name)}</i>${r.flag ? '<b class="fl">⚑</b>' : ''}</span><span>${ctf ? r.caps || 0 : ratio(r)}</span><span class="sco">${boardScore(r)}</span><span class="kd">${r.kills} / ${r.deaths}</span></div>`;
+  const head = `<div class="tph"><span>${tr('th.player')}</span><span>${ctf ? '⚑' : tr('th.ratio')}</span><span>${tr('th.score')}</span><span>${tr('th.kd')}</span></div>`;
+  const panel = (cls, title, list, pad) => { list = list.slice().sort(sortBoard); let h = list.map(row).join(''); for (let i = list.length; i < pad; i++) h += `<div class="tpr empty"><span class="nm"><i>—</i></span><span></span><span></span><span></span></div>`; return `<div class="tp ${cls}"><div class="tpt">${title}</div>${head}${h}</div>`; };
+  let body;
+  if (ctf) {
+    const my = o.myTeam === 1 ? 1 : 0, order = [my, 1 - my];
+    body = `<div class="tbw">${order.map((t) => panel(t ? 'red' : 'blue', `<span>${esc(TEAMS[t].name)}${t === my ? ` <small>(${tr('tb.ours')})</small>` : ''}</span><span>${o.score ? o.score[t] : ''}</span>`, rows.filter((r) => r.team === t), TEAM_SIZE)).join('')}</div>`;
+  } else body = `<div class="tbw one">${panel('dm', `<span>${tr('tb.all')}</span><small>${rows.length}</small>`, rows, 0)}</div>`;
+  const sc = ctf && o.score ? `<span class="sc"><span class="b">${o.score[0]}</span> : <span class="r">${o.score[1]}</span></span>` : '';
+  return `<div class="tbh"><span>${esc(o.title || '')}</span>${sc}${o.hint ? '<kbd class="pc-only">T</kbd>' : ''}</div>${body}`;
+}
 function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', team = 0 }) {
   const CTF = mode === 'ctf';
   const MAP = MAPS[mapId], H = MAP.half, myId = profile.id, el = $('battle');
@@ -1878,6 +2016,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   function onFlags(m) {
     applyFlags(m.fl, m.sc);
     const e = ents.get(m.by), who = e ? e.name : '', tn = TEAMS[m.fi].gen, mine = e && e.team === me.team;
+    if (m.ev === 'cap' && e) e.caps = (e.caps || 0) + 1;
     if (m.ev === 'take') { flagEvent(tr('fl.take', { who, team: tn })); sfx(mine ? 'eat' : 'charge'); }
     if (m.ev === 'ret') { flagEvent(tr('fl.ret', { team: tn })); sfx('click'); }
     if (m.ev === 'drop') { flagEvent(tr('fl.drop', { team: tn })); }
@@ -2046,8 +2185,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   }
   renderSups();
   const kd = (e) => { if (e.repeat) { keys[e.code] = 1; return; } keys[e.code] = 1; if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Comma' || e.code === 'Period') e.preventDefault();
-    if (e.code === 'Tab') { $('board').hidden = false; renderBoard(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (/^Digit[1-4]$/.test(e.code)) useSupply(SUPPLY_KINDS[+e.code[5] - 1]); if (e.code === 'KeyV') setView(!fps); };
-  const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'Tab') $('board').hidden = true; };
+    if (e.code === 'Tab') showBoard(true); if (e.code === 'KeyT') { boardPinned = $('board').hidden; showBoard(boardPinned); } if (e.code === 'F11') { e.preventDefault(); toggleFullscreen(); } if (e.code === 'KeyQ') useAbility(me, 'burrow'); if (/^Digit[1-4]$/.test(e.code)) useSupply(SUPPLY_KINDS[+e.code[5] - 1]); if (e.code === 'KeyV') setView(!fps); };
+  const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'Tab' && !boardPinned) showBoard(false); };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   function escKey(e) {
     if (e.code === 'Escape') { e.preventDefault(); $('confirm').hidden = !$('confirm').hidden; }
@@ -2087,11 +2226,15 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     const d = document.createElement('div'); d.className = 'fi' + (mine ? ' mine' : '') + (dead ? ' dead' : '');
     d.innerHTML = `<b>${esc(k)}</b> <span>${esc(w)}</span> <b>${esc(v)}</b>`; $('feed').prepend(d); setTimeout(() => d.remove(), 5000); while ($('feed').children.length > 5) $('feed').lastChild.remove();
   }
+  const boardRows = () => [...ents.values()].map((e) => ({ name: e.name, me: e.id === myId, bot: !!e.bot || /^bot_/.test(e.name), team: e.team, kills: e.kills, deaths: e.deaths, caps: e.caps || 0, weapon: e.weapon, body: e.body, flag: CTF && carrying(e) }));
   function renderBoard() {
-    const rows = [...ents.values()].sort((a, b) => (CTF ? a.team - b.team : 0) || b.kills - a.kills || a.deaths - b.deaths);
-    $('board').querySelector('tbody').innerHTML = rows.map((e, i) => `<tr class="${e.id === myId ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${CTF ? TEAMS[e.team].css : hex(e.color)}"></span>${esc(e.name)}${carrying(e) ? ' ⚑' : ''}</td><td>${esc(e.W.name)}</td><td class="n">${e.kills}</td><td class="n">${e.deaths}</td></tr>`).join('');
+    if ($('board').hidden) return;
+    $('board').innerHTML = teamBoard(boardRows(), { ctf: CTF, myTeam: me.team, score, hint: true, title: MAP.name + ' · ' + MODES[mode].name + (code ? ' · ' + code : '') });
   }
-  $('boardBtn').onclick = () => { $('board').hidden = !$('board').hidden; renderBoard(); };
+  let boardPinned = false;
+  const showBoard = (v) => { $('board').hidden = !v; renderBoard(); };
+  $('boardBtn').onclick = () => { boardPinned = $('board').hidden; showBoard(boardPinned); };
+  $('board').onclick = () => { boardPinned = false; showBoard(false); };
   let hmT = 0, hurtT = 0, lastFx = '', botResync = 1.5;
   function toast(text) { const t = $('toast'); t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
   function note(text) { const d = document.createElement('div'); d.className = 'fi gold'; d.textContent = text; $('feed').prepend(d); setTimeout(() => d.remove(), 6000); }
@@ -2268,10 +2411,11 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       for (const e of ents.values()) if (e.bot) send({ t: 'bye', id: e.id });
       if (room) room.leave();
       renderer.dispose(); renderer.domElement.remove(); $('feed').innerHTML = ''; $('dmgs').innerHTML = ''; $('battle').classList.remove('ontarget');
-      const ranking = [...ents.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: CTF ? TEAMS[e.team].col : e.color, team: e.team }));
+      const ranking = [...ents.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: CTF ? TEAMS[e.team].col : e.color, team: e.team, caps: e.caps || 0, weapon: e.weapon, body: e.body, bot: !!e.bot || /^bot_/.test(e.name) }));
+      $('board').hidden = true;
       objArrow.visible = false;
       removeEventListener('keydown', escKey);
-      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, full: ended, gold: myGold, ctf: CTF, score: score.slice(), team: me.team, caps: myCaps, eats: myEats };
+      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, title: MAP.name + ' · ' + MODES[mode].name, full: ended, gold: myGold, ctf: CTF, score: score.slice(), team: me.team, caps: myCaps, eats: myEats };
     },
   };
 }
@@ -2306,7 +2450,7 @@ $('authForm').onsubmit = async (e) => {
   } catch (err) { msg.textContent = errText(err); } finally { $('aBtn').disabled = false; }
 };
 $('nickForm').onsubmit = async (e) => { e.preventDefault(); $('nMsg').textContent = ''; try { await api.createProfile($('nName').value.trim()); enterLair(); } catch (err) { $('nMsg').textContent = errText(err); } };
-$('outBtn').onclick = async () => { lobby.leave(); await api.signOut(); $('aPass').value = ''; document.querySelector('.tab[data-tab="in"]').click(); show('auth'); };
+$('outBtn').onclick = async () => { lobby.leave(); friends = []; fdLoaded = false; await api.signOut(); $('aPass').value = ''; document.querySelector('.tab[data-tab="in"]').click(); show('auth'); };
 async function afterLogin() {
   applyLang(); const p = await api.loadProfile(); if (!p) { $('nName').value = (api.user && api.user.user_metadata && api.user.user_metadata.username) || ''; show('nick'); return; } enterLair(); }
 
@@ -2384,14 +2528,14 @@ function applyLang() {
   }
   $('sndBtn').textContent = tr(muted ? 'snd.off' : 'snd.on');
   $('pkHelp').innerHTML = Object.entries(PK).map(([k, v]) => `<div class="pkh"><svg><use href="#p-${k}"/></svg><div><b>${esc(v.name)}</b><span>${esc(v.desc)}</span></div></div>`).join('');
-  if (api.profile) { renderTop(); renderDen(); renderMissions(); renderChests(); renderBadges(); renderStatus(); }
+  if (api.profile) { renderTop(); renderDen(); renderMissions(); renderChests(); renderBadges(); renderStatus(); renderFriends(); }
   if (!$('arenas').hidden) { renderModes(); renderArenas(); renderInside(); }
 }
 try { muted = localStorage.getItem('wormstormMute') === '1'; } catch (e) {}
 async function enterLair() {
   show('lair'); applyLang();
   if (!lobby.ch && sb) { lobby.onChange = renderStatus; try { await lobby.join({ id: api.profile.id, name: api.profile.username }); } catch (e) { lobby.leave(); } }
-  renderStatus();
+  renderStatus(); loadFriends(true);
   const inv = new URLSearchParams(location.search).get('room');
   if (inv && codeOk(inv.toUpperCase())) {
     history.replaceState(null, '', location.pathname);
@@ -2399,7 +2543,76 @@ async function enterLair() {
     $('fMsg').className = 'msg ok'; $('fMsg').textContent = tr('fr.invited');
   }
 }
-function renderStatus() { $('status').textContent = lobby.ch ? tr('st.online', { n: lobby.counts().online }) : sb ? tr('st.noconn') : tr('st.bots'); if (!$('arenas').hidden) { renderArenas(); renderInside(); } }
+function renderStatus() { $('status').textContent = lobby.ch ? tr('st.online', { n: lobby.counts().online }) : sb ? tr('st.noconn') : tr('st.bots'); if (!$('arenas').hidden) { renderArenas(); renderInside(); } if (!$('p-friends').hidden) renderFriends(); }
+// ---------- friends ----------
+let friends = [], fdLoaded = false;
+async function loadFriends(quiet) {
+  if (!api.profile) return;
+  if (api.local || !sb) { friends = []; fdLoaded = true; renderFriends(); return; }
+  try { friends = (await api.friends()) || []; fdLoaded = true; } catch (e) { if (!quiet) { $('fdMsg').className = 'msg'; $('fdMsg').textContent = errText(e); } }
+  renderFriends();
+}
+function friendWhere(id) {
+  const m = lobby.where(id);
+  if (!m) return { on: false, text: tr('fd.offline') };
+  if (m.priv && codeOk(m.priv)) return { on: true, play: true, m, text: tr('fd.inPriv', { map: MAPS[CODE_MAP[m.priv[0]]].name, mode: MODES[CODE_MODE[m.priv[1]]].name, code: m.priv }) };
+  if (m.map && MAPS[m.map]) return { on: true, play: true, m, text: tr('fd.playing', { map: MAPS[m.map].name, mode: (MODES[m.mode] || MODES.dm).name }) };
+  return { on: true, text: tr('fd.inLair') };
+}
+function joinFriend(m) {
+  if (battle || !m) return;
+  const msg = (t) => { $('fdMsg').className = 'msg'; $('fdMsg').textContent = t; };
+  const c = lobby.counts();
+  if (m.priv) {
+    const md = CODE_MODE[m.priv[1]], g = c.priv[m.priv]; if (g && g.n >= maxFor(md)) return msg(tr('fd.full'));
+    goFullscreen(); return enterBattle(CODE_MAP[m.priv[0]], m.priv, md, m.team);
+  }
+  const md = m.mode || 'dm', g = c.maps[md + ':' + m.map]; if (g && g.n >= maxFor(md)) return msg(tr('fd.full'));
+  goFullscreen(); enterBattle(m.map, null, md, m.team);
+}
+function renderFriends() {
+  const inc = friends.filter((f) => f.status === 'pending' && f.incoming), out = friends.filter((f) => f.status === 'pending' && !f.incoming);
+  const acc = friends.filter((f) => f.status === 'accepted').map((f) => Object.assign({}, f, { w: friendWhere(f.id) }))
+    .sort((a, b) => (b.w.play ? 2 : b.w.on ? 1 : 0) - (a.w.play ? 2 : a.w.on ? 1 : 0) || a.username.localeCompare(b.username));
+  $('fdBadge').hidden = !inc.length; $('fdBadge').textContent = inc.length;
+  const noSrv = api.local || !sb; $('fdIn').disabled = $('fdAdd').disabled = noSrv;
+  if (noSrv) { $('fdMsg').className = 'msg'; $('fdMsg').textContent = tr('fd.needServer'); }
+  const item = (f, sub, acts, on, where) => `<div class="fitem${on ? ' on' : ''}"><i class="od"></i><div><b>${esc(f.username)} <small style="display:inline">${esc(rankOf(f.xp || 0).name)}</small></b><small class="${where ? 'where' : ''}">${esc(sub)}</small></div><div class="fa">${acts}</div></div>`;
+  $('fdIncBox').hidden = !inc.length;
+  $('fdInc').innerHTML = inc.map((f) => item(f, tr('fd.wantsYou'), `<button class="btn" data-a="acc" data-id="${f.id}">${tr('fd.accept')}</button><button class="x" data-a="dec" data-id="${f.id}" title="${tr('fd.decline')}">✕</button>`)).join('');
+  $('fdOutBox').hidden = !out.length;
+  $('fdOut').innerHTML = out.map((f) => item(f, tr('fd.wait'), `<button class="x" data-a="rm" data-id="${f.id}" title="${tr('fd.cancel')}">✕</button>`)).join('');
+  const nOn = acc.filter((f) => f.w.on).length;
+  $('fdCount').textContent = acc.length ? `· ${tr('fd.online', { n: nOn })}` : '';
+  $('fdList').innerHTML = acc.length ? acc.map((f) => item(f, f.w.text, (f.w.play ? `<button class="btn" data-a="join" data-id="${f.id}">${tr('fd.join')}</button>` : '') + `<button class="x" data-a="rm" data-id="${f.id}" title="${tr('fd.remove')}">✕</button>`, f.w.on, f.w.play)).join('')
+    : `<div class="fr-empty">${fdLoaded ? tr('fd.none') : '…'}</div>`;
+}
+$('p-friends').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-a]'); if (!b) return;
+  const id = b.dataset.id, a = b.dataset.a, f = friends.find((x) => x.id === id); sfx('click');
+  if (a === 'join') return joinFriend(lobby.where(id));
+  if (a === 'rm' && f && f.status === 'accepted' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = tr('fd.sure'); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = '✕'; } }, 3000); return; }
+  b.disabled = true;
+  try {
+    if (a === 'acc') { await api.friendRespond(id, true); lobby.ping(id, 'acc'); $('fdMsg').className = 'msg ok'; $('fdMsg').textContent = tr('fd.nowFriends', { name: f ? f.username : '' }); }
+    if (a === 'dec') await api.friendRespond(id, false);
+    if (a === 'rm') { await api.friendRemove(id); lobby.ping(id, 'rm'); }
+  } catch (e) { $('fdMsg').className = 'msg'; $('fdMsg').textContent = errText(e); }
+  loadFriends(true);
+});
+$('fdForm').onsubmit = async (ev) => {
+  ev.preventDefault(); const name = $('fdIn').value.trim(); $('fdMsg').textContent = '';
+  if (!USER_RE.test(name)) { $('fdMsg').className = 'msg'; $('fdMsg').textContent = tr('fd.noUser'); return; }
+  $('fdAdd').disabled = true;
+  try {
+    const r = await api.friendRequest(name); $('fdIn').value = '';
+    $('fdMsg').className = 'msg ok'; $('fdMsg').textContent = tr(r === 'accepted' ? 'fd.nowFriends' : 'fd.sentOk', { name });
+    await loadFriends(true); const f = friends.find((x) => x.username.toLowerCase() === name.toLowerCase()); if (f) lobby.ping(f.id, r === 'accepted' ? 'acc' : 'req');
+  } catch (e) { $('fdMsg').className = 'msg'; $('fdMsg').textContent = errText(e); }
+  $('fdAdd').disabled = false;
+};
+lobby.onFriend = () => { if (!battle) loadFriends(true); };
+setInterval(() => { if (api.profile && !battle && !document.hidden && !$('lair').hidden) loadFriends(true); }, 20000);
 function renderTop() {
   const p = api.profile, r = rankOf(p.xp);
   const pct = Math.floor(r.frac * 100);
@@ -2412,6 +2625,7 @@ function renderTop() {
 for (const b of document.querySelectorAll('.nav')) b.onclick = () => {
   document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('on', x === b));
   for (const p of document.querySelectorAll('#lair .pane')) p.hidden = p.id !== 'p-' + b.dataset.p;
+  if (b.dataset.p === 'friends') loadFriends();
   if (b.dataset.p === 'top') renderLeader(); if (b.dataset.p === 'missions') renderMissions(); if (b.dataset.p === 'chests') renderChests(); sfx('click');
 };
 for (const b of document.querySelectorAll('.kt')) b.onclick = () => { kind = b.dataset.k; sel = null; document.querySelectorAll('.kt').forEach((x) => x.classList.toggle('on', x === b)); renderDen(); sfx('click'); };
@@ -2487,13 +2701,30 @@ function renderArenas() {
   }).join('');
   for (const b of $('mapList').children) b.onclick = () => { goFullscreen(); enterBattle(b.dataset.id, null, curMode); };
 }
-function goFullscreen() {
-  if (!MOBILE) return;
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsCan = () => { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); };
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function enterFullscreen() {
   const d = document.documentElement, rf = d.requestFullscreen || d.webkitRequestFullscreen;
-  try { const pr = rf && !document.fullscreenElement ? rf.call(d, { navigationUI: 'hide' }) : null;
-    Promise.resolve(pr).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
+  if (!rf || fsEl()) return false;
+  try { const pr = rf.call(d, { navigationUI: 'hide' });
+    Promise.resolve(pr).then(() => { if (MOBILE) try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) { return false; }
+  return true;
 }
-let battle = null, before = null;
+function goFullscreen() { if (MOBILE) enterFullscreen(); }
+function toggleFullscreen() {
+  if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; try { ex && ex.call(document); } catch (e) {} return; }
+  if (!fsCan()) { if (!STANDALONE) bToast(tr('fs.ios')); return; }
+  enterFullscreen();
+}
+function bToast(text) { const t = $('toast'); t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+function syncFsBtn() { const on = !!fsEl(); $('fsBtn').querySelector('use').setAttribute('href', on ? '#i-fs-x' : '#i-fs'); $('fsBtn').hidden = !fsCan() && STANDALONE; }
+document.addEventListener('fullscreenchange', syncFsBtn); document.addEventListener('webkitfullscreenchange', syncFsBtn);
+$('fsBtn').onclick = () => { toggleFullscreen(); sfx('click'); };
+addEventListener('keydown', (e) => { if (e.code === 'F11' && !battle) { e.preventDefault(); toggleFullscreen(); } });
+syncFsBtn();
+let battle = null, before = null, fsHintT = 0;
+$('fsHint').onclick = (e) => { e.stopPropagation(); $('fsHint').hidden = true; toggleFullscreen(); };
 const CODE_MAP = { M: 'moss', S: 'shroom', R: 'roots' }, MAP_CODE = { moss: 'M', shroom: 'S', roots: 'R' }, CODE_MODE = { D: 'dm', C: 'ctf' }, MODE_CODE = { dm: 'D', ctf: 'C' };
 const codeOk = (c) => /^[MSR][DC][A-Z0-9]{3}$/.test(c);
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -2528,10 +2759,10 @@ $('joinBtn').onclick = () => {
   const g = lobby.counts().priv[code]; if (g && g.n >= maxFor(CODE_MODE[code[1]])) { $('fMsg').textContent = tr('fr.full'); return; }
   goFullscreen(); enterBattle(CODE_MAP[code[0]], code, CODE_MODE[code[1]]);
 };
-async function enterBattle(mapId, code = null, mode = 'dm') {
+async function enterBattle(mapId, code = null, mode = 'dm', pref = -1) {
   const c = lobby.counts(), g = code ? c.priv[code] : c.maps[mode + ':' + mapId];
   if (!code && lobby.ch && (g ? g.n : 0) >= maxFor(mode)) { $('arenaNote').textContent = tr('ar.full'); return; }
-  const tc = (g && g.teams) || [0, 0], team = mode === 'ctf' ? (tc[0] < tc[1] ? 0 : tc[1] < tc[0] ? 1 : Math.random() < 0.5 ? 0 : 1) : -1;
+  const tc = (g && g.teams) || [0, 0], team = mode !== 'ctf' ? -1 : (pref === 0 || pref === 1) && tc[pref] < TEAM_SIZE ? pref : tc[0] < tc[1] ? 0 : tc[1] < tc[0] ? 1 : Math.random() < 0.5 ? 0 : 1;
   $('arenas').hidden = true; $('loading').hidden = false;
   let room = null;
   if (lobby.ch) {
@@ -2540,13 +2771,15 @@ async function enterBattle(mapId, code = null, mode = 'dm') {
   }
   before = { ...api.profile }; show('battle'); $('loading').hidden = true;
   battle = startBattle({ mapId, profile: api.profile, room, code, mode, team: mode === 'ctf' ? team : 0, onBots: room ? (names) => lobby.setMap(mapId, names, code, mode, team) : null, onEnd: () => endBattle() });
+  syncFsBtn(); clearTimeout(fsHintT);
+  if (MOBILE && !fsEl() && !STANDALONE) { $('fsHint').hidden = false; fsHintT = setTimeout(() => ($('fsHint').hidden = true), 6000); }
 }
 $('exitBtn').onclick = () => { $('confirm').hidden = false; };
 $('cNo').onclick = () => { $('confirm').hidden = true; };
 $('cYes').onclick = () => { $('confirm').hidden = true; endBattle(); };
 async function endBattle() {
   if (!battle) return;
-  $('confirm').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
+  $('confirm').hidden = true; $('fsHint').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
   let p = api.profile, err = ''; const winFlag = res.full && (res.ctf ? res.score[res.team] > res.score[1 - res.team] : res.ranking.findIndex((r) => r.me) === 0);
   try { p = await api.finish(res.kills + (res.caps || 0) * 2, res.deaths, res.seconds, res.gold, res.eats || 0, res.caps || 0, winFlag); } catch (e) { err = errText(e); }
   $('loading').hidden = true;
@@ -2554,9 +2787,10 @@ async function endBattle() {
   const place = res.ranking.findIndex((r) => r.me) + 1;
   const won = res.ctf ? res.score[res.team] > res.score[1 - res.team] : place === 1, draw = res.ctf && res.score[0] === res.score[1];
   $('rTitle').textContent = r1.level > r0.level ? tr('res.newRank', { r: r1.name }) : !res.full ? tr('res.left') : draw ? tr('res.draw') : won ? tr('res.win') : res.ctf ? tr('res.lose') : tr('res.ended');
-  $('rGrid').innerHTML = (res.ctf ? `<div style="grid-column:1/-1"><b><span style="color:${TEAMS[0].css}">${res.score[0]}</span> : <span style="color:${TEAMS[1].css}">${res.score[1]}</span></b><span>${tr('res.caps', { team: TEAMS[res.team].name, n: res.caps })}</span></div>` : '') + `<div><b>${place}</b><span>${tr('res.place')}</span></div><div><b>${res.kills} / ${res.deaths}</b><span>${tr('res.kd')}</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>${tr('dew')}${res.gold ? tr('res.gold') : ''}</span></div>` +
-    `<table class="tbl" style="grid-column:1/-1"><tbody>${res.ranking.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${hex(r.color)}"></span>${esc(r.name)}</td><td class="n">${r.kills}</td><td class="n">${r.deaths}</td></tr>`).join('')}</tbody></table>` +
+  $('rGrid').innerHTML = `<div><b>${place}</b><span>${tr('res.place')}</span></div><div><b>${res.kills} / ${res.deaths}</b><span>${tr('res.kd')}</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>${tr('dew')}${res.gold ? tr('res.gold') : ''}</span></div>` +
     (res.seconds < 30 ? `<p class="sub" style="grid-column:1/-1">${tr('res.noReward')}</p>` : '') + (err ? `<p class="sub" style="grid-column:1/-1">${esc(err)}</p>` : '');
+  $('rBoard').innerHTML = teamBoard(res.ranking, { ctf: res.ctf, myTeam: res.team, score: res.ctf ? res.score : null, title: res.title });
+  if (res.ctf) $('rBoard').querySelector('.tbh').insertAdjacentHTML('beforeend', `<small class="rcap">${esc(tr('res.caps', { team: TEAMS[res.team].name, n: res.caps }))}</small>`);
   show('lair'); $('result').hidden = false;
 }
 $('rOk').onclick = () => { $('result').hidden = true; renderTop(); renderDen(); renderBadges(); };
