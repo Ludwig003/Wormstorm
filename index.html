@@ -352,8 +352,6 @@
     if p_outfit is not null then
       i := array_position(ids, p_outfit);
       if i is null then raise exception 'bad_outfit'; end if;
-      need := xp[rk[i] + 1];
-      if r.xp < need then raise exception 'rank_locked'; end if;
     end if;
     update public.ws_players set outfit = p_outfit where id = auth.uid() returning * into r;
     return r;
@@ -1140,7 +1138,7 @@ const TX = {
     '<b>Damage:</b> every shot rolls within its range. Acid and seeds weaken with distance (down to −50%). 10% chance of a <b>critical</b> hit ×1.5; a <b>head</b> hit gives +25%. The Thorn Lance gets no crit or head bonus and the Shroom Bomb no head bonus, so nobody dies to one shot. Bodies resist: Swift −15% vs seeds, Hunter −15% vs spores, Titan −20% vs blasts.'], 'st.speed': ['Արագություն', 'Скорость', 'Speed'], 'st.turn': ['Պտույտ', 'Поворот', 'Turning'],
   'st.dmg': ['Վնաս', 'Урон', 'Damage'], 'st.dps': ['Վնաս/վրկ', 'Урон/сек', 'Damage/s'], 'st.rpm': ['Կրակ/րոպե', 'Выстр./мин', 'Shots/min'],
   'st.range': ['Հեռավորություն', 'Дальность', 'Range'], 'st.splash': ['Պայթյուն', 'Взрыв', 'Splash'], 'st.cont': ['անընդհ.', 'непрер.', 'cont.'], 'unit.m': ['մ', 'м', 'm'],
-  'of.desc': ['Ընտրիր հագուստ քո որդի համար։ Նոր հագուստներ են բացվում պաշտոնդ բարձրացնելիս։ Դրոշի խաղում մարմինը ներկվում է թիմի գույնով, իսկ հագուստը մնում է։', 'Выбери наряд для червя. Новые открываются с повышением звания. В захвате флага тело красится в цвет команды, а наряд остаётся.', 'Pick an outfit for your worm. New ones unlock as your rank grows. In Capture the Flag the body takes the team colour, the outfit stays.'],
+  'of.desc': ['Ընտրիր հագուստ քո որդի համար՝ բոլորը բաց են։ Դրոշի խաղում մարմինը ներկվում է թիմի գույնով, իսկ հագուստը մնում է։', 'Выбери наряд для червя — все открыты. В захвате флага тело красится в цвет команды, а наряд остаётся.', 'Pick an outfit for your worm — all are free. In Capture the Flag the body takes the team colour, the outfit stays.'],
   'of.none': ['Առանց հագուստի', 'Без наряда', 'No outfit'], 'of.wear': ['Հագնել', 'Надеть', 'Wear'], 'of.saved': ['Հագուստը փոխված է', 'Наряд надет', 'Outfit equipped'], 'of.locked': ['Կբացվի՝ «{r}» պաշտոնով', 'Откроется на звании «{r}»', 'Unlocks at rank “{r}”'],
   'err.rankLocked': ['Այս հագուստը դեռ փակ է քո պաշտոնի համար', 'Этот наряд пока закрыт для твоего звания', 'This outfit is locked for your rank'],
   'of.soldier': ['Զինվոր', 'Солдат', 'Soldier'], 'of.ghillie': ['Քողարկում', 'Маскхалат', 'Ghillie'], 'of.aviator': ['Ակնոցավոր', 'Авиатор', 'Aviator'], 'of.nurse': ['Բուժքույր', 'Медсестра', 'Nurse'],
@@ -1588,6 +1586,76 @@ function dressWorm(head, segs, id, sc) {
   }
   return mats;
 }
+// ---------- outfit 3D models (models/NN_Name.glb: trimesh export, z-up standing worm, one vertex colour per mesh) ----------
+const OUTFIT_FILES = ['01_Soldier', '02_Scout', '03_Pilot', '04_Medic', '05_Engineer', '06_Tank_Worm', '07_Ice_Worm', '08_Pirate', '09_Wizard', '10_Fire_Worm', '11_Knight', '12_Rock_Worm', '13_Cyber_Worm', '14_Angel_Worm', '15_Water_Worm', '16_Mummy_Worm', '17_Slime_Worm', '18_Mushroom_Worm', '19_Alien_Worm', '20_Cyborg_Worm', '21_Worm_King'];
+const OUTFIT_MODEL = {};
+function parseGLB(buf) {
+  const dv = new DataView(buf), jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+  const binOff = 20 + jl + 8, CT = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, N = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+  const read = (i) => { const a = json.accessors[i], v = json.bufferViews[a.bufferView], C = CT[a.componentType], n = N[a.type];
+    return { arr: new C(buf.slice(binOff + (v.byteOffset || 0) + (a.byteOffset || 0), binOff + (v.byteOffset || 0) + (a.byteOffset || 0) + a.count * n * C.BYTES_PER_ELEMENT)), n, norm: a.normalized }; };
+  const parts = [];
+  for (const node of json.nodes) {
+    if (node.mesh == null) continue;
+    const pr = json.meshes[node.mesh].primitives[0], pos = read(pr.attributes.POSITION).arr, idx = pr.indices != null ? read(pr.indices).arr : null;
+    let col = [0.8, 0.8, 0.8, 1]; if (pr.attributes.COLOR_0 != null) { const c = read(pr.attributes.COLOR_0); col = [0, 1, 2, 3].map((k) => (c.norm || c.arr instanceof Uint8Array ? c.arr[k] / 255 : c.arr[k])); }
+    parts.push({ name: node.name || '', pos, idx, col });
+  }
+  return parts;
+}
+// split a part into connected pieces (a mesh like "ice_crystal" holds crystals on the head and the body)
+function splitPieces(part) {
+  const n = part.pos.length / 3, idx = part.idx || Uint32Array.from({ length: n }, (_, i) => i), par = Int32Array.from({ length: n }, (_, i) => i);
+  const f = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+  // weld identical positions so separate triangles of one solid stay together
+  const key = new Map(); for (let i = 0; i < n; i++) { const k = part.pos[i * 3].toFixed(4) + ',' + part.pos[i * 3 + 1].toFixed(4) + ',' + part.pos[i * 3 + 2].toFixed(4); if (key.has(k)) par[f(i)] = f(key.get(k)); else key.set(k, i); }
+  for (let t = 0; t < idx.length; t += 3) { const a = f(idx[t]); par[f(idx[t + 1])] = a; par[f(idx[t + 2])] = a; }
+  const groups = new Map();
+  for (let t = 0; t < idx.length; t += 3) { const r = f(idx[t]); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(idx[t], idx[t + 1], idx[t + 2]); }
+  return [...groups.values()].map((tri) => {
+    const map = new Map(), pos = []; let cx = 0, cy = 0, cz = 0;
+    const ni = tri.map((v) => { if (!map.has(v)) { map.set(v, pos.length / 3); pos.push(part.pos[v * 3], part.pos[v * 3 + 1], part.pos[v * 3 + 2]); } return map.get(v); });
+    for (let i = 0; i < pos.length; i += 3) { cx += pos[i]; cy += pos[i + 1]; cz += pos[i + 2]; } const k = 3 / pos.length;
+    return { name: part.name, col: part.col, pos: new Float32Array(pos), idx: ni, c: [cx * k, cy * k, cz * k] };
+  });
+}
+// convert a standing model into: head pieces (head-local, game units) + body pieces per game segment (segment-local unit sphere) + segment colours
+function buildOutfitModel(parts) {
+  const head = parts.find((p) => p.name === 'head'), segs = parts.filter((p) => /^body_segment_\d+$/.test(p.name)).sort((a, b) => +b.name.split('_')[2] - +a.name.split('_')[2]);
+  const bb = (p) => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p.pos[i + k]); mx[k] = Math.max(mx[k], p.pos[i + k]); } return { mn, mx, c: mn.map((v, k) => (v + mx[k]) / 2), r: (mx[0] - mn[0]) / 2 }; };
+  const H = bb(head), S = segs.map(bb), k = 0.62 / H.r, cut = H.mn[2] + (H.mx[2] - H.mn[2]) * 0.18;
+  const out = { head: [], body: [], segCols: segs.map((s) => s.col), headCol: head.col, top: 0 };
+  for (const p of parts) {
+    if (/^body_segment_/.test(p.name)) continue;
+    const whole = /^(head|eye_white|pupil|brow|mouth)/.test(p.name);
+    for (const pc of (whole ? [{ name: p.name, col: p.col, pos: p.pos, idx: p.idx ? Array.from(p.idx) : Array.from({ length: p.pos.length / 3 }, (_, i) => i), c: [0, 0, H.c[2]] }] : splitPieces(p))) {
+      if (whole || pc.c[2] >= cut) { // x stays, model up (z) -> game up (y), model front (-y) -> game forward (+z)
+        const v = new Float32Array(pc.pos.length); for (let i = 0; i < v.length; i += 3) { v[i] = pc.pos[i] * k; v[i + 1] = (pc.pos[i + 2] - H.c[2]) * k; v[i + 2] = -(pc.pos[i + 1] - H.c[1]) * k; out.top = Math.max(out.top, v[i + 1]); }
+        out.head.push({ name: p.name, col: pc.col, pos: v, idx: pc.idx });
+      } else { // nearest model segment; along the body (z) -> game forward (+z), front (-y) -> game top (+y)
+        let si = 0; S.forEach((s, i) => { if (Math.abs(s.c[2] - pc.c[2]) < Math.abs(S[si].c[2] - pc.c[2])) si = i; });
+        const s = S[si], v = new Float32Array(pc.pos.length); for (let i = 0; i < v.length; i += 3) { v[i] = (pc.pos[i] - s.c[0]) / s.r; v[i + 1] = -(pc.pos[i + 1] - s.c[1]) / s.r; v[i + 2] = (pc.pos[i + 2] - s.c[2]) / s.r; }
+        out.body.push({ seg: si + 1, name: p.name, col: pc.col, pos: v, idx: pc.idx });
+      }
+    }
+  }
+  return out;
+}
+function loadOutfit(id) {
+  const k = OUTFIT_IDS.indexOf(id); if (k < 0) return Promise.resolve(null);
+  if (!OUTFIT_MODEL[id]) OUTFIT_MODEL[id] = fetch('models/' + OUTFIT_FILES[k] + '.glb').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then((b) => { const m = buildOutfitModel(parseGLB(b)); OUTFIT_MODEL[id].ready = m; return m; }).catch(() => null);
+  return OUTFIT_MODEL[id];
+}
+const loadAllOutfits = () => Promise.all(OUTFIT_IDS.map(loadOutfit));
+const outfitGeo = new Map();
+function pieceMesh(pc, cache, extraMats) {
+  let g = cache && outfitGeo.get(pc); if (!g) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pc.pos, 3)); g.setIndex(pc.idx); g.computeVertexNormals(); outfitGeo.set(pc, g); }
+  const a = pc.col[3], glow = /flame|fire|crystal|ice|halo|visor|led|orb|jewel|lens|slime|water/.test(pc.name);
+  const m = new T.MeshStandardMaterial({ color: new T.Color(pc.col[0], pc.col[1], pc.col[2]), roughness: /crown|helmet|shield|cyborg|knight|wrench|barrel|earring/.test(pc.name) ? 0.3 : 0.55, metalness: /crown|shield|knight|cyborg|wrench|earring/.test(pc.name) ? 0.5 : 0.05, transparent: a < 0.99, opacity: a, side: T.DoubleSide });
+  if (glow) { m.emissive = m.color.clone().multiplyScalar(0.45); m.userData.em = m.emissive.getHex(); }
+  extraMats.push(m); const mesh = new T.Mesh(g, m); mesh.castShadow = true; return mesh;
+}
 function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = false) {
   const B = BODIES[bodyId] || BODIES.swift, W = WEAPONS[weaponId] || WEAPONS.acid, sc = B.scale, n = B.segs;
   const group = new T.Group(); scene.add(group);
@@ -1610,9 +1678,21 @@ function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = fal
   if (bodyId === 'hunter') for (let i = 2; i < n - 2; i += 2) { const sp = new T.Mesh(new T.ConeGeometry(0.18, 0.5, 6), band); sp.position.y = 0.95; segs[i].m.add(sp); }
   if (bodyId === 'swift') { const fin = new T.Mesh(new T.ConeGeometry(0.55, 1.3, 4), m1); fin.rotation.x = -Math.PI / 2; fin.position.z = -1.2; fin.scale.y = 1; segs[n - 1].m.add(fin); }
   const head = new T.Group(); group.add(head);
-  for (const s of [-1, 1]) { const e = new T.Mesh(G.sph, eyeM); e.scale.setScalar(0.19 * sc); e.position.set(s * 0.26 * sc, 0.22 * sc, 0.48 * sc); const p = new T.Mesh(G.sph, pupM); p.scale.setScalar(0.55); p.position.set(0, 0.08, 0.7); e.add(p); head.add(e); }
-  const gun = buildGun(weaponId, W.color); gun.position.y = (0.52 + (O && O.lift || 0)) * sc; gun.scale.setScalar(sc); head.add(gun);
-  const extra = dressWorm(head, segs, outfit, sc);
+  for (const s of [-1, 1]) { const e = new T.Mesh(G.sph, eyeM); e.scale.setScalar(0.19 * sc); e.position.set(s * 0.26 * sc, 0.22 * sc, 0.48 * sc); e.userData.eye = true; const p = new T.Mesh(G.sph, pupM); p.scale.setScalar(0.55); p.position.set(0, 0.08, 0.7); e.add(p); head.add(e); }
+  const MD = outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready;
+  const gun = buildGun(weaponId, W.color); if (MD && MD.top > 0.8) gun.position.set(0, 0.6 * sc, -0.6 * sc); else gun.position.y = (MD ? Math.max(0.52, MD.top * 0.95) : 0.52 + (O && O.lift || 0)) * sc; // tall hats: the gun sits behind the head gun.scale.setScalar(sc); head.add(gun);
+  let extra = [];
+  if (MD) { // the user's 3D outfit model: its head + accessories replace the drawn head, its body colours paint the segments
+    for (const x of [...head.children]) if (x.userData.eye) head.remove(x);
+    segs[0].m.visible = false;
+    const hg = new T.Group(); hg.scale.setScalar(sc); head.add(hg);
+    for (const pc of MD.head) { const mesh = pieceMesh(pc, true, extra); if (keepColor && pc.name === 'head') mesh.material.color.copy(base); hg.add(mesh); }
+    for (const pc of MD.body) if (segs[pc.seg]) segs[pc.seg].m.add(pieceMesh(pc, true, extra));
+    if (!keepColor) {
+      const S = MD.segCols.length, sm = MD.segCols.map((c) => { const m = new T.MeshStandardMaterial(Object.assign({}, ex, { color: new T.Color(c[0], c[1], c[2]), transparent: c[3] < 0.99 || ex.transparent, opacity: Math.min(c[3], ex.opacity || 1) })); if (O && O.glow) { m.emissive.setHex(O.glow); m.userData.em = O.glow; } extra.push(m); return m; });
+      for (let i = 1; i < n; i++) segs[i].m.material = sm[Math.min(S - 1, Math.round((i - 1) / Math.max(1, n - 2) * (S - 1)))];
+    }
+  } else extra = dressWorm(head, segs, outfit, sc);
   if (O && O.eye) { const em = new T.MeshBasicMaterial({ color: O.eye }); head.traverse((x) => { if (x.material === pupM) x.material = em; }); }
   const allM = [m1, m2, band].concat(extra);
   const spacing = 0.46 * sc;
@@ -1818,7 +1898,6 @@ const api = {
   grantLocal(rw) { const p = this.profile; for (const k in rw) { if (k === 'dew') p.dew += rw[k]; else if (SUPPLY_KINDS.includes(k)) p.supplies[k] += rw[k]; else if (k in p.keys) p.keys[k] += rw[k]; } },
   async setOutfit(id) {
     if (!this.local) return this.rpc('ws_set_outfit', { p_outfit: id });
-    if (id && rankOf(this.profile.xp).level - 1 < OUTFIT_RANK[OUTFIT_IDS.indexOf(id)]) throw new Error('rank_locked');
     this.profile.outfit = id; this.save(); return this.profile;
   },
   async setColor(c) { if (!this.local) return this.rpc('ws_set_color', { p_color: c }); this.profile.color = c; this.save(); return this.profile; },
@@ -1929,7 +2008,7 @@ const lair = (() => {
   let worm = null, key = '', a = 0, last = performance.now(), active = true, worldHalf = 0;
   const ro = new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }); ro.observe(host);
   function setWorm(body, weapon, color, outfit = null) {
-    const k = body + weapon + color + outfit; if (k === key) return; key = k; if (worm) worm.dispose();
+    const k = body + weapon + color + outfit + (outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready ? 'm' : ''); if (k === key) return; key = k; if (worm) worm.dispose();
     worm = makeWorm(scene, body, weapon, color, outfit); worm.place(Math.cos(a) * 2.4, Math.sin(a) * 2.4, -a);
   }
   function loop(t) {
@@ -2980,7 +3059,7 @@ let oSel;
 function renderOutfits() {
   const p = api.profile, cur = outfitOk(p.outfit) ? p.outfit : null, lvl = rankOf(p.xp).level - 1;
   if (oSel === undefined) oSel = cur;
-  const unlocked = (id) => !id || lvl >= OUTFIT_RANK[OUTFIT_IDS.indexOf(id)];
+  const unlocked = () => true; // every outfit is free
   $('dStats').hidden = true; $('dBtn').hidden = false;
   $('items').classList.remove('cols'); $('items').classList.add('outfits');
   $('items').innerHTML = `<button class="oc${oSel === null ? ' sel' : ''}" data-o=""><span class="oimg plain"><svg><use href="#i-worm"/></svg></span><b>${tr('of.none')}</b>${cur === null ? `<small class="eq">${tr('equipped')}</small>` : ''}</button>` +
@@ -3102,6 +3181,7 @@ async function enterBattle(mapId, code = null, mode = 'dm', pref = -1) {
     room = new Room(mapId, { id: api.profile.id, name: api.profile.username }, code ? 'wormstorm-priv-' + code : mode === 'ctf' ? 'wormstorm-ctf-' + mapId : null);
     try { await room.join(); lobby.setMap(mapId, [], code, mode, team); } catch (e) { room = null; }
   }
+  await Promise.race([loadAllOutfits(), new Promise((r) => setTimeout(r, 5000))]);
   before = { ...api.profile }; show('battle'); $('loading').hidden = true;
   battle = startBattle({ mapId, profile: api.profile, room, code, mode, team: mode === 'ctf' ? team : 0, onBots: room ? (names) => lobby.setMap(mapId, names, code, mode, team) : null, onEnd: () => endBattle() });
   syncFsBtn(); clearTimeout(fsHintT);
@@ -3129,6 +3209,7 @@ async function endBattle() {
 }
 $('rOk').onclick = () => { $('result').hidden = true; renderTop(); renderDen(); renderBadges(); };
 
+loadAllOutfits().then(() => { if (api.profile && !battle && !$('lair').hidden) renderDen(); });
 (async () => {
   try { if (await api.restore()) { await afterLogin(); $('loading').hidden = true; return; } } catch (e) {}
   show('auth'); applyLang(); lair.setWorm('hunter', 'thorn', 0x8cc860); $('loading').hidden = true;
