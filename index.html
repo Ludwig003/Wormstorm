@@ -1741,7 +1741,6 @@ const metal = new T.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.35, rou
 function tube(r1, r2, len, mat) { const m = new T.Mesh(new T.CylinderGeometry(r1, r2, len, 14), mat); m.rotation.x = Math.PI / 2; m.castShadow = true; return m; }
 function buildGun(w, color) {
   const g = new T.Group(), acc = new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.3, roughness: 0.35 });
-  const base = new T.Mesh(new T.CylinderGeometry(0.3, 0.36, 0.2, 16), metal); base.castShadow = true; g.add(base);
   if (w === 'acid') { const b = tube(0.13, 0.17, 0.85, metal); b.position.set(0, 0.12, 0.42); const s = new T.Mesh(G.sph, acc); s.scale.set(0.2, 0.2, 0.2); s.position.set(0, 0.12, 0.88); const tank = new T.Mesh(G.sph, acc); tank.scale.set(0.22, 0.22, 0.3); tank.position.set(0, 0.32, -0.1); g.add(b, s, tank); }
   if (w === 'spore') { const b = tube(0.12, 0.12, 0.55, metal); b.position.set(0, 0.12, 0.3); const n = tube(0.32, 0.14, 0.35, acc); n.position.set(0, 0.12, 0.72); for (let i = 0; i < 3; i++) { const p = new T.Mesh(G.sph, acc); p.scale.setScalar(0.14); p.position.set((i - 1) * 0.18, 0.34, -0.15); g.add(p); } g.add(b, n); }
   if (w === 'seeds') { for (const s of [-1, 1]) { const b = tube(0.08, 0.09, 1.0, metal); b.position.set(s * 0.13, 0.12, 0.5); const t = tube(0.11, 0.11, 0.1, acc); t.position.set(s * 0.13, 0.12, 1.0); g.add(b, t); } const pod = new T.Mesh(G.sph, acc); pod.scale.set(0.26, 0.18, 0.3); pod.position.set(0, 0.3, -0.1); g.add(pod); }
@@ -1930,7 +1929,16 @@ function loadOutfit(id) {
     .then((b) => { const m = buildOutfitModel(parseGLB(b)); OUTFIT_MODEL[id].ready = m; return m; }).catch(() => null);
   return OUTFIT_MODEL[id];
 }
-const loadAllOutfits = () => Promise.all(OUTFIT_IDS.map(loadOutfit));
+// ---------- weapon 3D models (weapons/<id>.glb: vertex colours, barrel along +z, length 1, centred) ----------
+const WEAPON_FILES = ['spore'], WEAPON_MODEL = {};
+function loadWeaponModel(id) {
+  if (!WEAPON_MODEL[id]) WEAPON_MODEL[id] = fetch('weapons/' + id + '.glb').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then((b) => { const pc = parseGLB(b)[0], g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pc.pos, 3)); g.setIndex(new T.BufferAttribute(pc.idx, 1));
+      if (pc.vcol) g.setAttribute('color', new T.BufferAttribute(pc.vcol.arr, pc.vcol.n, pc.vcol.u8)); g.computeVertexNormals(); g.computeBoundingBox(); WEAPON_MODEL[id].ready = g; return g; }).catch(() => null);
+  return WEAPON_MODEL[id];
+}
+const weaponReady = (id) => WEAPON_MODEL[id] && WEAPON_MODEL[id].ready;
+const loadAllOutfits = () => Promise.all(OUTFIT_IDS.map(loadOutfit).concat(WEAPON_FILES.map(loadWeaponModel)));
 const outfitGeo = new Map();
 function pieceMesh(pc, cache, extraMats) {
   let g = cache && outfitGeo.get(pc); if (!g) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pc.pos, 3)); g.setIndex(pc.idx); g.computeVertexNormals(); outfitGeo.set(pc, g); }
@@ -1963,8 +1971,21 @@ function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = fal
   const head = new T.Group(); group.add(head);
   for (const s of [-1, 1]) { const e = new T.Mesh(G.sph, eyeM); e.scale.setScalar(0.19 * sc); e.position.set(s * 0.26 * sc, 0.22 * sc, 0.48 * sc); e.userData.eye = true; const p = new T.Mesh(G.sph, pupM); p.scale.setScalar(0.55); p.position.set(0, 0.08, 0.7); e.add(p); head.add(e); }
   const MD = outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready;
-  const gun = buildGun(weaponId, W.color); if (MD && MD.full) gun.position.set(0, 1.3 * sc, -0.8 * sc); else if (MD && MD.top > 0.8) gun.position.set(0, 0.6 * sc, -0.6 * sc); else gun.position.y = (MD ? Math.max(0.52, MD.top * 0.95) : 0.52 + (O && O.lift || 0)) * sc; // tall hats: the gun sits behind the head
-  gun.scale.setScalar(sc); head.add(gun);
+  // the weapon is held at the worm's right side (screen right from the behind camera), a pair of little arms grips it
+  const GM = weaponReady(weaponId), gun = new T.Group(), gi = GM ? new T.Mesh(GM, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 })) : buildGun(weaponId, W.color);
+  if (GM) { gi.scale.setScalar(1.5); gi.position.set(0, 0.36, 0.36); gi.castShadow = true; } else { gi.scale.setScalar(1.3); gi.position.set(0, 0, -0.25); }
+  gun.add(gi);
+  const FULL = MD && MD.full, HELD = FULL ? { x: -0.78, y: 0.42, z: 0.45 } : { x: -0.72, y: -0.16, z: 0.22 };
+  gun.position.set(HELD.x * sc, HELD.y * sc, HELD.z * sc); gun.scale.setScalar(sc); head.add(gun);
+  const armM = new T.MeshStandardMaterial(Object.assign({}, ex, { color: base.clone() }));
+  if (!FULL) { const h2 = GM ? [0, 0.26, 0.8] : [0, -0.02, 0.6];
+    for (const [from, to] of [[[-0.46, -0.2, 0.05], [HELD.x, HELD.y, HELD.z]], [[-0.4, -0.3, 0.3], [HELD.x + h2[0], HELD.y + h2[1], HELD.z + h2[2]]]]) {
+      const c = new T.CatmullRomCurve3([new T.Vector3(...from), new T.Vector3((from[0] + to[0]) / 2 - 0.05, Math.min(from[1], to[1]) - 0.1, (from[2] + to[2]) / 2), new T.Vector3(...to)].map((v) => v.multiplyScalar(sc)));
+      const arm = new T.Mesh(new T.TubeGeometry(c, 8, 0.08 * sc, 7, false), armM); arm.castShadow = true; head.add(arm);
+      const hand = new T.Mesh(G.sph, armM); hand.scale.setScalar(0.12 * sc); hand.position.copy(c.getPointAt(1)); head.add(hand);
+    }
+  }
+
   let extra = [];
   if (MD && MD.full) { // a whole standing character replaces the head; the body keeps crawling behind it in the outfit colours
     for (const x of [...head.children]) if (x.userData.eye) head.remove(x);
@@ -1983,10 +2004,10 @@ function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = fal
     }
   } else extra = dressWorm(head, segs, outfit, sc);
   if (O && O.eye) { const em = new T.MeshBasicMaterial({ color: O.eye }); head.traverse((x) => { if (x.material === pupM) x.material = em; }); }
-  const allM = [m1, m2, band].concat(extra);
+  const allM = [m1, m2, band, armM].concat(extra);
   const spacing = 0.46 * sc;
   return {
-    group, segs, head, gun, sc, mats: allM, baseCols: allM.map((m) => m.color.clone()),
+    group, segs, head, gun, sc, mats: allM, held: HELD, baseCols: allM.map((m) => m.color.clone()),
     place(x, z, f) { for (let i = 0; i < n; i++) segs[i].p.set(x - Math.sin(f) * i * spacing, segs[i].r, z - Math.cos(f) * i * spacing); },
     update(x, y, z, face, move, time, dt) {
       const h = segs[0]; h.p.set(x, y + h.r, z);
@@ -2297,7 +2318,7 @@ const lair = (() => {
   let worm = null, key = '', a = 0, last = performance.now(), active = true, worldHalf = 0;
   const ro = new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }); ro.observe(host);
   function setWorm(body, weapon, color, outfit = null) {
-    const k = body + weapon + color + outfit + (outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready ? 'm' : ''); if (k === key) return; key = k; if (worm) worm.dispose();
+    const k = body + weapon + color + outfit + (outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready ? 'm' : '') + (weaponReady(weapon) ? 'g' : ''); if (k === key) return; key = k; if (worm) worm.dispose();
     worm = makeWorm(scene, body, weapon, color, outfit); worm.place(Math.cos(a) * 2.4, Math.sin(a) * 2.4, -a);
   }
   function loop(t) {
@@ -2494,10 +2515,11 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
 
   // combat
   const projs = [];
-  const tip = (e) => { const s = e.B.scale, a = aimA(e); return { x: e.x + Math.sin(a) * 1.1 * s, z: e.z + Math.cos(a) * 1.1 * s }; };
+  const tip = (e) => { const s = e.B.scale, a = aimA(e), f = e.face, h = (e.worm && e.worm.held) || { x: 0 }; return { x: e.x + Math.sin(a) * 1.1 * s + Math.cos(f) * h.x * s, z: e.z + Math.cos(a) * 1.1 * s - Math.sin(f) * h.x * s }; };
+  const muzY = (e) => { const h = e.worm && e.worm.held; return h ? (h.y > 0.3 ? h.y + 0.95 : 0.85) * e.B.scale : 1.1 * e.B.scale; };
   function shootVisual(e, p) {
     const W = WEAPONS[p.w], m = new T.Mesh(G.sph, new T.MeshStandardMaterial({ color: W.color, emissive: W.color, emissiveIntensity: 0.6, roughness: 0.2 }));
-    m.scale.setScalar(p.w === 'bomb' ? 0.34 : p.w === 'seeds' ? 0.15 : 0.22); m.position.set(p.x, 1.15 * e.B.scale, p.z); scene.add(m);
+    m.scale.setScalar(p.w === 'bomb' ? 0.34 : p.w === 'seeds' ? 0.15 : 0.22); m.position.set(p.x, muzY(e), p.z); scene.add(m);
     projs.push({ m, owner: e.id, team: e.team, real: !!e.owned, w: p.w, dx: Math.sin(p.a), dz: Math.cos(p.a), left: W.range, W, t: 0 }); sfx(p.w);
   }
   // distance from a point to the closest part of a worm's body (head or any segment surface)
@@ -3013,8 +3035,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       if (pw && Math.random() < 0.35) burst(e.x, 1.2 * e.B.scale, e.z, Math.random() < 0.5 ? 0xffb030 : 0xff5a1a, 1, 1, 1.2, 0.5, -0.3, 0.8);
       if (fxOn(e, 'speed') && e.move > 0.2) { const tl = e.worm.segs[e.worm.segs.length - 1].p; burst(tl.x, tl.y, tl.z, 0xffd23a, 1, 0.6, 0.3, 0.6, 0, 0.7); }
       e.label.position.set(e.x, 2.3 * e.B.scale + 0.6, e.z); e.label.userData.set(Math.max(0, e.hp / e.maxHp));
-      if (e.flameT > 0) { e.flameT -= dt; const tp = tip(e); for (let i = 0; i < 3; i++) { const q = parts[pi++ % parts.length]; q.m.visible = true; q.m.position.set(tp.x, 1.1 * e.B.scale, tp.z); q.m.material.color.setHex(i ? 0xc8d860 : 0x9ab040); const s = 8 + Math.random() * 4, a = aimA(e) + (Math.random() - 0.5) * 0.7; q.v.set(Math.sin(a) * s, Math.random() * 1.5, Math.cos(a) * s); q.ml = q.l = 0.6 + Math.random() * 0.25; q.g = -0.2; q.m.scale.setScalar(1.4 + Math.random() * 1.2); } if (Math.random() < 0.15) sfx('spore'); }
-      if (e.charge > 0) { const tp = tip(e); burst(tp.x, 1.1 * e.B.scale, tp.z, 0xe8ffc0, 1, 1.5, 0.3, 0.3, 0, 0.8); }
+      if (e.flameT > 0) { e.flameT -= dt; const tp = tip(e); for (let i = 0; i < 3; i++) { const q = parts[pi++ % parts.length]; q.m.visible = true; q.m.position.set(tp.x, muzY(e), tp.z); q.m.material.color.setHex(i ? 0xc8d860 : 0x9ab040); const s = 8 + Math.random() * 4, a = aimA(e) + (Math.random() - 0.5) * 0.7; q.v.set(Math.sin(a) * s, Math.random() * 1.5, Math.cos(a) * s); q.ml = q.l = 0.6 + Math.random() * 0.25; q.g = -0.2; q.m.scale.setScalar(1.4 + Math.random() * 1.2); } if (Math.random() < 0.15) sfx('spore'); }
+      if (e.charge > 0) { const tp = tip(e); burst(tp.x, muzY(e), tp.z, 0xe8ffc0, 1, 1.5, 0.3, 0.3, 0, 0.8); }
     }
     for (const p of projs) {
       const sp = p.W.speed * dt; p.t += dt;
