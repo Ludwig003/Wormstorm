@@ -1004,6 +1004,9 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
 .board{z-index:6;position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(940px,96vw);background:rgba(8,12,16,.86);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px;max-height:74vh;overflow:auto;backdrop-filter:blur(4px)}
 .hud-r .ibtn.ico{display:inline-flex;align-items:center;gap:2px}.hud-r .ibtn.ico svg{width:20px;height:20px}
 .tbh{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px;font-weight:800;font-size:15px;color:#e8eef4}
+.rothint{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(6,10,4,.92);padding:24px;text-align:center}
+.rotbox{display:grid;justify-items:center;gap:10px;max-width:320px}.rotbox b{font-size:22px;color:#f4e6c0}.rotbox p{margin:0;color:var(--mute);font-size:15px}.rotbox .btn{margin:0;width:100%}
+.rotphone{width:84px;height:84px;color:#f2d690;animation:rotPh 1.8s ease-in-out infinite}@keyframes rotPh{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
 .fshint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:14px 22px;border-radius:16px;border:2px solid #d8b070;background:rgba(14,18,10,.88);color:#fff;font-weight:800;font-size:17px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:5}
 .fshint svg{width:26px;height:26px}.rcap{color:var(--mute);font-weight:600;font-size:12px}
 .tbh .sc{font-size:20px;letter-spacing:1px}.tbh .sc .b{color:#6ab0ff}.tbh .sc .r{color:#ff7a6a}.tbh kbd{margin-left:auto}
@@ -1086,6 +1089,8 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="xhair"></div>
   <div class="hitmark" id="hitmark"></div>
   <div class="vign" id="vign"></div>
+  <div class="rothint" id="rotHint" hidden><div class="rotbox"><svg class="rotphone" viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="43" r="2.5" fill="currentColor"/></svg>
+    <b data-t="rot.title"></b><p data-t="rot.text"></p><button class="btn" id="rotTry" data-t="rot.try"></button><button class="btn ghost" id="rotKeep" data-t="rot.keep"></button></div></div>
   <button class="fshint" id="fsHint" hidden><svg><use href="#i-fs"/></svg><span data-t="fs.tap"></span></button>
   <div class="deadmsg" id="deadmsg" hidden><span data-t="b.dead"></span> <b>3</b></div>
   <div class="board" id="board" hidden></div>
@@ -1369,6 +1374,8 @@ const TX = {
   'rw.dew': ['{n} ցող', '{n} росы', '{n} dew'],
   'lang': ['Լեզու', 'Язык', 'Language'],
   'th.score': ['Միավոր', 'Очки', 'Score'], 'th.ratio': ['Գործ.', 'Коэф.', 'Ratio'], 'th.kd': ['Սպ. / Մահ', 'У / С', 'K / D'], 'tb.ours': ['մեր թիմը', 'наша команда', 'our team'], 'tb.all': ['Բոլորը բոլորի դեմ', 'Все против всех', 'Free for all'],
+  'rot.title': ['Թեքիր հեռախոսը', 'Поверни телефон', 'Turn your phone'], 'rot.text': ['Հորիզոնական դիրքում խաղալն ավելի հարմար է՝ ավելի մեծ դաշտ և կոճակներ։', 'Горизонтально играть удобнее: больше поле и кнопки.', 'Playing sideways is easier: a bigger field and buttons.'],
+  'rot.try': ['Թեքել ավտոմատ', 'Повернуть автоматически', 'Rotate automatically'], 'rot.keep': ['Խաղալ այսպես', 'Играть так', 'Play like this'],
   'fs.tap': ['Խաղալ ամբողջ էկրանով', 'Играть во весь экран', 'Play fullscreen'],
   'fs.ios': ['iPhone-ում՝ Share → «Add to Home Screen», ապա բացիր խաղը այդտեղից՝ ամբողջ էկրանով։', 'На iPhone: Поделиться → «На экран Домой», затем открой игру оттуда — во весь экран.', 'On iPhone: Share → “Add to Home Screen”, then open the game from there for fullscreen.'],
   'nav.friends': ['Ընկերներ', 'Друзья', 'Friends'],
@@ -3344,7 +3351,25 @@ function enterFullscreen() {
     Promise.resolve(pr).then(() => { if (MOBILE) try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) { return false; }
   return true;
 }
-function goFullscreen() { if (MOBILE) enterFullscreen(); }
+function goFullscreen() { if (MOBILE) lockLandscape(); }
+// ---------- phones: turn the game sideways automatically ----------
+// Android/Chrome: fullscreen + orientation lock on the first tap. iPhone browsers can't rotate a page, so in battle they get a "turn your phone" hint.
+const isPortrait = () => innerHeight > innerWidth;
+function lockLandscape() {
+  if (!MOBILE) return;
+  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p) p.catch(() => {}); } catch (e) {} };
+  if (fsEl()) lock(); else enterFullscreen();
+}
+let autoTurned = false;
+document.addEventListener('pointerup', (e) => {
+  if (!MOBILE || autoTurned || !isPortrait() || (e.target && e.target.closest && e.target.closest('input,textarea,select'))) return;
+  autoTurned = true; lockLandscape();
+}, true);
+let rotDismissed = false;
+function syncRotHint() { $('rotHint').hidden = !(MOBILE && battle && isPortrait() && !rotDismissed); }
+addEventListener('resize', syncRotHint); addEventListener('orientationchange', () => setTimeout(syncRotHint, 300));
+$('rotKeep').onclick = () => { rotDismissed = true; syncRotHint(); };
+$('rotTry').onclick = () => { lockLandscape(); setTimeout(syncRotHint, 600); };
 function toggleFullscreen() {
   if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; try { ex && ex.call(document); } catch (e) {} return; }
   if (!fsCan()) { if (!STANDALONE) bToast(tr('fs.ios')); return; }
@@ -3408,7 +3433,7 @@ async function enterBattle(mapId, code = null, mode = 'dm', pref = -1) {
   await Promise.race([loadAllOutfits(), new Promise((r) => setTimeout(r, 5000))]);
   before = { ...api.profile }; show('battle'); $('loading').hidden = true;
   battle = startBattle({ mapId, profile: api.profile, room, code, mode, team: mode === 'ctf' ? team : 0, onBots: room ? (names) => lobby.setMap(mapId, names, code, mode, team) : null, onEnd: () => endBattle() });
-  syncFsBtn(); clearTimeout(fsHintT);
+  syncFsBtn(); clearTimeout(fsHintT); rotDismissed = false; syncRotHint();
   if (MOBILE && !fsEl() && !STANDALONE) { $('fsHint').hidden = false; fsHintT = setTimeout(() => ($('fsHint').hidden = true), 6000); }
 }
 $('exitBtn').onclick = () => { $('confirm').hidden = false; };
@@ -3416,7 +3441,7 @@ $('cNo').onclick = () => { $('confirm').hidden = true; };
 $('cYes').onclick = () => { $('confirm').hidden = true; endBattle(); };
 async function endBattle() {
   if (!battle) return;
-  $('confirm').hidden = true; $('fsHint').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
+  $('confirm').hidden = true; $('fsHint').hidden = true; $('rotHint').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
   let p = api.profile, err = ''; const winFlag = res.full && (res.ctf ? res.score[res.team] > res.score[1 - res.team] : res.ranking.findIndex((r) => r.me) === 0);
   try { p = await api.finish(res.kills + (res.caps || 0) * 2, res.deaths, res.seconds, res.gold, res.eats || 0, res.caps || 0, winFlag); } catch (e) { err = errText(e); }
   $('loading').hidden = true;
