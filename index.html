@@ -777,9 +777,9 @@ input{-webkit-user-select:text;user-select:text}
   <main class="pane frame" id="p-den" hidden>
     <button class="pclose" id="denClose" aria-label="close">×</button>
     <div class="ktabs"><kbd class="pc-only">Q</kbd><button class="kt" data-k="weapon" data-t="kt.weapon"></button><button class="kt on" data-k="body" data-t="kt.body"></button><button class="kt" data-k="outfit" data-t="kt.outfit"></button><kbd class="pc-only">E</kbd></div>
-    <section class="dleft"><h2 class="title" id="dName"></h2><div class="dbox"><p class="d" id="dDesc"></p></div><div class="dbox dextra" id="dExtra"></div></section>
-    <section class="dright"><h3 id="dLvl"></h3><div class="dlv"><i id="dLvI"></i></div><div id="dStats"></div><button class="btn wide" id="dBtn"></button><div class="msg" id="dMsg"></div></section>
-    <div class="dcar"><button class="carr l" id="carL" aria-label="prev">‹</button><div class="items" id="items"></div><button class="carr r" id="carR" aria-label="next">›</button></div>
+    <section class="dleft"><h2 class="title" id="dName"></h2><div class="drar" id="dRar" hidden></div><div class="dbox"><p class="d" id="dDesc"></p></div><div class="dbox dextra" id="dExtra"></div></section>
+    <section class="dright"><h3 id="dLvl"></h3><div class="dlv"><i id="dLvI"></i></div><div id="dStats"></div><div class="dacts"><button class="dact up" id="dUp" type="button"><kbd class="pc-only">ENTER</kbd><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 3 11h5.5v3h7v-3H21z"/><path d="M5 15.5 12 21l7-5.5v3L12 24l-7-5.5z"/></svg><span class="lbl">🔒 <span data-t="up.soon"></span></span></button><button class="dact go" id="dBtn" type="button"></button></div><div class="msg" id="dMsg"></div></section>
+    <div class="rfilt" id="rFilt" hidden></div><div class="dcar"><button class="carr l" id="carL" aria-label="prev">‹</button><div class="items" id="items"></div><button class="carr r" id="carR" aria-label="next">›</button></div>
   </main>
   <main class="pane frame" id="p-top" hidden>
     <h2 class="title" data-t="nav.top"></h2><p class="d" data-t="top.desc"></p>
@@ -1311,6 +1311,58 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
  #p-den .ktabs{padding:0 44px 0 0;justify-content:flex-start;overflow-x:auto}#p-den .kt{font-size:13px;padding:8px 10px}
  #p-den .dcar{order:2}#p-den .dleft{order:3}#p-den .dright{order:4}#p-den .item,#p-den .oc{width:128px;height:96px}.carr{display:none}
 }
+
+/* carousel fixes: no scrollbar, the picture always fits inside its card */
+.dcar .items{scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}.dcar .items::-webkit-scrollbar{display:none}
+#p-den .item .ii,#p-den .oc .oimg{position:relative;align-self:stretch;width:100%;height:auto;min-height:0;overflow:hidden;aspect-ratio:auto;border-radius:6px}
+#p-den .item .ii>*,#p-den .oc .oimg>img{position:absolute;inset:4px 0;width:100%;height:calc(100% - 8px);object-fit:contain;max-height:none}
+#p-den .item .ii>svg{inset:12% 25%;width:50%;height:76%}
+#p-den .oc .oimg.plain svg{position:absolute;inset:20% 35%;width:30%;height:60%}
+#p-den .oc{grid-template-rows:auto minmax(0,1fr) auto}
+/* Outfits = Tanki "Paints" layout */
+.drar{font-size:clamp(14px,1.3vw,19px);font-weight:900;text-transform:uppercase;letter-spacing:.5px;margin-top:-6px}
+#p-den.paint #dLvl,#p-den.paint .dlv,#p-den.paint #dStats,#p-den.paint #dUp,#p-den.paint .dextra{display:none!important}
+#p-den.paint .dleft .dbox{background:none;border:0;padding:0}
+#lair.v-den.pick #p-den.paint{grid-template-rows:auto minmax(0,1fr) auto auto}
+#p-den.paint .dcar{grid-row:4}
+#p-den.paint .dacts{margin-top:0}
+.rfilt{grid-column:2/-1;grid-row:3;display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap;background:linear-gradient(90deg,transparent,rgba(8,14,22,.65) 25%);border-radius:8px;padding:2px 6px}
+.rfilt[hidden]{display:none}
+.rfilt .rlbl{font-weight:900;text-transform:uppercase;font-size:clamp(13px,1.15vw,17px);margin-right:10px;text-shadow:0 1px 3px #000}.rfilt .rlbl em{font-style:normal;color:#fff;margin-left:6px}
+.rf{width:34px;height:30px;border:0;border-radius:6px;background:rgba(255,255,255,.06);display:grid;place-items:center;cursor:pointer;padding:0;color:#ffd84a;font-size:19px;line-height:1}
+.rf svg{width:18px;height:18px}.rf:hover{background:rgba(255,255,255,.16)}.rf.on{background:rgba(255,255,255,.22);box-shadow:inset 0 -2px #fff}
+#p-den.paint .dcar .items{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:clamp(118px,10.5vw,170px);align-content:start}
+#p-den.paint .oc{width:auto;height:clamp(84px,13vh,128px);position:relative;overflow:hidden;border-radius:6px;border:2px solid rgba(170,190,220,.18);background:linear-gradient(180deg,rgba(40,56,74,.85),rgba(22,32,44,.92))}
+#p-den.paint .oc.on{background:linear-gradient(180deg,rgba(70,150,40,.85),rgba(30,80,20,.92));border-color:rgba(155,240,74,.6)}
+#p-den.paint .oc.sel{border-color:#fff;box-shadow:0 0 0 1px #fff,0 0 14px rgba(255,255,255,.3)}
+#p-den.paint .oc{justify-items:stretch}#p-den.paint .oc b{justify-self:start;padding-left:12px;text-align:left;font-size:clamp(10px,.85vw,13px);max-width:calc(100% - 18px)}
+#p-den.paint .oc small{font-size:10.5px}#p-den.paint .oc small.eq{color:#d8ffb0}
+.oc .rtri{position:absolute;left:0;top:0;width:0;height:0;border-style:solid;border-width:14px 14px 0 0;border-color:var(--rc) transparent transparent transparent;z-index:2}
+.oc .ofav{position:absolute;right:3px;top:1px;font-style:normal;font-size:15px;line-height:1;color:rgba(255,255,255,.35);z-index:3;padding:2px;cursor:pointer}.oc .ofav.on{color:#ffd84a;text-shadow:0 0 6px rgba(255,200,60,.7)}.oc .ofav:hover{color:#fff}
+#p-den:not(.paint) .oc .rtri,#p-den:not(.paint) .oc .ofav{display:none}
+.oempty{padding:20px;color:#9aa8b8;font-weight:700}
+@media (max-height:540px) and (orientation:landscape){
+ #p-den.paint .dcar .items{grid-template-rows:auto;grid-auto-columns:112px}#p-den.paint .oc{height:76px}
+ .rf{width:28px;height:24px}.rf svg{width:15px;height:15px}.rfilt .rlbl{font-size:12px}.drar{font-size:13px;margin-top:-3px}
+}
+@media (max-width:760px) and (orientation:portrait){
+ #p-den.paint .rfilt{order:2}#p-den.paint .dcar{order:3}
+ #p-den.paint .dcar .items{grid-auto-columns:104px}#p-den.paint .oc{height:84px}
+ .rfilt{flex-wrap:nowrap;gap:2px;padding:2px 4px;background:rgba(8,14,22,.65)}.rf{width:26px;height:26px;flex:none}.rf svg{width:14px;height:14px}.rf.star{font-size:15px}.rfilt .rlbl{font-size:11px;margin-right:auto;white-space:nowrap}
+ #p-den.paint .dright{align-self:stretch;width:auto}#p-den.paint .dacts{width:100%}#p-den.paint #dBtn{min-height:52px;width:100%}
+}
+/* Tanki-style action buttons: ENTER = upgrade (locked for now), SPACE = install */
+.dacts{display:grid;gap:10px;margin-top:12px}
+.dact{position:relative;display:grid;place-items:center;min-height:clamp(64px,10vh,96px);border:0;border-radius:12px;cursor:pointer;font-weight:900;text-transform:uppercase;font-size:clamp(14px,1.25vw,18px);color:#0c1218;padding:8px 12px}
+.dact kbd{position:absolute;left:10px;top:8px;background:#fff;color:#111;border:0;border-radius:4px;font-weight:900;font-size:12px;padding:2px 7px}
+.dact .ico{width:clamp(26px,2.4vw,34px);height:clamp(26px,2.4vw,34px);fill:#0c1218}
+.dact .lbl{position:absolute;right:12px;bottom:8px;display:flex;align-items:center;gap:4px}.dact .lbl .dewi{width:12px;height:15px}
+.dact.up{background:#5ad0ff;filter:grayscale(.55) brightness(.75);cursor:not-allowed}
+.dact.go{background:#a8f05a}.dact.go:hover{filter:brightness(1.07)}.dact.go.buy{background:#5ad0ff}
+.dact.go.done{background:#a8f05a;cursor:default}
+#p-den #dBtn{margin:0;min-height:clamp(64px,10vh,96px);color:#0c1218;background:#a8f05a;border:0;border-radius:12px}
+#p-den #dBtn.buy{background:#5ad0ff;color:#0c1218}#p-den #dBtn:disabled{opacity:1;color:#0c1218;background:#a8f05a}
+@media (max-height:540px) and (orientation:landscape){.dacts{grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.dact,#p-den #dBtn{min-height:34px;padding:4px 6px}.dact kbd,.dact .ico{display:none}.dact .lbl{position:static;font-size:11px}#p-den .dright .stat{margin-bottom:0;line-height:1.3}#p-den .dright{padding-bottom:4px}}
 </style>
 <section id="battle" class="screen" hidden>
   <div class="stage"></div>
@@ -1541,6 +1593,7 @@ const TX = {
   'fight': ['ՄԱՐՏ', 'В БОЙ', 'BATTLE'], 'nav.den': ['Բույն', 'Логово', 'Den'], 'nav.missions': ['Առաջադրանքներ', 'Задания', 'Missions'], 'nav.chests': ['Արկղեր', 'Сундуки', 'Chests'],
   'nav.top': ['Վարկանիշ', 'Рейтинг', 'Ranking'],
   'nav.ranks': ['Պաշտոններ', 'Звания', 'Ranks'],
+  'up.soon': ['ՇՈՒՏՈՎ', 'СКОРО', 'SOON'], 'up.later': ['Զենքի և մարմնի հզորացումը շուտով կավելանա', 'Улучшение оружия и корпуса появится скоро', 'Weapon and body upgrades are coming soon'],
   'pm.bossD': ['Սպանիր հսկա բզեզին ու ինքդ դարձիր Բոս', 'Убей жука-Босса и стань им сам', 'Kill the giant beetle and become the Boss'],
   'bm.you': ['🪲 Դու ԲՈՍՆ ես։ Կեր բոլոր որդերին։ Space՝ ցատկ', '🪲 Ты БОСС! Съешь всех червей. Space — рывок', '🪲 You are the BOSS! Eat every worm. Space = lunge'],
   'bm.youName': ['Դու', 'Ты', 'You'], 'bm.became': ['🪲 {n}-ն այժմ ԲՈՍՆ է', '🪲 {n} теперь БОСС', '🪲 {n} is now the BOSS'],
@@ -1572,6 +1625,9 @@ const TX = {
   'st.dmg': ['Վնաս', 'Урон', 'Damage'], 'st.dps': ['Վնաս/վրկ', 'Урон/сек', 'Damage/s'], 'st.rpm': ['Կրակ/րոպե', 'Выстр./мин', 'Shots/min'],
   'st.range': ['Հեռավորություն', 'Дальность', 'Range'], 'st.splash': ['Պայթյուն', 'Взрыв', 'Splash'], 'st.cont': ['անընդհ.', 'непрер.', 'cont.'], 'unit.m': ['մ', 'м', 'm'],
   'of.desc': ['Ընտրիր հագուստ քո որդի համար՝ բոլորը բաց են։ Դրոշի խաղում թիմը ճանաչվում է անվան գույնով՝ կապույտ կամ կարմիր, իսկ քո տեսքը մնում է։', 'Выбери наряд для червя — все открыты. В захвате флага команду видно по цвету имени — синему или красному, а твой облик остаётся.', 'Pick an outfit for your worm — all are free. In Capture the Flag the team shows in the name colour — blue or red — and your look stays.'],
+  'rar.all': ['Բոլորը', 'Все', 'All'], 'rar.fav': ['Ընտրյալներ', 'Избранные', 'Favourites'],
+  'rar.0': ['Սովորական', 'Обычный', 'Common'], 'rar.1': ['Ոչ սովորական', 'Необычный', 'Uncommon'], 'rar.2': ['Հազվագյուտ', 'Редкий', 'Rare'],
+  'rar.3': ['Էպիկական', 'Эпический', 'Epic'], 'rar.4': ['Լեգենդար', 'Легендарный', 'Legendary'], 'rar.5': ['Առասպելական', 'Мифический', 'Mythic'],
   'of.none': ['Առանց հագուստի', 'Без наряда', 'No outfit'], 'of.wear': ['Հագնել', 'Надеть', 'Wear'], 'of.saved': ['Հագուստը փոխված է', 'Наряд надет', 'Outfit equipped'], 'of.locked': ['Կբացվի՝ «{r}» պաշտոնով', 'Откроется на звании «{r}»', 'Unlocks at rank “{r}”'],
   'err.rankLocked': ['Այս հագուստը դեռ փակ է քո պաշտոնի համար', 'Этот наряд пока закрыт для твоего звания', 'This outfit is locked for your rank'],
   'of.soldier': ['Զինվոր', 'Солдат', 'Soldier'], 'of.ghillie': ['Քողարկում', 'Маскхалат', 'Ghillie'], 'of.aviator': ['Ակնոցավոր', 'Авиатор', 'Aviator'], 'of.nurse': ['Բուժքույր', 'Медсестра', 'Nurse'],
@@ -4061,6 +4117,8 @@ new MutationObserver(() => { const c = $('items').querySelector('.sel'); if (c) 
 addEventListener('keydown', (e) => {
   if (!$('lair') || !$('lair').classList.contains('pick') || battle || e.target.tagName === 'INPUT') return;
   const tabs = [...document.querySelectorAll('#p-den .kt')], i = tabs.findIndex((t) => t.classList.contains('on'));
+  if (e.code === 'Space') { if (!$('dBtn').disabled) $('dBtn').click(); e.preventDefault(); }
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') { $('dUp').click(); e.preventDefault(); }
   if (e.code === 'KeyQ' || e.code === 'KeyE') { tabs[(i + (e.code === 'KeyE' ? 1 : tabs.length - 1)) % tabs.length].click(); e.preventDefault(); }
   if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { const it = [...$('items').children], j = it.findIndex((x) => x.classList.contains('sel')); const n = it[Math.max(0, Math.min(it.length - 1, j + (e.code === 'ArrowRight' ? 1 : -1)))]; if (n && n !== it[j]) n.click(); e.preventDefault(); }
 });
@@ -4069,6 +4127,7 @@ const BODY_ICON = { swift: 'a-dash', hunter: 'i-worm', titan: 'a-burrow' };
 function renderDen() {
   const p = api.profile;
   if (kind === 'outfit') return renderOutfits();
+  $('p-den').classList.remove('paint'); $('dRar').hidden = true; $('rFilt').hidden = true;
   $('items').classList.remove('cols', 'outfits'); $('dStats').hidden = false; $('dBtn').hidden = false;
   const cat = kind === 'body' ? BODIES : WEAPONS, owned = kind === 'body' ? p.bodies : p.weapons, eq = p[kind];
   if (!sel) sel = eq;
@@ -4088,11 +4147,17 @@ function renderDen() {
   $('dStats').innerHTML = stats.map(([n, v, m, x]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><em>${x}</em></div>`).join('');
   const btn = $('dBtn'); $('dMsg').textContent = '';
   btn.classList.remove('buy');
-  if (sel === eq) { btn.textContent = '✓ ' + tr('equippedBtn'); btn.disabled = true; } else if (owned.includes(sel)) { btn.textContent = tr('equip'); btn.disabled = false; }
-  else { btn.classList.add('buy'); btn.innerHTML = `${tr('buy')} · <svg class="dewi"><use href="#i-dew"/></svg> ${it.price.toLocaleString('hy-AM')}`; btn.disabled = false; }
+  if (sel === eq) { dBtnSet(tr('equippedBtn'), true); } else if (owned.includes(sel)) { dBtnSet(tr('equip')); }
+  else { btn.classList.add('buy'); dBtnSet(`${tr('buy')} · <svg class="dewi"><use href="#i-dew"/></svg> ${it.price.toLocaleString('hy-AM')}`, false, true); }
   const b = kind === 'body' ? sel : p.body, w = kind === 'weapon' ? sel : p.weapon;
   lair.setWorm(b, w, wormColor(p), p.outfit); $('wName').textContent = BODIES[b].name + ' · ' + WEAPONS[w].name;
 }
+// the green action button (SPACE): install / equipped / buy
+function dBtnSet(label, done = false, raw = false) {
+  const b = $('dBtn'); b.disabled = done; b.classList.toggle('done', done);
+  b.innerHTML = `<kbd class="pc-only">SPACE</kbd><svg class="ico" viewBox="0 0 24 24"><path d="M12 1 21.5 6.5v11L12 23 2.5 17.5v-11z" opacity=".95"/><path d="M10.4 6h3.2v6h3L12 17l-4.6-5h3z" fill="#a8f05a"/></svg><span class="lbl">${done ? '✓ ' : ''}${raw ? label : label}</span>`;
+}
+$('dUp').onclick = () => { $('dMsg').className = 'msg'; $('dMsg').textContent = tr('up.later'); sfx('click'); };
 let oSel;
 // what the worm wears / carries right now, shown as small chips (like Tanki's protection module)
 function denChip(k) {
@@ -4101,22 +4166,40 @@ function denChip(k) {
   if (k === 'weapon') return `<div class="dchip"><span class="ci">${wIcon(p.weapon)}</span><div><small>${tr('kt.weapon')}</small><b>${esc(WEAPONS[p.weapon].name)}</b></div></div>`;
   return `<div class="dchip"><span class="ci"><svg><use href="#${BODY_ICON[p.body]}"/></svg></span><div><small>${tr('kt.body')}</small><b>${esc(BODIES[p.body].name)}</b></div></div>`;
 }
+const RAR_C = ['#cfe3ff', '#5fe05a', '#3fd6ff', '#c76bff', '#ffc233', '#ff4a4a'];
+const outfitRar = (id) => { const k = OUTFIT_IDS.indexOf(id); return k < 0 ? 0 : k === OUTFIT_IDS.length - 1 ? 5 : k >= 18 ? 4 : k >= 15 ? 3 : k >= 10 ? 2 : k >= 5 ? 1 : 0; };
+let oFilt = 'all';
+const oFavs = (() => { try { return new Set(JSON.parse(localStorage.getItem('wormstormFavs') || '[]')); } catch (e) { return new Set(); } })();
+const saveFavs = () => { try { localStorage.setItem('wormstormFavs', JSON.stringify([...oFavs])); } catch (e) {} };
+const RAR_GEM = (c, on) => `<svg viewBox="0 0 20 20"><path d="M10 1.5 18.5 10 10 18.5 1.5 10z" fill="${on ? c : 'none'}" stroke="${c}" stroke-width="2"/></svg>`;
 function renderOutfits() {
-  const p = api.profile, cur = outfitOk(p.outfit) ? p.outfit : null, lvl = rankOf(p.xp).level - 1;
+  const p = api.profile, cur = outfitOk(p.outfit) ? p.outfit : null;
   if (oSel === undefined) oSel = cur;
-  const unlocked = () => true; // every outfit is free
+  $('p-den').classList.add('paint'); $('dRar').hidden = false; $('rFilt').hidden = false;
   $('dStats').hidden = true; $('dBtn').hidden = false;
   $('items').classList.remove('cols'); $('items').classList.add('outfits');
-  $('items').innerHTML = `<button class="oc${oSel === null ? ' sel' : ''}" data-o=""><span class="oimg plain"><svg><use href="#i-worm"/></svg></span><b>${tr('of.none')}</b>${cur === null ? `<small class="eq">${tr('equipped')}</small>` : ''}</button>` +
-    OUTFIT_IDS.map((id, k) => { const ok = unlocked(id), rk = OUTFIT_RANK[k];
-      return `<button class="oc${oSel === id ? ' sel' : ''}${ok ? '' : ' lock'}" data-o="${id}"><span class="oimg"><img src="${OUTFIT_IMG[k]}" alt="" draggable="false">${ok ? '' : `<i class="olk">${rankBadge(rk, 's')}</i>`}</span><b>${esc(tr('of.' + id))}</b>${cur === id ? `<small class="eq">${tr('equipped')}</small>` : ok ? '' : `<small>${esc(RANKS[rk][1])}</small>`}</button>`; }).join('');
-  for (const b of $('items').children) b.onclick = () => { oSel = b.dataset.o || null; sfx('click'); $('dMsg').textContent = ''; renderOutfits(); };
+  const all = [''].concat(OUTFIT_IDS), rOf = (id) => id ? outfitRar(id) : 0;
+  const shown = all.filter((id) => oFilt === 'all' || (oFilt === 'fav' ? oFavs.has(id || '-') : rOf(id) === +oFilt));
+  const card = (id) => { const r = rOf(id), k = OUTFIT_IDS.indexOf(id), fk = id || '-';
+    return `<button class="oc${(oSel || '') === id ? ' sel' : ''}${(cur || '') === id ? ' on' : ''}" data-o="${id}" style="--rc:${RAR_C[r]}"><i class="rtri"></i><i class="ofav${oFavs.has(fk) ? ' on' : ''}" data-f="${fk}">★</i>` +
+      (id ? `<span class="oimg"><img src="${OUTFIT_IMG[k]}" alt="" draggable="false"></span><b>${esc(tr('of.' + id))}</b>` : `<span class="oimg plain"><svg><use href="#i-worm"/></svg></span><b>${tr('of.none')}</b>`) +
+      ((cur || '') === id ? `<small class="eq">${tr('equipped')}</small>` : '') + '</button>'; };
+  $('items').innerHTML = shown.map(card).join('') || `<div class="oempty">—</div>`;
+  for (const b of $('items').querySelectorAll('.oc')) b.onclick = (ev) => {
+    const f = ev.target.closest('.ofav');
+    if (f) { ev.stopPropagation(); const fk = f.dataset.f; oFavs.has(fk) ? oFavs.delete(fk) : oFavs.add(fk); saveFavs(); sfx('click'); renderOutfits(); return; }
+    oSel = b.dataset.o || null; sfx('click'); $('dMsg').textContent = ''; renderOutfits(); };
+  // rarity filter row (Tanki "Paints" style)
+  const r = rOf(oSel || ''), cnt = (q) => all.filter((id) => rOf(id) === q).length, idx = all.filter((id) => rOf(id) === r).indexOf(oSel || '') + 1;
+  $('rFilt').innerHTML = `<span class="rlbl" style="color:${RAR_C[r]}">${esc(tr('rar.' + r))} <em>${idx}/${cnt(r)}</em></span>` +
+    `<button class="rf${oFilt === 'all' ? ' on' : ''}" data-r="all" title="${esc(tr('rar.all'))}"><svg viewBox="0 0 20 20"><path d="M10 1.5 18.5 10 10 18.5 1.5 10z" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 6 14 10 10 14 6 10z" fill="#fff"/></svg></button>` +
+    RAR_C.map((c, q) => `<button class="rf${oFilt === String(q) ? ' on' : ''}" data-r="${q}" title="${esc(tr('rar.' + q))}">${RAR_GEM(c, oFilt === String(q))}</button>`).join('') +
+    `<button class="rf star${oFilt === 'fav' ? ' on' : ''}" data-r="fav" title="${esc(tr('rar.fav'))}">★</button>`;
+  for (const b of $('rFilt').querySelectorAll('.rf')) b.onclick = () => { oFilt = b.dataset.r; sfx('click'); renderOutfits(); $('items').scrollLeft = 0; };
   $('dName').textContent = oSel ? tr('of.' + oSel) : tr('of.none'); $('dDesc').textContent = tr('of.desc');
-  $('dLvl').textContent = tr('kt.outfit'); $('dLvI').style.width = '100%'; $('dExtra').innerHTML = denChip('weapon') + denChip('body'); $('dBtn').classList.remove('buy');
-  const btn = $('dBtn');
-  if (oSel === cur) { btn.textContent = '✓ ' + tr('equippedBtn'); btn.disabled = true; }
-  else if (unlocked(oSel)) { btn.textContent = tr('of.wear'); btn.disabled = false; }
-  else { btn.textContent = tr('of.locked', { r: RANKS[OUTFIT_RANK[OUTFIT_IDS.indexOf(oSel)]][1] }); btn.disabled = true; }
+  $('dRar').textContent = tr('rar.' + r); $('dRar').style.color = RAR_C[r];
+  $('dLvl').textContent = tr('kt.outfit'); $('dLvI').style.width = '100%'; $('dExtra').innerHTML = ''; $('dBtn').classList.remove('buy');
+  if (oSel === cur) dBtnSet(tr('equippedBtn'), true); else dBtnSet(tr('of.wear'));
   lair.setWorm(p.body, p.weapon, wormColor(p), oSel); $('wName').textContent = (oSel ? tr('of.' + oSel) + ' · ' : '') + BODIES[p.body].name + ' · ' + WEAPONS[p.weapon].name;
 }
 $('dBtn').onclick = async () => {
