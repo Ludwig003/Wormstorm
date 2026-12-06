@@ -1162,6 +1162,69 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
 @media (pointer:coarse){.pc-only{display:none}.sups{left:auto;right:calc(16px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));flex-direction:row;gap:6px}.sup{width:46px;height:46px}.sup svg{width:26px;height:26px}.fxs{top:calc(74px + env(safe-area-inset-top))}.fxc svg{width:22px;height:22px}.toast{font-size:13px}}
 @media (pointer:coarse) and (max-height:420px){.slot:first-child .sq{width:92px;height:92px}.slot:nth-child(2){margin-bottom:50px}}
 @media(max-width:860px){.hinfo{display:none}}@media(max-width:600px){.bar{grid-template-columns:18px 110px}}
+
+/* ===== Tanki-style battle HUD ===== */
+#battle .hud-l{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;pointer-events:none}
+.hrk .rb{--rs:52px;width:var(--rs);height:var(--rs);display:block}.hrk .rb img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px #000)}
+.hwho{display:grid;gap:3px;min-width:200px;text-align:left;justify-items:start}.hwho .hxb{justify-self:stretch}.hwho b{font-size:16px;color:#fff;text-shadow:0 1px 3px #000;font-weight:700}
+.hxb{height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.hxb i{display:block;height:100%;background:#5ad04a}
+.hwho small{font-size:15px;font-weight:800;color:#7ae05a;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+.radar{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(80px + env(safe-area-inset-top));width:150px;height:150px;pointer-events:none}
+.radar canvas{width:100%;height:100%}
+.tops{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none}
+#battle .timer{position:static;transform:none;background:none;border:0;padding:0 6px;font-family:Inter,system-ui,sans-serif;font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000}
+#battle .timer.low{color:#ff7a60;animation:none}
+.ts{display:none;align-items:center;gap:6px;font-weight:800;font-size:20px;text-shadow:0 1px 3px #000}
+#battle.ctf .ts{display:flex}
+.ts i{width:16px;height:16px;border-radius:50%;border:3px solid currentColor;box-shadow:inset 0 0 0 3px rgba(0,0,0,.4)}
+.ts em{width:min(18vw,190px);height:22px;background:rgba(40,46,52,.65);border-radius:3px;overflow:hidden;display:block}.ts u{display:block;height:100%;width:0;transition:width .3s}
+.ts.b{color:#5aa8ff}.ts.b u{background:rgba(90,168,255,.75)}.ts.r{color:#ff6a5a}.ts.r em{direction:rtl}.ts.r u{background:rgba(255,106,90,.75)}
+#battle .score{display:none}
+#battle .hinfo{top:calc(48px + env(safe-area-inset-top));background:none;font-size:12px;color:#d6d6c8;text-shadow:0 1px 2px #000;padding:0}
+#battle.ctf .hinfo{display:block}
+#battle .hud-r{right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));flex-direction:column;align-items:flex-end;gap:6px}
+#battle .hud-r .ibtn{background:rgba(70,76,82,.78);border:0;border-radius:6px;color:#fff;min-height:34px;padding:4px 12px;font-weight:800;display:inline-flex;align-items:center;gap:8px;min-width:118px;justify-content:space-between}
+#battle .hud-r kbd{background:none;border:0;color:#fff;font-weight:800;padding:0;font-size:14px}#battle .hud-r kbd::before{content:"["}#battle .hud-r kbd::after{content:"]"}
+.fps{font-size:13px;font-weight:800;color:#fff;text-align:right;text-shadow:0 1px 2px #000;line-height:1.35}.fps b{color:#7ae05a}
+#battle .feed{top:calc(190px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));gap:10px}
+#battle .fi{background:none;border:0;padding:0;font-size:17px;font-weight:600;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:8px}
+#battle .fi .kb{color:#5aa8ff}#battle .fi .kr{color:#ff6a5a}#battle .fi .km{color:#ffd23a}#battle .fi .kw{color:#fff}
+#battle .fi .fw{display:inline-grid;place-items:center;width:34px;height:22px}#battle .fi .fw svg{width:20px;height:20px;color:#fff}#battle .fi .fw .wimg{width:34px;height:22px;object-fit:contain}
+#battle .fi.gold{border:0;color:#ffd870}
+.hpw{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(400px,34vw);display:grid;gap:5px;pointer-events:none}
+.hpbar{height:14px;border-radius:2px;background:rgba(20,30,50,.7);position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.hpbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#5ab4ff,#1e6ed8);transition:width .15s}
+.hpbar b{position:absolute;inset:0;font-size:11px;line-height:14px;text-align:center;color:#fff;text-shadow:0 1px 2px #000;font-weight:800}
+.hpbar.low i{background:linear-gradient(180deg,#ff8a6a,#d8321e)}
+.rlbar{height:6px;border-radius:2px;background:rgba(60,50,10,.6);overflow:hidden}.rlbar i{display:block;height:100%;background:#ffd400;width:100%}
+#battle .fxs{left:50%;transform:translateX(-50%);top:auto;bottom:calc(46px + env(safe-area-inset-bottom))}
+#battle .fxc{border-radius:50%;padding:0;width:38px;height:38px;justify-content:center;position:relative;border:2px solid #ffd400;background:rgba(20,20,10,.75)}
+#battle .fxc svg{width:24px;height:24px}#battle .fxc b{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font-size:11px;text-shadow:0 1px 2px #000}
+.abil{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:0;padding:0;background:rgba(20,22,24,.55);display:grid;place-items:center;z-index:3}
+.abil svg{position:absolute;inset:0;transform:rotate(-90deg)}.abil .bg{fill:none;stroke:rgba(255,255,255,.15);stroke-width:6}.abil .fg{fill:none;stroke:#ffd400;stroke-width:6;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .2s}
+.abil b{font-size:26px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+.abil .ak{position:absolute;top:-10px;right:-4px;background:#fff;color:#111;font-weight:900;font-size:13px;padding:1px 6px;border-radius:3px}
+.abil.ready{box-shadow:0 0 0 3px rgba(255,212,0,.5),0 0 18px rgba(255,212,0,.5)}.abil.ready .fg{stroke:#7ae05a}
+#battle .sups{left:auto;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));gap:8px;flex-direction:row}
+#battle .sup{width:56px;height:56px;border-radius:8px;border:0;background:rgba(60,64,70,.8);margin-top:24px;overflow:visible}
+#battle .sup svg{width:36px;height:36px}
+#battle .sup kbd{display:block;position:absolute;left:50%;top:-26px;transform:translateX(-50%);background:#fff;color:#111;border:0;font-weight:900;font-size:14px;padding:1px 7px;border-radius:3px}
+#battle .sup b{position:static;display:block;position:absolute;left:0;right:0;bottom:-20px;text-align:center;font-size:15px}
+#battle .sups{bottom:calc(36px + env(safe-area-inset-bottom))}
+#battle .sup .cd{border-radius:8px}
+@media (pointer:fine){#battle .slots{display:none}}
+@media (pointer:coarse){
+ #battle .abil{display:none}
+ #battle .sup kbd{display:none}
+ #battle .radar{width:104px;height:104px;top:calc(66px + env(safe-area-inset-top))}
+ .hrk .rb{--rs:40px}.hwho{min-width:140px}.hwho b{font-size:13px}.hwho small{font-size:12px}
+ #battle .hud-r .ibtn{min-width:0;min-height:36px;padding:4px 10px}
+ #battle .timer{font-size:22px}.ts{font-size:16px}.ts em{width:12vw;height:16px}
+ #battle .feed{top:calc(150px + env(safe-area-inset-top))}#battle .fi{font-size:12px}
+ #battle .sups{right:calc(16px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom))}#battle .sup{width:44px;height:44px;margin-top:0}#battle .sup svg{width:26px;height:26px}#battle .sup b{bottom:-17px;font-size:12px}
+ .hpw{width:min(300px,40vw)}
+}
+@media (pointer:coarse) and (orientation:portrait){#battle .radar{top:calc(66px + env(safe-area-inset-top))}.tops{top:calc(112px + env(safe-area-inset-top))}#battle .hinfo{top:calc(146px + env(safe-area-inset-top))}#battle .hud-r{top:calc(10px + env(safe-area-inset-top))}#battle .feed{top:calc(190px + env(safe-area-inset-top))}}
 </style>
 <section id="battle" class="screen" hidden>
   <div class="stage"></div>
@@ -1172,19 +1235,19 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
     <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
   </div>
   <div class="hud-l">
-    <div class="port"><svg><use href="#i-worm"/></svg></div>
-    <div class="bars">
-      <div class="bar h"><svg><use href="#i-heart"/></svg><div class="tr"><i id="hpI"></i><b id="hpB"></b></div></div>
-      <div class="bar e"><svg><use href="#i-bolt"/></svg><div class="tr"><i id="enI"></i><b id="enB"></b></div></div>
-    </div>
+    <span class="hrk" id="hRank"></span>
+    <div class="hwho"><b id="hName"></b><div class="hxb"><i id="hXpI"></i></div><small id="hXp"></small></div>
   </div>
+  <div class="radar"><canvas id="radar" width="200" height="200"></canvas></div>
   <div class="fxs" id="fxs"></div>
   <div class="sups" id="sups"></div>
   <div class="toast" id="toast"></div>
-  <div class="timer" id="timer">5:00</div>
+  <div class="tops"><span class="ts b" id="tsB"><i></i><b>0</b><em><u></u></em></span><div class="timer" id="timer">5:00</div><span class="ts r" id="tsR"><em><u></u></em><b>0</b><i></i></span></div>
   <div class="score" id="score" hidden></div>
   <div class="hinfo" id="hinfo"></div>
-  <div class="hud-r"><button class="ibtn ico" id="boardBtn" data-tt="b.board"><svg><use href="#i-people"/></svg><kbd class="pc-only">T</kbd></button><button class="ibtn ico" id="fsBtn" data-tt="b.fs"><svg><use href="#i-fs"/></svg><kbd class="pc-only">F11</kbd></button><button class="ibtn" id="exitBtn"><span data-t="b.exit"></span><kbd class="pc-only">Esc</kbd></button></div>
+  <div class="hud-r"><button class="ibtn ico" id="fsBtn" data-tt="b.fs"><kbd class="pc-only">F11</kbd><svg><use href="#i-fs"/></svg></button><button class="ibtn ico" id="boardBtn" data-tt="b.board"><kbd class="pc-only">TAB</kbd><svg><use href="#i-people"/></svg></button><button class="ibtn" id="exitBtn"><kbd class="pc-only">Esc</kbd><span data-t="b.exit"></span></button><div class="fps" id="fps"></div></div>
+  <div class="hpw"><div class="hpbar"><i id="hpI"></i><b id="hpB"></b></div><div class="rlbar"><i id="rlI"></i></div></div>
+  <button class="abil" id="abil" data-ta="b.burrow"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" id="abilC" pathLength="100"/></svg><b id="enB">0%</b><span class="ak">Q</span><i id="enI" hidden></i></button>
   <div class="feed" id="feed"></div>
   <div class="slots">
     <button class="slot" id="sFire" data-ta="b.fire"><span class="sq"><span id="sFireIcon" class="wic"><svg><use href="#w-acid"/></svg></span><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
@@ -2632,7 +2695,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     const v = ents.get(vid), k = ents.get(by);
     if (v) { if (v.alive || v.deadT == null) startDeath(v); v.alive = false; const h = v.worm.segs[0].p; burst(h.x, h.y + 0.4, h.z, v.color, 10, 6, 4, 0.7); sfx('die'); }
     if (k && k.owned && by !== vid) k.kills++;
-    feed(k ? k.name : '?', v ? v.name : '?', k ? k.W.name : '', by === myId, vid === myId);
+    feed(k ? k.name : '?', v ? v.name : '?', k ? k.W.name : '', by === myId, vid === myId, k, v);
     if (vid === myId) $('deadmsg').hidden = false;
   }
   function respawn(e) {
@@ -2799,7 +2862,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     } else objArrow.visible = false;
     const fs = (f) => tr(f.state === 'home' ? 'fl.home' : f.state === 'carried' ? 'fl.carried' : 'fl.dropped');
     const k = score.join(':') + flags.map((f) => f.state).join('');
-    if (k !== lastScore) { lastScore = k; $('score').innerHTML = `<span style="color:${TEAMS[0].css}">${TEAMS[0].name}</span><b>${score[0]} : ${score[1]}</b><span style="color:${TEAMS[1].css}">${TEAMS[1].name}</span><small>${tr('fl.status', { a: fs(flags[me.team]), b: fs(flags[1 - me.team]) })}</small>`; }
+    if (k !== lastScore) { lastScore = k; for (const [id, t] of [['tsB', 0], ['tsR', 1]]) { const el2 = $(id); el2.querySelector('b').textContent = score[t]; el2.querySelector('u').style.width = Math.min(100, score[t] / CAPS_TO_WIN * 100) + '%'; } $('hinfo').textContent = tr('fl.status', { a: fs(flags[me.team]), b: fs(flags[1 - me.team]) }); $('score').innerHTML = `<span style="color:${TEAMS[0].css}">${TEAMS[0].name}</span><b>${score[0]} : ${score[1]}</b><span style="color:${TEAMS[1].css}">${TEAMS[1].name}</span><small>${tr('fl.status', { a: fs(flags[me.team]), b: fs(flags[1 - me.team]) })}</small>`; }
   }
   let lastScore = '';
 
@@ -2971,12 +3034,26 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
 
   // HUD
   $('sFireIcon').innerHTML = wIcon(me.weapon);
+  { const r = rankOf(profile.xp || 0); $('hRank').innerHTML = rankBadge(r.level - 1); $('hName').textContent = profile.username; $('hXpI').style.width = r.frac * 100 + '%'; $('hXp').textContent = (profile.xp || 0).toLocaleString('ru-RU') + (r.next ? ' / ' + r.next.toLocaleString('ru-RU') : ''); }
+  $('abil').onpointerdown = (ev) => { ev.preventDefault(); ev.stopPropagation(); useAbility(me, 'burrow'); };
+  const radar = $('radar').getContext('2d'); let fpsN = 0, fpsT = 0;
+  function drawRadar() {
+    const g = radar, W = 200, c = W / 2, R = 92, rng = 46, f = me.face, cf = Math.cos(f), sf = Math.sin(f);
+    g.clearRect(0, 0, W, W); g.beginPath(); g.arc(c, c, R, 0, 7); g.fillStyle = 'rgba(30,34,38,.55)'; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.beginPath(); g.arc(c, c, R * 0.55, 0, 7); g.stroke();
+    const pt = (x, z) => { const dx = x - me.x, dz = z - me.z; let sx = -dx * cf + dz * sf, sy = -(dx * sf + dz * cf); const d = Math.hypot(sx, sy) / rng * R; const k = d > R - 8 ? (R - 8) / d : 1; return [c + sx / rng * R * k, c + sy / rng * R * k, d > R - 8]; };
+    const dia = (x, y, col, s) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); g.fill(); };
+    if (CTF) for (let t = 0; t < 2; t++) { const fl = flags[t]; if (!fl) continue; const p = pt(fl.x, fl.z); g.fillStyle = TEAMS[t].css; g.fillRect(p[0] - 1, p[1] - 9, 2.5, 12); g.beginPath(); g.moveTo(p[0] + 1, p[1] - 9); g.lineTo(p[0] + 10, p[1] - 6); g.lineTo(p[0] + 1, p[1] - 3); g.fill(); }
+    for (const o of ents.values()) { if (o === me || !o.alive || o.burrow > 0) continue; const p = pt(o.x, o.z); dia(p[0], p[1], CTF ? TEAMS[o.team].css : '#ff5a4a', p[2] ? 5 : 7); }
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(c, c - 10); g.lineTo(c + 7, c + 7); g.lineTo(c, c + 3); g.lineTo(c - 7, c + 7); g.closePath(); g.fill();
+  }
   $('hinfo').innerHTML = `<b>${esc(MAP.name)}</b> · ${code ? tr('h.code', { c: esc(code) }) : room ? tr('h.online') : tr('h.bots')} · <span id="hcnt"></span> · <span id="hsc"></span>`;
   $('deadmsg').hidden = true; $('board').hidden = true;
   const slotCd = [...document.querySelectorAll('#battle .slot .cd')], slotPips = [...document.querySelectorAll('#battle .slot .pips')].map((p) => [...p.children]);
-  function feed(k, v, w, mine, dead) {
+  const nameCls = (e) => !e ? 'kw' : e.id === myId ? 'km' : CTF ? (e.team === 0 ? 'kb' : 'kr') : 'kw';
+  function feed(k, v, w, mine, dead, ke, ve) {
     const d = document.createElement('div'); d.className = 'fi' + (mine ? ' mine' : '') + (dead ? ' dead' : '');
-    d.innerHTML = `<b>${esc(k)}</b> <span>${esc(w)}</span> <b>${esc(v)}</b>`; $('feed').prepend(d); setTimeout(() => d.remove(), 5000); while ($('feed').children.length > 5) $('feed').lastChild.remove();
+    d.innerHTML = `<span class="${nameCls(ke)}">${esc(k)}</span><span class="fw">${ke ? wIcon(ke.weapon) : '☠'}</span><span class="${nameCls(ve)}">${esc(v)}</span>`; $('feed').prepend(d); setTimeout(() => d.remove(), 5000); while ($('feed').children.length > 5) $('feed').lastChild.remove();
   }
   const boardRows = () => [...ents.values()].map((e) => ({ name: e.name, me: e.id === myId, bot: !!e.bot || /^bot_/.test(e.name), team: e.team, kills: e.kills, deaths: e.deaths, caps: e.caps || 0, weapon: e.weapon, body: e.body, flag: CTF && carrying(e) }));
   function renderBoard() {
@@ -3134,10 +3211,12 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     }
     drawNums();
     // HUD
-    const hpF = Math.max(0, me.hp) / me.maxHp; $('hpI').style.width = hpF * 100 + '%'; $('hpB').textContent = Math.ceil(Math.max(0, me.hp)) + ' / ' + me.maxHp;
-    $('enI').style.width = me.energy + '%'; $('enB').textContent = Math.floor(me.energy);
+    const hpF = Math.max(0, me.hp) / me.maxHp; $('hpI').style.width = hpF * 100 + '%'; $('hpB').textContent = Math.ceil(Math.max(0, me.hp)) + ' / ' + me.maxHp; $('hpI').parentNode.classList.toggle('low', hpF < 0.3);
+    $('enB').textContent = Math.floor(me.energy) + '%'; $('abilC').style.strokeDasharray = me.energy + ' 100'; $('abil').classList.toggle('ready', me.energy >= ABIL.burrow.cost && me.bcd <= 0);
+    fpsN++; fpsT += dt; if (fpsT >= 0.5) { $('fps').innerHTML = `FPS: <b>${Math.round(fpsN / fpsT)}</b>` + (room ? '<br>' + tr('h.online') : ''); fpsN = 0; fpsT = 0; }
+    if ((fpsN & 1) === 0) drawRadar();
     let rl = me.weapon === 'spore' ? me.fuel : me.charge > 0 ? 1 - me.charge / me.W.charge : 1 - Math.max(0, me.cd) / me.W.reload;
-    slotCd[0].style.setProperty('--c', (1 - rl).toFixed(3)); setPips(0, rl);
+    slotCd[0].style.setProperty('--c', (1 - rl).toFixed(3)); setPips(0, rl); $('rlI').style.width = Math.max(0, Math.min(1, rl)) * 100 + '%';
     slotCd[1].style.setProperty('--c', Math.max(0, me.bcd / ABIL.burrow.cd).toFixed(3)); setPips(1, Math.min(1, me.energy / ABIL.burrow.cost));
     $('sBurrow').classList.toggle('off', me.energy < ABIL.burrow.cost || me.bcd > 0);
     const hc = $('hcnt'); if (hc) hc.textContent = tr('h.worms', { n: ents.size }); const hs = $('hsc'); if (hs) hs.textContent = tr('h.kd', { k: me.kills, d: me.deaths });
