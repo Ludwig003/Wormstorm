@@ -776,13 +776,10 @@ input{-webkit-user-select:text;user-select:text}
   <div class="stagehole"></div>
   <main class="pane frame" id="p-den" hidden>
     <button class="pclose" id="denClose" aria-label="close">×</button>
-    <div class="ktabs"><button class="kt on" data-k="body" data-t="kt.body"></button><button class="kt" data-k="weapon" data-t="kt.weapon"></button><button class="kt" data-k="outfit" data-t="kt.outfit"></button></div>
-    <h2 class="title" id="dName"></h2>
-    <p class="d" id="dDesc"></p>
-    <div id="dStats"></div>
-    <div class="items" id="items"></div>
-    <button class="btn wide" id="dBtn"></button>
-    <div class="msg" id="dMsg"></div>
+    <div class="ktabs"><kbd class="pc-only">Q</kbd><button class="kt" data-k="weapon" data-t="kt.weapon"></button><button class="kt on" data-k="body" data-t="kt.body"></button><button class="kt" data-k="outfit" data-t="kt.outfit"></button><kbd class="pc-only">E</kbd></div>
+    <section class="dleft"><h2 class="title" id="dName"></h2><div class="dbox"><p class="d" id="dDesc"></p></div><div class="dbox dextra" id="dExtra"></div></section>
+    <section class="dright"><h3 id="dLvl"></h3><div class="dlv"><i id="dLvI"></i></div><div id="dStats"></div><button class="btn wide" id="dBtn"></button><div class="msg" id="dMsg"></div></section>
+    <div class="dcar"><button class="carr l" id="carL" aria-label="prev">‹</button><div class="items" id="items"></div><button class="carr r" id="carR" aria-label="next">›</button></div>
   </main>
   <main class="pane frame" id="p-top" hidden>
     <h2 class="title" data-t="nav.top"></h2><p class="d" data-t="top.desc"></p>
@@ -1257,6 +1254,63 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
 .pmc.b{border-color:#ff2a4a;grid-column:3;grid-row:1 / span 2}.pmc.b b{color:#fff;text-shadow:0 0 12px #ff2a4a,0 2px 6px #000}
 @media (pointer:coarse){#battle .bossui{width:min(380px,46vw);top:calc(40px + env(safe-area-inset-top))}.bbn{font-size:12px}.bbt{height:16px}.bbt span{font-size:11px;line-height:12px}.bwarn{font-size:14px}
  #battle .bkills{top:calc(140px + env(safe-area-inset-top));width:150px;font-size:11px;padding:5px 7px}#battle.bossm .feed{top:calc(300px + env(safe-area-inset-top))}.bcount b{font-size:84px}.bcount small,.bcount span{font-size:15px}#battle.bossm .hinfo{display:none}}
+
+/* ===== Den item picker, Tanki-garage style: tabs on top, info left, worm in the middle, stats + action right, item carousel below ===== */
+#p-den .dleft,#p-den .dright{min-width:0}
+#lair.v-den.pick .gs,#lair.v-den.pick .gbar,#lair.v-den.pick .gtiles{display:none}
+#lair.v-den.pick #p-den{grid-column:1/-1;grid-row:2/4;display:grid;grid-template-columns:minmax(230px,25vw) minmax(0,1fr) minmax(250px,25vw);grid-template-rows:auto minmax(0,1fr) auto;gap:10px 18px;background:none;border:0;box-shadow:none;padding:0 4px 4px;overflow:hidden;max-height:none}
+#lair.v-den.pick #p-den::before,#lair.v-den.pick #p-den::after{display:none}
+#lair.v-den.pick #p-den{backdrop-filter:none;-webkit-backdrop-filter:none}
+#lair.v-den.pick #p-den .dright,#lair.v-den.pick #p-den .dleft{background:linear-gradient(180deg,rgba(8,14,22,.72),rgba(8,14,22,.5));border-radius:12px;padding:10px 14px}
+#lair.v-den.pick #p-den .ktabs{background:linear-gradient(180deg,rgba(8,14,22,.6),rgba(8,14,22,.25))}
+#p-den .item .ii{overflow:hidden}#p-den .item small,#p-den .oc small{position:relative;z-index:1;text-shadow:0 1px 3px #000}
+#p-den .ktabs{grid-column:1/-1;grid-row:1;display:flex;justify-content:center;align-items:center;gap:4px;margin:0;padding:4px 50px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+#p-den .kt{flex:none;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#fff;font-weight:900;text-transform:uppercase;letter-spacing:.5px;font-size:clamp(14px,1.35vw,18px);padding:10px 18px;min-height:0;cursor:pointer}
+#p-den .kt:hover{color:#d8ffb0}#p-den .kt.on{background:none;color:#9bf04a;border-bottom-color:#9bf04a}
+#p-den .ktabs kbd{background:#fff;color:#111;border:0;border-radius:4px;font-weight:900;font-size:14px;padding:2px 8px;margin:0 8px}
+#p-den .pclose{top:4px;right:4px}
+#p-den .dleft{grid-column:1;grid-row:2;align-self:start;display:grid;gap:12px;overflow:auto;max-height:100%}
+#p-den .dleft .title{margin:6px 0 0;font-size:clamp(20px,2.2vw,32px);font-weight:900;text-transform:uppercase;letter-spacing:.5px;text-align:left}
+.dbox{border:1px solid rgba(170,190,220,.28);border-radius:10px;background:rgba(14,22,32,.6);padding:12px 14px}
+.dbox .d{margin:0;color:#e8eef6;font-size:clamp(13px,1.1vw,16px);line-height:1.4;text-align:left}
+.dextra:empty{display:none}
+.dchip{display:flex;align-items:center;gap:12px}.dchip .ci{width:56px;height:56px;flex:none;border-radius:10px;border:1px solid rgba(170,190,220,.3);background:rgba(0,0,0,.3);display:grid;place-items:center;overflow:hidden}
+.dchip .ci img{width:100%;height:100%;object-fit:cover}.dchip .ci .wimg{object-fit:contain}.dchip .ci svg{width:34px;height:34px;color:#e8d7aa}
+.dchip small{display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:#cfd8e4;letter-spacing:.5px}.dchip b{display:block;font-size:clamp(16px,1.5vw,22px);font-weight:900;color:#ff6a5a;text-transform:uppercase}
+.dchip+.dchip{margin-top:10px}
+#p-den .dright{grid-column:3;grid-row:2;align-self:start;overflow:auto;max-height:100%}
+#dLvl{margin:6px 0 6px;font-size:clamp(20px,2.2vw,32px);font-weight:900;text-transform:uppercase}
+.dlv{height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,#3a6a3a 0 14px,transparent 14px 18px);margin-bottom:14px;overflow:hidden}.dlv i{display:block;height:100%;background:#fff;border-radius:2px}
+#p-den .dright .stat{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:clamp(14px,1.2vw,17px);margin-bottom:10px}
+#p-den .dright .stat span{color:#e8eef6}#p-den .dright .stat em{font-weight:800;color:#fff}
+#p-den .dright .stat .sb{grid-column:1/-1;grid-row:2;height:3px;background:rgba(255,255,255,.08)}#p-den .dright .stat .sb i{background:linear-gradient(90deg,#6a9a2a,#9bf04a)}
+#p-den #dBtn{margin-top:12px;min-height:clamp(64px,11vh,110px);border-radius:10px;font-size:clamp(15px,1.3vw,19px);font-weight:900;text-transform:uppercase;background:radial-gradient(circle at 30% 40%,rgba(120,220,80,.35),rgba(20,40,24,.9) 70%);border:1px solid rgba(120,220,80,.45);color:#9bf04a}
+#p-den #dBtn:disabled{opacity:1;color:#9bf04a;background:radial-gradient(circle at 30% 40%,rgba(120,220,80,.45),rgba(20,40,24,.92) 70%)}
+#p-den #dBtn.buy{color:#fff;background:radial-gradient(circle at 30% 40%,rgba(90,170,255,.35),rgba(16,26,40,.92) 70%);border-color:rgba(120,180,255,.5)}
+.dcar{grid-column:1/-1;grid-row:3;position:relative;display:flex;align-items:center;gap:6px;min-width:0}
+.dcar .items{display:flex;flex:1;gap:8px;overflow-x:auto;overflow-y:hidden;margin:0;padding:2px 2px 6px;scroll-behavior:smooth;scrollbar-width:thin;grid-template-columns:none}
+.carr{flex:none;width:34px;height:clamp(96px,17vh,170px);border:0;border-radius:8px;background:rgba(20,30,44,.6);color:#fff;font-size:32px;cursor:pointer}.carr:hover{background:rgba(40,60,90,.8)}
+#p-den .item,#p-den .oc{flex:none;width:clamp(150px,16vw,250px);height:clamp(96px,17vh,170px);min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;gap:0;padding:8px 10px;border-radius:8px;border:2px solid rgba(170,190,220,.22);background:linear-gradient(180deg,rgba(40,56,74,.85),rgba(22,32,44,.9));cursor:pointer;text-align:left}
+#p-den .item:hover,#p-den .oc:hover{border-color:rgba(200,220,255,.55)}
+#p-den .item.sel,#p-den .oc.sel{border-color:#fff;box-shadow:0 0 0 1px #fff,0 0 18px rgba(255,255,255,.25)}
+#p-den .item b,#p-den .oc b{justify-self:start;grid-row:1;font-size:clamp(12px,1.1vw,16px);font-weight:900;text-transform:uppercase;color:#dfe8f4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#p-den .item .ii{grid-row:2;display:grid;place-items:center;width:100%;height:100%;min-height:0}
+#p-den .item .ii .wimg{width:90%;height:100%;max-height:100%;object-fit:contain}#p-den .item .ii svg{width:56%;height:80%;color:#e8d7aa}
+#p-den .item small,#p-den .oc small{grid-row:3;justify-self:end;font-size:12px;font-weight:800}
+#p-den .oc .oimg{grid-row:2;width:auto;height:100%;aspect-ratio:.74;min-height:0;background:none}
+@media (max-height:540px) and (orientation:landscape){
+ #lair.v-den.pick #p-den{grid-template-columns:minmax(170px,26vw) minmax(0,1fr) minmax(180px,26vw);gap:6px 10px}
+ #p-den .kt{font-size:13px;padding:6px 10px}#p-den .ktabs{padding-top:0}
+ #p-den .dleft{gap:6px}#p-den .dleft .title,#dLvl{font-size:18px;margin-top:2px}.dbox{padding:7px 9px}.dbox .d{font-size:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .dchip .ci{width:40px;height:40px}.dchip b{font-size:14px}.dlv{margin-bottom:6px}
+ #p-den .dright .stat{font-size:11px;margin-bottom:2px}#p-den .dright .stat .sb,#p-den .dextra{display:none}#p-den .dlv{margin-bottom:4px}#p-den #dLvl{margin:0 0 3px}#lair.v-den.pick #p-den .dright,#lair.v-den.pick #p-den .dleft{padding:6px 9px}#p-den #dBtn{min-height:40px;margin-top:4px;font-size:13px}
+ #p-den .item,#p-den .oc{width:130px;height:84px;padding:4px 6px}.carr{height:84px;width:26px}
+}
+@media (max-width:760px) and (orientation:portrait){
+ #lair.v-den.pick #p-den{display:flex;flex-direction:column;gap:8px;overflow:auto}
+ #p-den .ktabs{padding:0 44px 0 0;justify-content:flex-start;overflow-x:auto}#p-den .kt{font-size:13px;padding:8px 10px}
+ #p-den .dcar{order:2}#p-den .dleft{order:3}#p-den .dright{order:4}#p-den .item,#p-den .oc{width:128px;height:96px}.carr{display:none}
+}
 </style>
 <section id="battle" class="screen" hidden>
   <div class="stage"></div>
@@ -2659,7 +2713,7 @@ const lair = (() => {
   addTrees(scene, 14, 18);
   const rays = addRays(scene, 6, 26, 0xffe0a0, 0.2);
   const motes = addMotes(scene, 160, 14, 8, 0xfff0b0);
-  let worm = null, key = '', a = 0, last = performance.now(), active = true, worldHalf = 0;
+  let worm = null, key = '', a = 0, last = performance.now(), active = true, worldHalf = 0, zoomed = false, zk = 0;
   const ro = new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }); ro.observe(host);
   function setWorm(body, weapon, color, outfit = null) {
     const k = body + weapon + color + outfit + (outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready ? 'm' : '') + (weaponReady(weapon) ? 'g' : ''); if (k === key) return; key = k; if (worm) worm.dispose();
@@ -2671,7 +2725,7 @@ const lair = (() => {
       const narrow = innerWidth < innerHeight;
       // the worm sits in the middle column; on a portrait phone the view is shifted so it shows in the top third
       if (narrow) { cam.position.set(Math.sin(t / 9000) * 1.2, 7.5, 17); cam.lookAt(0, 0.8, 0); const w = host.clientWidth, h = host.clientHeight; cam.setViewOffset(w, h, 0, h * 0.2, w, h); }
-      else { cam.clearViewOffset(); cam.position.set(Math.sin(t / 9000) * 1.2, 5.4, 12.5); cam.lookAt(0, 1.7, 0); }
+      else { cam.clearViewOffset(); zk += ((zoomed ? 1 : 0) - zk) * Math.min(1, dt * 4); cam.position.set(Math.sin(t / 9000) * 1.2 * (1 - zk), 5.4 - zk * 1.6, 12.5 - zk * 4.3); cam.lookAt(0, 1.7 - zk * 0.4, 0); }
       if (worm) { a += dt * 0.55; const R = 2.4; worm.update(Math.cos(a) * R, 1.21, Math.sin(a) * R, Math.atan2(-Math.sin(a), Math.cos(a)), 1, t / 1000, dt); }
       motes.rotation.y += dt * 0.02; rays.forEach((m, i) => m.material.opacity = 0.16 + Math.sin(t / 2000 + i) * 0.05);
       r.render(scene, cam);
@@ -2679,7 +2733,7 @@ const lair = (() => {
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-  return { setWorm, show(v) { active = v; host.style.display = v ? '' : 'none'; } };
+  return { setWorm, show(v) { active = v; host.style.display = v ? '' : 'none'; }, zoom(v) { zoomed = v; } };
 })();
 
 // =====================================================================
@@ -3936,7 +3990,7 @@ let view = 'home';
 const PAGE_TITLE = { battles: 'bl.title', create: 'bc.title', den: 'nav.den', missions: 'mi.title', chests: 'ch.title', friends: 'nav.friends', top: 'nav.top', help: 'nav.help', settings: 'nav.settings', ranks: 'nav.ranks' };
 function go(p, silent) {
   const L = $('lair'); p = p || 'home'; view = p;
-  L.classList.remove('v-home', 'v-den', 'v-page', 'pick');
+  L.classList.remove('v-home', 'v-den', 'v-page', 'pick'); lair.zoom(false);
   for (const pn of document.querySelectorAll('#lair .pane')) pn.hidden = true;
   if (p === 'home') { L.classList.add('v-home'); renderHome(); }
   else if (p === 'den') { L.classList.add('v-den'); renderGarage(); }
@@ -3955,9 +4009,9 @@ document.getElementById('lair').addEventListener('click', (e) => { const b = e.t
 function openPick(k) {
   kind = k; sel = null; oSel = undefined; $('dMsg').textContent = '';
   document.querySelectorAll('.kt').forEach((x) => x.classList.toggle('on', x.dataset.k === k));
-  $('lair').classList.add('pick'); $('p-den').hidden = false; renderDen(); sfx('click');
+  $('lair').classList.add('pick'); $('p-den').hidden = false; lair.zoom(true); renderDen(); sfx('click');
 }
-function closePick() { $('lair').classList.remove('pick'); $('p-den').hidden = true; renderGarage(); sfx('click'); }
+function closePick() { lair.zoom(false); $('lair').classList.remove('pick'); $('p-den').hidden = true; renderGarage(); sfx('click'); }
 $('denClose').onclick = closePick;
 for (const t of document.querySelectorAll('.gt')) t.onclick = () => (t.dataset.go ? go(t.dataset.go) : openPick(t.dataset.k));
 const weaponWS = (W) => Math.round((W.dps || dmgAvg(W) / ((W.reload || 1) + (W.chargeT || 0))) * 1.2);
@@ -4001,6 +4055,15 @@ function renderTop() {
   if (view === 'home') renderHome(); else if (view === 'den' && !$('lair').classList.contains('pick')) renderGarage();
 }
 
+$('carL').onclick = () => { $('items').scrollLeft -= $('items').clientWidth * 0.8; };
+$('carR').onclick = () => { $('items').scrollLeft += $('items').clientWidth * 0.8; };
+new MutationObserver(() => { const c = $('items').querySelector('.sel'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }).observe($('items'), { childList: true });
+addEventListener('keydown', (e) => {
+  if (!$('lair') || !$('lair').classList.contains('pick') || battle || e.target.tagName === 'INPUT') return;
+  const tabs = [...document.querySelectorAll('#p-den .kt')], i = tabs.findIndex((t) => t.classList.contains('on'));
+  if (e.code === 'KeyQ' || e.code === 'KeyE') { tabs[(i + (e.code === 'KeyE' ? 1 : tabs.length - 1)) % tabs.length].click(); e.preventDefault(); }
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { const it = [...$('items').children], j = it.findIndex((x) => x.classList.contains('sel')); const n = it[Math.max(0, Math.min(it.length - 1, j + (e.code === 'ArrowRight' ? 1 : -1)))]; if (n && n !== it[j]) n.click(); e.preventDefault(); }
+});
 for (const b of document.querySelectorAll('.kt')) b.onclick = () => { kind = b.dataset.k; sel = null; oSel = undefined; $('dMsg').textContent = ''; document.querySelectorAll('.kt').forEach((x) => x.classList.toggle('on', x === b)); renderDen(); sfx('click'); };
 const BODY_ICON = { swift: 'a-dash', hunter: 'i-worm', titan: 'a-burrow' };
 function renderDen() {
@@ -4009,11 +4072,13 @@ function renderDen() {
   $('items').classList.remove('cols', 'outfits'); $('dStats').hidden = false; $('dBtn').hidden = false;
   const cat = kind === 'body' ? BODIES : WEAPONS, owned = kind === 'body' ? p.bodies : p.weapons, eq = p[kind];
   if (!sel) sel = eq;
-  $('items').innerHTML = Object.entries(cat).map(([id, it]) => `<button class="item${id === sel ? ' sel' : ''}" data-id="${id}">${kind === 'body' ? `<svg><use href="#${BODY_ICON[id]}"/></svg>` : wIcon(id)}<b>${esc(it.name)}</b>
+  $('items').innerHTML = Object.entries(cat).map(([id, it]) => `<button class="item${id === sel ? ' sel' : ''}" data-id="${id}"><b>${esc(it.name)}</b><span class="ii">${kind === 'body' ? `<svg><use href="#${BODY_ICON[id]}"/></svg>` : wIcon(id)}</span>
     <small>${id === eq ? `<span class="eq">${tr('equipped')}</span>` : owned.includes(id) ? tr('owned') : DEW + it.price.toLocaleString('hy-AM')}</small></button>`).join('');
   for (const b of $('items').children) b.onclick = () => { sel = b.dataset.id; renderDen(); sfx('click'); };
   const it = cat[sel];
   $('dName').textContent = it.name; $('dDesc').textContent = it.desc;
+  { const ws = kind === 'body' ? bodyWS : weaponWS, mx = Math.max(...Object.values(cat).map(ws)); $('dLvl').textContent = 'WS ' + ws(it).toLocaleString('en-US'); $('dLvI').style.width = (ws(it) / mx) * 100 + '%'; }
+  $('dExtra').innerHTML = denChip('outfit') + denChip(kind === 'body' ? 'weapon' : 'body');
   const stats = kind === 'body'
     ? [[tr('st.hp'), it.hp, 3000, it.hp.toLocaleString('en-US')], [tr('st.speed'), it.speed, 9, it.speed.toFixed(1)], [tr('st.turn'), it.turn, 3.3, it.turn.toFixed(1)]]
       .concat(Object.entries(it.res || {}).map(([w, v]) => [tr('st.res', { w: WEAPONS[w].name }), v * 100, 30, '−' + Math.round(v * 100) + '%']))
@@ -4022,12 +4087,20 @@ function renderDen() {
   if (it.full) stats.push([tr('st.full'), it.full, 70, it.full + ' ' + tr('unit.m')]);
   $('dStats').innerHTML = stats.map(([n, v, m, x]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><em>${x}</em></div>`).join('');
   const btn = $('dBtn'); $('dMsg').textContent = '';
-  if (sel === eq) { btn.textContent = tr('equippedBtn'); btn.disabled = true; } else if (owned.includes(sel)) { btn.textContent = tr('equip'); btn.disabled = false; }
-  else { btn.innerHTML = `${tr('buy')} · <svg class="dewi"><use href="#i-dew"/></svg> ${it.price.toLocaleString('hy-AM')}`; btn.disabled = false; }
+  btn.classList.remove('buy');
+  if (sel === eq) { btn.textContent = '✓ ' + tr('equippedBtn'); btn.disabled = true; } else if (owned.includes(sel)) { btn.textContent = tr('equip'); btn.disabled = false; }
+  else { btn.classList.add('buy'); btn.innerHTML = `${tr('buy')} · <svg class="dewi"><use href="#i-dew"/></svg> ${it.price.toLocaleString('hy-AM')}`; btn.disabled = false; }
   const b = kind === 'body' ? sel : p.body, w = kind === 'weapon' ? sel : p.weapon;
   lair.setWorm(b, w, wormColor(p), p.outfit); $('wName').textContent = BODIES[b].name + ' · ' + WEAPONS[w].name;
 }
 let oSel;
+// what the worm wears / carries right now, shown as small chips (like Tanki's protection module)
+function denChip(k) {
+  const p = api.profile;
+  if (k === 'outfit') { const o = outfitOk(p.outfit) ? p.outfit : null; return `<div class="dchip"><span class="ci">${o ? `<img src="${OUTFIT_IMG[OUTFIT_IDS.indexOf(o)]}" alt="">` : '<svg><use href="#i-worm"/></svg>'}</span><div><small>${tr('kt.outfit')}</small><b>${esc(o ? tr('of.' + o) : tr('of.none'))}</b></div></div>`; }
+  if (k === 'weapon') return `<div class="dchip"><span class="ci">${wIcon(p.weapon)}</span><div><small>${tr('kt.weapon')}</small><b>${esc(WEAPONS[p.weapon].name)}</b></div></div>`;
+  return `<div class="dchip"><span class="ci"><svg><use href="#${BODY_ICON[p.body]}"/></svg></span><div><small>${tr('kt.body')}</small><b>${esc(BODIES[p.body].name)}</b></div></div>`;
+}
 function renderOutfits() {
   const p = api.profile, cur = outfitOk(p.outfit) ? p.outfit : null, lvl = rankOf(p.xp).level - 1;
   if (oSel === undefined) oSel = cur;
@@ -4039,8 +4112,9 @@ function renderOutfits() {
       return `<button class="oc${oSel === id ? ' sel' : ''}${ok ? '' : ' lock'}" data-o="${id}"><span class="oimg"><img src="${OUTFIT_IMG[k]}" alt="" draggable="false">${ok ? '' : `<i class="olk">${rankBadge(rk, 's')}</i>`}</span><b>${esc(tr('of.' + id))}</b>${cur === id ? `<small class="eq">${tr('equipped')}</small>` : ok ? '' : `<small>${esc(RANKS[rk][1])}</small>`}</button>`; }).join('');
   for (const b of $('items').children) b.onclick = () => { oSel = b.dataset.o || null; sfx('click'); $('dMsg').textContent = ''; renderOutfits(); };
   $('dName').textContent = oSel ? tr('of.' + oSel) : tr('of.none'); $('dDesc').textContent = tr('of.desc');
+  $('dLvl').textContent = tr('kt.outfit'); $('dLvI').style.width = '100%'; $('dExtra').innerHTML = denChip('weapon') + denChip('body'); $('dBtn').classList.remove('buy');
   const btn = $('dBtn');
-  if (oSel === cur) { btn.textContent = tr('equippedBtn'); btn.disabled = true; }
+  if (oSel === cur) { btn.textContent = '✓ ' + tr('equippedBtn'); btn.disabled = true; }
   else if (unlocked(oSel)) { btn.textContent = tr('of.wear'); btn.disabled = false; }
   else { btn.textContent = tr('of.locked', { r: RANKS[OUTFIT_RANK[OUTFIT_IDS.indexOf(oSel)]][1] }); btn.disabled = true; }
   lair.setWorm(p.body, p.weapon, wormColor(p), oSel); $('wName').textContent = (oSel ? tr('of.' + oSel) + ' · ' : '') + BODIES[p.body].name + ' · ' + WEAPONS[p.weapon].name;
