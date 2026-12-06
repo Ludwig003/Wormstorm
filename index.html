@@ -390,6 +390,9 @@
 :root{--bg:#0f1a0e;--panel:rgba(18,28,16,.82);--panel2:rgba(34,46,26,.9);--line:#5b4a2e;--bronze:#c8a064;--bronze2:#8a6a3a;--ink:#f3efe2;--mute:#b9b79c;
  --moss:#9bd04a;--hp:#d8403a;--en:#3ec6d8;--dew:#8fe8ff;--bad:#ff7a64}
 *{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0}
+input,select,textarea{font-size:max(16px,1em)}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Armenian",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--moss);outline-offset:2px}
@@ -520,20 +523,23 @@ input{-webkit-user-select:text;user-select:text}
 }
 /* phones in portrait */
 @media (max-width:760px) and (orientation:portrait){
- #lair{display:flex;flex-direction:column;gap:10px;overflow:auto;padding:0 10px 14px}#lair>*{flex-shrink:0;align-self:stretch}.tb{order:-1}.stagehole{display:none}
+ #lair{display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:0 10px calc(10px + env(safe-area-inset-bottom))}#lair>*{flex-shrink:0;align-self:stretch}.tb{order:-1}.stagehole{display:none}
  .tb{flex-wrap:wrap;min-height:0;margin:0 -10px;padding-top:env(safe-area-inset-top)}
  .tbc{width:46px;min-height:56px}.tb{flex-wrap:wrap;padding-right:env(safe-area-inset-right)}.tbc svg{width:24px;height:24px}.tbc.rport .rb{--rs:40px}.tbc .badge{top:4px;right:2px}
  .prog{flex:1 1 100px;min-width:0;padding:6px 8px}#uRank{display:none}.pt span:last-child{display:none}.pl b{font-size:15px}
  .tbmid{order:10;flex-basis:100%;border-top:1px solid rgba(216,176,112,.22);padding:4px 0}.toplogo{display:none}.tbtitle{font-size:22px}#lair.v-home .tbmid{display:none}
  .tbcur{order:11;flex-direction:row;flex-basis:100%;justify-content:center;gap:24px;border-top:1px solid rgba(216,176,112,.22);padding:6px}.cur{min-width:0;font-size:16px}
  #tbSet{border-left:0}
- #lair.v-home::before{content:"";display:block;flex:none;height:30vh}
- .side{order:2;padding:0}.play{min-height:110px}.play b{font-size:42px}
+ #lair.v-home::before,#lair.v-den::before{content:"";display:block;flex:1 1 auto;min-height:12vh;order:1}
+ .side{order:2;padding:0;overflow:visible;max-height:none}.play{min-height:96px}.play b{font-size:40px}
  .side{display:grid;grid-template-columns:1fr 1fr;gap:6px}.play,.minis{grid-column:1/-1}.nav{font-size:15px;min-height:48px;background:rgba(10,16,8,.78);border:1px solid var(--line);gap:10px}.nav svg{width:26px;height:26px}
- .hcards{order:3;padding:0;overflow:visible;max-height:none}
- #lair.v-den::before{content:"";display:block;flex:none;height:28vh}
- .gs{order:3;margin:0}.gtiles{order:2;margin:0}.gt{min-height:118px}.gbar{order:4;grid-template-columns:repeat(4,minmax(0,1fr))}
- #p-den{order:2}.pane{max-height:none;overflow:visible}
+ .hcards{display:none!important}
+ .gs{order:2;margin:0;padding:8px 12px}.gs .gsr,.gs .gsn{display:none}.gsh{border:0;margin:0;padding:0}.gsh b{font-size:20px}.gsh em{font-size:30px}
+ .gtiles{order:3;margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.gt{min-height:96px;padding:6px}.gt b{font-size:11px}.gt small{font-size:10px}.gtimg{min-height:48px}.gtimg img{max-height:56px}.gtimg svg{width:40px;height:40px}.gtimg .cbx{width:52px;height:44px}
+ .gbar{order:4;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.gb{padding:4px 2px}.gb svg{width:20px;height:20px}.gb b{font-size:13px}.gb small{display:none}
+ #lair.v-den.pick::before{flex:0 0 18vh}#lair.v-den.pick .gs,#lair.v-den.pick .gbar{display:none}
+ #p-den{order:3;flex:1 1 0;min-height:0;overflow:auto}
+ #lair.v-page .pane:not(#p-den){order:2;flex:1 1 0;min-height:0;overflow:auto;width:100%;margin:0}
  .wname{display:none!important}
 }
 </style>
@@ -806,6 +812,30 @@ input{-webkit-user-select:text;user-select:text}
     <h2 class="title" data-t="nav.ranks"></h2><p class="d" id="rkDesc"></p>
     <div class="rk" id="rkList"></div>
   </main>
+  <main class="pane frame bl" id="p-battles" hidden>
+    <div class="bltabs" id="blTabs"></div>
+    <div class="blbody"><div class="bllist" id="blList"></div><aside class="blside" id="blSide"></aside></div>
+    <div class="blbar">
+      <button class="btn" data-p="create"><span>+</span> <span data-t="bc.title"></span></button>
+      <div class="blcode"><input id="blCode" maxlength="5" data-tp="fr.code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn ghost" id="blJoin" data-t="fr.joinBtn"></button></div>
+      <div class="msg" id="blMsg"></div>
+    </div>
+  </main>
+  <main class="pane frame bl" id="p-create" hidden>
+    <div class="bltabs" id="bcTabs"></div>
+    <div class="blbody"><div class="bllist" id="bcMaps"></div>
+      <aside class="blside bcside">
+        <div class="bcname" id="bcName"></div>
+        <div class="bcinfo" id="bcInfo"></div>
+        <div class="bcopt"><span>🔒 <span data-t="bc.private"></span></span><i class="tg on"></i></div>
+        <div class="bcopt"><span>🤖 <span data-t="bc.bots"></span></span><i class="tg on"></i></div>
+        <div class="bcopt"><span>🍄 <span data-t="bc.food"></span></span><i class="tg on"></i></div>
+        <p class="bcnote" data-t="bc.note"></p>
+        <div class="msg" id="bcMsg"></div>
+        <button class="btn bcgo" id="bcStart" data-t="bc.start"></button>
+      </aside>
+    </div>
+  </main>
   <main class="pane frame" id="p-settings" hidden>
     <h2 class="title" data-t="nav.settings"></h2>
     <div class="setg"><span data-t="lang"></span><div class="langs" data-langs></div></div>
@@ -877,7 +907,82 @@ input{-webkit-user-select:text;user-select:text}
 @media(max-width:560px){.frow{grid-template-columns:minmax(0,1fr)}}
 @media (max-height:540px){.bigcode{font-size:34px;margin:4px 0 8px}.friends{margin:8px 0}}
 @media (max-height:540px){.mbox{padding:14px}.mbox h2{font-size:22px}.sub{margin-bottom:8px}.maplist{gap:6px}.mapc{padding:6px;grid-template-columns:56px minmax(0,1fr) auto}.mapc .sw{width:56px;height:40px}.mapc b{font-size:16px}.rgrid{margin:8px 0}.rgrid div{padding:8px}.rgrid b{font-size:20px}}
+/* play menu */
+.pmenu{background:rgba(4,8,4,.82);padding:clamp(10px,3vw,40px)}
+.pmgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:min(1100px,100%);height:min(78vh,620px)}
+.pmc{position:relative;overflow:hidden;border:2px solid rgba(200,154,80,.45);border-radius:16px;background:#111a0c;color:#f4e6c0;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .12s,border-color .12s}
+.pmc:hover,.pmc:focus-visible{border-color:#ffd27a;transform:translateY(-2px)}
+.pmc:active{transform:scale(.98)}
+.pmart{position:absolute;inset:0}.pmart svg{width:100%;height:100%;display:block}
+.pmart .rb{position:absolute;right:6%;top:50%;transform:translateY(-58%);--rs:clamp(70px,15vh,150px);width:var(--rs);height:var(--rs);filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+.pmart .rb img{width:100%;height:100%;object-fit:contain}
+.pmc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.82))}
+.pmc b,.pmc small{position:relative;z-index:1;padding:0 clamp(10px,2vw,22px)}
+.pmc b{font-family:"Noto Serif Armenian",serif;font-size:clamp(18px,3.2vw,34px);font-weight:900;text-transform:uppercase;letter-spacing:.5px;text-shadow:0 2px 6px #000}
+.pmc small{font-size:clamp(11px,1.3vw,14px);color:#d6c9a0;padding-bottom:clamp(8px,1.6vw,18px)}
+.pmc.q{border-color:#7fc24a}.pmc.c{border-color:#4f8de0}.pmc.f{border-color:#c89a50}
+.pmx{position:fixed;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--bronze);background:rgba(0,0,0,.55);color:#f4e6c0;font-size:28px;line-height:1;cursor:pointer;z-index:2}
+/* battle list + creation */
+#lair.v-page #p-battles.pane,#lair.v-page #p-create.pane{width:100%;max-width:none;display:flex;flex-direction:column;gap:8px;padding:10px}
+.bltabs{display:flex;gap:6px;flex-wrap:wrap}
+.bltabs .bt{border:1px solid rgba(200,154,80,.4);background:rgba(0,0,0,.3);color:#d6c9a0;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer;text-transform:uppercase;font-size:13px}
+.bltabs .bt.on{background:linear-gradient(#c89a50,#8a6428);color:#1a1206;border-color:#ffd27a}
+.bltabs .bt i{font-style:normal;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 7px;margin-left:4px;color:#fff}
+.blbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,30vw,340px);gap:10px}
+.bllist{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(180px,22vw,260px),1fr));gap:10px;align-content:start;overflow:auto;padding:2px}
+.fc{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:2px solid rgba(200,154,80,.3);background:#111;color:#f4e6c0;cursor:pointer;padding:0;text-align:left}
+.fc svg{position:absolute;inset:0;width:100%;height:100%}
+.fc.on{border-color:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.35)}
+.fc.full{opacity:.55}
+.fc .fn{position:absolute;left:8px;top:6px;font-weight:900;font-size:clamp(13px,1.5vw,17px);text-shadow:0 1px 4px #000}
+.fc .fm{position:absolute;right:8px;top:6px;font-size:11px;font-weight:800;background:rgba(0,0,0,.5);border-radius:6px;padding:2px 6px}
+.fc .fb{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:6px;padding:5px 8px;background:rgba(0,0,0,.6);font-size:12px;white-space:nowrap;overflow:hidden}
+.fc .fb>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.fc .fv{color:#ffd27a;font-weight:800}.fc .fp{font-weight:900}
+.blside{background:rgba(0,0,0,.3);border:1px solid rgba(200,154,80,.3);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0}
+.sdh b{display:block;font-size:20px;font-family:"Noto Serif Armenian",serif}.sdh small{color:#b9ad88}
+.vsh{display:flex;align-items:center;justify-content:center;gap:12px;font-size:20px}.vsh .b{color:#5aa0ff}.vsh .r{color:#ff6a5a}.vsh span{font-size:13px;color:#b9ad88}
+.vs2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tcol{display:flex;flex-direction:column;gap:4px;border-top:3px solid}.tcol.b{border-color:#3a7ad8}.tcol.r{border-color:#d84a3a}
+.plist{display:flex;flex-direction:column;gap:4px}
+.pr{background:rgba(255,255,255,.06);border-radius:6px;padding:5px 8px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr.e{color:#6f6a58;font-size:11px;letter-spacing:1px}.pr.bot{color:#9fb88a}.tcol.b .pr.h{color:#8cc0ff}.tcol.r .pr.h{color:#ff9a8a}
+.bnote{font-size:12px;color:#9fb88a;margin:0}
+.sdb{margin-top:auto}.jb2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.blside .jb{width:100%;font-weight:900;white-space:nowrap;padding:9px 6px;font-size:14px}.jb.b{background:linear-gradient(#4f8de0,#2a5aa8);color:#fff}.jb.r{background:linear-gradient(#e0604f,#a8322a);color:#fff}
+.blbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.blcode{display:flex;gap:6px}.blcode input{width:110px;text-transform:uppercase;letter-spacing:3px;font-weight:800;text-align:center}
+.blbar .msg{flex:1;min-width:120px}
+.bcname{font-family:"Noto Serif Armenian",serif;font-size:22px;font-weight:900}
+.bcinfo{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:#d6c9a0}
+.bcopt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.tg{flex:none;width:38px;height:22px;border-radius:11px;background:#3a3a30;position:relative;transition:background .15s}
+.tg::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#ddd;transition:left .15s}
+.tg.on{background:#6aae2a}.tg.on::after{left:19px}.tg.lock{opacity:.6}
+.bcnote{font-size:12px;color:#b9ad88;margin:0}
+.sdb{position:sticky;bottom:-10px;background:linear-gradient(transparent,rgba(12,18,9,.95) 30%);padding-top:8px}
+.blcode input{background:rgba(0,0,0,.4);color:#f4e6c0;border:1px solid rgba(200,154,80,.5);border-radius:10px;padding:8px}.blcode input::placeholder{color:#8a8068;letter-spacing:1px;font-size:11px}
+.bcgo{margin-top:auto;width:100%;font-size:22px;font-weight:900;padding:12px;background:linear-gradient(#8ad04a,#4a8a1a);color:#0e1a06;border-color:#c8f08a;letter-spacing:2px}
+@media (orientation:portrait),(max-width:640px){
+ .pmgrid{grid-template-columns:1fr;height:auto;max-height:86vh}.pmc{min-height:clamp(96px,19vh,170px)}
+ .blbody{grid-template-columns:1fr;overflow:auto}.bllist{overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fc .fb{font-size:10px;padding:4px 6px}.fc .fn{font-size:12px}.sdb{position:static;background:none}.blside{overflow:visible}
+}
+@media (max-height:540px) and (orientation:landscape){
+ .pmgrid{height:calc(100vh - 28px)}.pmc b{font-size:20px}.pmart .rb{--rs:22vh}
+ #lair.v-page #p-battles.pane,#lair.v-page #p-create.pane{padding:6px;gap:6px}
+ .bltabs .bt{padding:5px 10px;font-size:12px}.bllist{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+ .blside{padding:7px;gap:4px}.sdb{bottom:-7px}.blside .jb{padding:6px 4px;font-size:12px}.pr{padding:2px 6px;font-size:11px}.vs2{gap:4px}.tcol{gap:3px}.vsh{font-size:16px}.sdh b{font-size:16px}.pr{padding:3px 6px;font-size:12px}.bcname{font-size:17px}.bcgo{font-size:17px;padding:8px}
+}
 </style>
+<div class="modal pmenu" id="playMenu" hidden>
+  <div class="pmgrid">
+    <button class="pmc q" data-pm="quick"><span class="pmart" id="pmArtQ"></span><b data-t="pm.quick"></b><small data-t="pm.quickD"></small></button>
+    <button class="pmc l" data-pm="list"><span class="pmart" id="pmArtL"></span><b data-t="bl.title"></b><small id="pmListN"></small></button>
+    <button class="pmc c" data-pm="ctf"><span class="pmart" id="pmArtC"></span><b data-t="pm.ctf"></b><small data-t="pm.ctfD"></small></button>
+    <button class="pmc f" data-pm="create"><span class="pmart" id="pmArtF"></span><b data-t="bc.title"></b><small data-t="pm.createD"></small></button>
+  </div>
+  <button class="pmx" id="pmClose" aria-label="close">×</button>
+</div>
 <div class="modal" id="arenas" hidden>
   <div class="mbox frame">
     <h2 class="title" data-t="ar.title"></h2>
@@ -1277,6 +1382,14 @@ const TX = {
   'fight': ['ՄԱՐՏ', 'В БОЙ', 'BATTLE'], 'nav.den': ['Բույն', 'Логово', 'Den'], 'nav.missions': ['Առաջադրանքներ', 'Задания', 'Missions'], 'nav.chests': ['Արկղեր', 'Сундуки', 'Chests'],
   'nav.top': ['Վարկանիշ', 'Рейтинг', 'Ranking'],
   'nav.ranks': ['Պաշտոններ', 'Звания', 'Ranks'],
+  'pm.quick': ['Արագ մարտ', 'Быстрый бой', 'Quick battle'], 'pm.quickD': ['Անմիջապես մտիր ամենաաշխույժ դաշտը', 'Сразу в самое живое поле', 'Jump into the liveliest field'],
+  'pm.ctf': ['Դրոշի գրավում', 'Захват флага', 'Capture the flag'], 'pm.ctfD': ['Արագ թիմային մարտ 5×5', 'Быстрый командный бой 5×5', 'Quick 5×5 team battle'],
+  'pm.createD': ['Փակ դաշտ ընկերների համար՝ կոդով', 'Закрытое поле для друзей по коду', 'A private field for friends, by code'], 'pm.listN': ['Հիմա խաղում են՝ {n}', 'Сейчас играют: {n}', 'Playing now: {n}'],
+  'bl.title': ['Մարտերի ցանկ', 'Список боёв', 'Battle list'], 'bc.title': ['Ստեղծել դաշտ', 'Создать поле', 'Create field'],
+  'bl.empty': ['Դատարկ', 'Пусто', 'Empty'], 'bl.slot': ['ԱԶԱՏ', 'СВОБОДНО', 'EMPTY'], 'bl.join': ['Միանալ մարտին', 'Войти в бой', 'Join battle'],
+  'bl.joinBlue': ['Կապույտների հետ', 'За синих', 'Join blue'], 'bl.joinRed': ['Կարմիրների հետ', 'За красных', 'Join red'],
+  'bc.private': ['Փակ դաշտ (կոդով)', 'Закрытое поле (по коду)', 'Private (by code)'], 'bc.bots': ['Բոտերը լրացնում են տեղերը', 'Боты заполняют места', 'Bots fill empty slots'], 'bc.food': ['Սնունդ և ոսկի դաշտում', 'Еда и золото на поле', 'Food and gold on the field'],
+  'bc.note': ['«Սկսել»-ից հետո կստանաս 5 նիշանոց կոդ․ ուղարկիր ընկերներիդ, որ միանան։', 'После «Старт» получишь код из 5 знаков — отправь друзьям.', 'After Start you get a 5-character code — send it to your friends.'], 'bc.start': ['ՍԿՍԵԼ', 'СТАРТ', 'START'],
   'nav.settings': ['Կարգավորումներ', 'Настройки', 'Settings'], 'set.sound': ['Ձայն', 'Звук', 'Sound'], 'set.account': ['Հաշիվ', 'Аккаунт', 'Account'], 'set.openHelp': ['Բացել', 'Открыть', 'Open'],
   'gs.sup': ['Պաշարներ', 'Припасы', 'Supplies'], 'gs.note': ['WS-ը ցույց է տալիս քո որդի ուժը՝ զենք, մարմին և պաշարներ։ Հագուստը միայն տեսք է։', 'WS — сила твоего червя: оружие, тело и припасы. Наряд — только внешний вид.', 'WS shows your worm’s power: weapon, body and supplies. Outfits are looks only.'],
   'rk.desc': ['Հավաքիր XP մարտերում ու բարձրացիր պաշտոնդ՝ Զինվորից մինչև Որդերի արքա։ Հիմա դու {r} ես, մինչև «{n}» մնաց {x} XP։', 'Собирай XP в боях и повышай звание — от Солдата до Короля червей. Сейчас ты {r}, до «{n}» осталось {x} XP.', 'Earn XP in battles and climb from Soldier to King of Worms. You are {r} now; {x} XP left to “{n}”.'],
@@ -3114,7 +3227,7 @@ async function enterLair() {
     $('fMsg').className = 'msg ok'; $('fMsg').textContent = tr('fr.invited');
   }
 }
-function renderStatus() { $('status').textContent = lobby.ch ? tr('st.online', { n: lobby.counts().online }) : sb ? tr('st.noconn') : tr('st.bots'); if (!$('arenas').hidden) { renderArenas(); renderInside(); } if (!$('p-friends').hidden) renderFriends(); }
+function renderStatus() { $('status').textContent = lobby.ch ? tr('st.online', { n: lobby.counts().online }) : sb ? tr('st.noconn') : tr('st.bots'); if (!$('arenas').hidden) { renderArenas(); renderInside(); } if (!$('p-battles').hidden) renderBattleList(); if (!$('p-friends').hidden) renderFriends(); }
 // ---------- friends ----------
 let friends = [], fdLoaded = false;
 async function loadFriends(quiet) {
@@ -3192,7 +3305,7 @@ function renderRanks() {
 }
 // ---------- hub navigation (home · den · pages) ----------
 let view = 'home';
-const PAGE_TITLE = { den: 'nav.den', missions: 'mi.title', chests: 'ch.title', friends: 'nav.friends', top: 'nav.top', help: 'nav.help', settings: 'nav.settings', ranks: 'nav.ranks' };
+const PAGE_TITLE = { battles: 'bl.title', create: 'bc.title', den: 'nav.den', missions: 'mi.title', chests: 'ch.title', friends: 'nav.friends', top: 'nav.top', help: 'nav.help', settings: 'nav.settings', ranks: 'nav.ranks' };
 function go(p, silent) {
   const L = $('lair'); p = p || 'home'; view = p;
   L.classList.remove('v-home', 'v-den', 'v-page', 'pick');
@@ -3201,7 +3314,7 @@ function go(p, silent) {
   else if (p === 'den') { L.classList.add('v-den'); renderGarage(); }
   else {
     L.classList.add('v-page'); const pn = $('p-' + p); if (pn) pn.hidden = false;
-    if (p === 'friends') loadFriends(); if (p === 'ranks') renderRanks(); if (p === 'top') renderLeader(); if (p === 'missions') renderMissions(); if (p === 'chests') renderChests();
+    if (p === 'friends') loadFriends(); if (p === 'ranks') renderRanks(); if (p === 'battles') { $('blMsg').textContent = ''; renderBattleList(); } if (p === 'create') { $('bcMsg').textContent = ''; renderCreate(); } if (p === 'top') renderLeader(); if (p === 'missions') renderMissions(); if (p === 'chests') renderChests();
   }
   $('tbTitle').textContent = p === 'home' ? '' : tr(PAGE_TITLE[p] || 'nav.' + p);
   L.scrollTop = 0; if (!silent) sfx('click');
@@ -3318,7 +3431,7 @@ async function renderLeader() {
 }
 $('sndBtn').onclick = () => { muted = !muted; $('sndBtn').textContent = tr(muted ? 'snd.off' : 'snd.on'); try { localStorage.setItem('wormstormMute', muted ? '1' : ''); } catch (e) {} };
 
-$('playBtn').onclick = () => { sfx('click'); $('fMsg').className = 'msg'; $('fMsg').textContent = ''; $('arenas').hidden = false; renderModes(); renderArenas(); renderPick(); renderInside(); };
+$('playBtn').onclick = () => { $('fMsg').className = 'msg'; $('fMsg').textContent = ''; openPlayMenu(); };
 $('arenaClose').onclick = () => { $('arenas').hidden = true; };
 let curMode = 'dm';
 function renderModes() {
@@ -3352,6 +3465,31 @@ function enterFullscreen() {
   return true;
 }
 function goFullscreen() { if (MOBILE) lockLandscape(); }
+// ---------- behave like an app: no pinch/double-tap zoom, no page scrolling or rubber-banding ----------
+(() => {
+  const stop = (e) => e.preventDefault();
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
+  document.addEventListener('dblclick', stop, { passive: false });
+  // a finger may scroll only inside a panel that really scrolls (lists, ranks); everything else stays put
+  const scroller = (el, dx, dy) => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (dy && /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true;
+      if (dx && /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return true;
+    }
+    return false;
+  };
+  let sx = 0, sy = 0;
+  document.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1) { e.preventDefault(); return; }
+    const t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy);
+    if (!scroller(e.target, dx > dy, dy >= dx)) e.preventDefault();
+  }, { passive: false });
+  addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].includes(e.key)) e.preventDefault(); });
+  document.addEventListener('contextmenu', (e) => { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
+})();
 // ---------- phones: turn the game sideways automatically ----------
 // Android/Chrome: fullscreen + orientation lock on the first tap. iPhone browsers can't rotate a page, so in battle they get a "turn your phone" hint.
 const isPortrait = () => innerHeight > innerWidth;
@@ -3411,7 +3549,7 @@ $('cbShare').onclick = async () => {
   try { if (navigator.share) { await navigator.share({ title: 'Wormstorm', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); $('cbMsg').textContent = tr('cb.copied'); } catch (e) { $('cbMsg').textContent = url; }
 };
-$('cbBack').onclick = () => { $('codebox').hidden = true; $('arenas').hidden = false; };
+$('cbBack').onclick = () => { $('codebox').hidden = true; };
 $('cbGo').onclick = () => { const code = $('cbCode').textContent; $('codebox').hidden = true; goFullscreen(); enterBattle(CODE_MAP[code[0]], code, CODE_MODE[code[1]]); };
 $('joinBtn').onclick = () => {
   const code = $('codeIn').value.trim().toUpperCase(); $('fMsg').textContent = '';
@@ -3420,11 +3558,96 @@ $('joinBtn').onclick = () => {
   const g = lobby.counts().priv[code]; if (g && g.n >= maxFor(CODE_MODE[code[1]])) { $('fMsg').textContent = tr('fr.full'); return; }
   goFullscreen(); enterBattle(CODE_MAP[code[0]], code, CODE_MODE[code[1]]);
 };
+// ---------- play menu → battle list / quick battle / field creation (Tanki-style) ----------
+let artN = 0;
+function mapArt(id) {
+  const m = MAPS[id], a = m.swatch[0], b = m.swatch[1], gid = 'ma' + (++artN);
+  const props = {
+    moss: `<rect x="18" y="52" width="70" height="12" rx="6" fill="#5a3a1e"/><ellipse cx="88" cy="58" rx="6" ry="6" fill="#c89a50"/><path d="M18 52q35-8 70 0" stroke="#6aa02a" stroke-width="4" fill="none"/>
+      <rect x="120" y="10" width="10" height="60" fill="#3a2a16"/><circle cx="125" cy="14" r="20" fill="#2e5a1e"/><path d="M40 0l20 70M70 0l10 70" stroke="#ffe7a0" stroke-width="7" opacity=".14"/>`,
+    shroom: `<rect x="40" y="34" width="9" height="34" fill="#efe2c8"/><ellipse cx="44" cy="34" rx="26" ry="14" fill="#c8321c"/><circle cx="36" cy="30" r="3" fill="#fff"/><circle cx="50" cy="27" r="2.5" fill="#fff"/>
+      <rect x="112" y="44" width="7" height="24" fill="#efe2c8"/><ellipse cx="115" cy="44" rx="18" ry="10" fill="#e0a040"/><ellipse cx="80" cy="30" rx="60" ry="10" fill="#fff" opacity=".1"/>`,
+    roots: `<path d="M0 40q40 20 60 0t70 10 40-20" stroke="#4a3020" stroke-width="9" fill="none"/><path d="M10 80q30-30 60-10t60-20" stroke="#3a2618" stroke-width="7" fill="none"/>
+      <circle cx="40" cy="58" r="5" fill="${b}"/><circle cx="118" cy="50" r="4" fill="${b}"/><circle cx="90" cy="70" r="3" fill="${b}"/><circle cx="40" cy="58" r="12" fill="${b}" opacity=".18"/>`,
+  }[id] || '';
+  return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}" stop-opacity=".55"/><stop offset=".55" stop-color="${a}"/><stop offset="1" stop-color="#0a0f08"/></linearGradient></defs>
+    <rect width="160" height="90" fill="url(#${gid})"/><ellipse cx="80" cy="92" rx="110" ry="30" fill="${a}"/>${props}</svg>`;
+}
+let blMode = 'dm', blSel = null, bcMode = 'dm', bcMap = 'moss';
+const blTabsList = () => [['dm', MODES.dm.name], ['ctf', MODES.ctf.name]];
+function fieldInfo(mode, map) { return lobby.counts().maps[mode + ':' + map] || { n: 0, humans: [], hteams: [], bots: [], teams: [0, 0] }; }
+function renderBattleList() {
+  const online = !!lobby.ch, c = lobby.counts();
+  const cnt = (m) => Object.keys(MAPS).reduce((a, id) => a + ((c.maps[m + ':' + id] || {}).humans || []).length, 0);
+  $('blTabs').innerHTML = blTabsList().map(([m, n]) => `<button class="bt${m === blMode ? ' on' : ''}" data-m="${m}">${esc(n)} <i>${cnt(m)}</i></button>`).join('');
+  for (const b of $('blTabs').children) b.onclick = () => { blMode = b.dataset.m; blSel = null; sfx('click'); renderBattleList(); };
+  const mx = maxFor(blMode);
+  const ids = Object.keys(MAPS).sort((x, y) => fieldInfo(blMode, y).humans.length - fieldInfo(blMode, x).humans.length);
+  if (!blSel || !MAPS[blSel]) blSel = ids[0];
+  $('blList').innerHTML = ids.map((id) => {
+    const g = fieldInfo(blMode, id), full = g.n >= mx;
+    const vs = blMode === 'ctf' ? `<span class="fv">${g.teams[0] || 0} VS ${g.teams[1] || 0}</span>` : '';
+    return `<button class="fc${id === blSel ? ' on' : ''}${full ? ' full' : ''}" data-id="${id}">${mapArt(id)}
+      <span class="fn">${esc(MAPS[id].name)}</span>${blMode === 'ctf' ? '<span class="fm">⚑ CTF</span>' : '<span class="fm">DM</span>'}
+      <span class="fb"><span>${online ? (g.humans.length ? '👤 ' + g.humans.length : tr('bl.empty')) : tr('ar.botsWord')}</span>${vs}<span class="fp">${g.n}/${mx}</span></span></button>`;
+  }).join('');
+  for (const b of $('blList').children) b.onclick = () => { blSel = b.dataset.id; sfx('click'); renderBattleList(); };
+  // the selected field: who is inside and how to join
+  const g = fieldInfo(blMode, blSel), row = (n, cls = '') => `<div class="pr ${cls}">${n ? esc(n) : tr('bl.slot')}</div>`;
+  let body;
+  if (blMode === 'ctf') {
+    const col = (t) => { const hs = g.humans.filter((_, k) => g.hteams[k] === t); const list = hs.map((n) => row(n, 'h')); while (list.length < TEAM_SIZE) list.push(row('', 'e')); return list.join(''); };
+    body = `<div class="vsh"><b class="b">${g.teams[0] || 0}</b><span>VS</span><b class="r">${g.teams[1] || 0}</b></div><div class="vs2"><div class="tcol b">${col(0)}</div><div class="tcol r">${col(1)}</div></div>`;
+  } else {
+    const list = g.humans.map((n) => row(n, 'h')).concat(g.bots.map((n) => row(n, 'bot'))); while (list.length < Math.min(mx, 8)) list.push(row('', 'e'));
+    body = `<div class="vsh"><b>${g.n} / ${mx}</b><span>${tr('ar.people')}</span></div><div class="plist">${list.join('')}</div>`;
+  }
+  const bots = blMode === 'ctf' && g.bots.length ? `<p class="bnote">${tr('ar.bots', { n: g.bots.length })}</p>` : '';
+  const btns = blMode === 'ctf' ? `<div class="jb2"><button class="btn jb b" data-team="0">${tr('bl.joinBlue')}</button><button class="btn jb r" data-team="1">${tr('bl.joinRed')}</button></div>` : `<button class="btn jb" data-team="-1">${tr('bl.join')}</button>`;
+  $('blSide').innerHTML = `<div class="sdh"><b>${esc(MAPS[blSel].name)}</b><small>${esc(MODES[blMode].name)} · 5:00</small></div>${body}${bots}<div class="sdb">${btns}</div>`;
+  for (const b of $('blSide').querySelectorAll('.jb')) b.onclick = () => {
+    if (fieldInfo(blMode, blSel).n >= mx && lobby.ch) { $('blMsg').textContent = tr('ar.full'); return; }
+    goFullscreen(); enterBattle(blSel, null, blMode, +b.dataset.team);
+  };
+}
+$('blCode').oninput = () => { $('blCode').value = $('blCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('blMsg').textContent = ''; };
+$('blJoin').onclick = () => { $('codeIn').value = $('blCode').value; $('fMsg').textContent = ''; $('joinBtn').click(); $('blMsg').textContent = $('fMsg').textContent; };
+function renderCreate() {
+  $('bcTabs').innerHTML = blTabsList().map(([m, n]) => `<button class="bt${m === bcMode ? ' on' : ''}" data-m="${m}">${esc(n)}</button>`).join('');
+  for (const b of $('bcTabs').children) b.onclick = () => { bcMode = b.dataset.m; sfx('click'); renderCreate(); };
+  $('bcMaps').innerHTML = Object.keys(MAPS).map((id) => `<button class="fc${id === bcMap ? ' on' : ''}" data-id="${id}">${mapArt(id)}<span class="fn">${esc(MAPS[id].name)}</span><span class="fb"><span>${esc(MAPS[id].desc)}</span></span></button>`).join('');
+  for (const b of $('bcMaps').children) b.onclick = () => { bcMap = b.dataset.id; sfx('click'); renderCreate(); };
+  $('bcName').textContent = MAPS[bcMap].name;
+  $('bcInfo').innerHTML = `<span>👥 ${maxFor(bcMode)}</span><span>⏱ 5:00</span><span>${bcMode === 'ctf' ? '⚑ 3' : '☠ ∞'}</span>`;
+}
+document.querySelectorAll('#p-create .bcopt').forEach((o, k) => { if (!k) o.querySelector('.tg').classList.add('lock'); else o.onclick = () => o.querySelector('.tg').classList.toggle('on'); });
+$('bcStart').onclick = () => { pickMap = bcMap; curMode = bcMode; $('fMsg').textContent = ''; $('createBtn').click(); $('bcMsg').textContent = $('fMsg').textContent; };
+function quickBattle(mode) {
+  const c = lobby.counts(), mx = maxFor(mode);
+  const ids = Object.keys(MAPS).filter((id) => (fieldInfo(mode, id).n || 0) < mx);
+  ids.sort((x, y) => fieldInfo(mode, y).humans.length - fieldInfo(mode, x).humans.length || Math.random() - 0.5);
+  const id = ids[0] || Object.keys(MAPS)[Math.floor(Math.random() * 3)];
+  $('playMenu').hidden = true; goFullscreen(); enterBattle(id, null, mode);
+}
+function openPlayMenu() {
+  const c = lobby.counts(); let n = 0; for (const k in c.maps) n += (c.maps[k].humans || []).length;
+  $('pmListN').textContent = lobby.ch ? tr('pm.listN', { n }) : tr('ar.botsOnly');
+  if (!$('pmArtQ').firstChild) { $('pmArtQ').innerHTML = mapArt('moss') + rankBadge(0); $('pmArtL').innerHTML = mapArt('shroom') + rankBadge(5); $('pmArtC').innerHTML = mapArt('roots') + `<span class="rb"><img src="${OUTFIT_IMG[10]}" alt=""></span>`; $('pmArtF').innerHTML = mapArt('moss') + rankBadge(17); }
+  $('playMenu').hidden = false; sfx('click');
+}
+$('pmClose').onclick = () => { $('playMenu').hidden = true; };
+$('playMenu').onclick = (e) => { if (e.target === $('playMenu')) $('playMenu').hidden = true; };
+for (const b of document.querySelectorAll('.pmc')) b.onclick = () => {
+  const k = b.dataset.pm;
+  if (k === 'quick') return quickBattle('dm');
+  if (k === 'ctf') return quickBattle('ctf');
+  $('playMenu').hidden = true; go(k === 'list' ? 'battles' : 'create');
+};
 async function enterBattle(mapId, code = null, mode = 'dm', pref = -1) {
   const c = lobby.counts(), g = code ? c.priv[code] : c.maps[mode + ':' + mapId];
-  if (!code && lobby.ch && (g ? g.n : 0) >= maxFor(mode)) { $('arenaNote').textContent = tr('ar.full'); return; }
+  if (!code && lobby.ch && (g ? g.n : 0) >= maxFor(mode)) { $('arenaNote').textContent = tr('ar.full'); if ($('blMsg')) $('blMsg').textContent = tr('ar.full'); return; }
   const tc = (g && g.teams) || [0, 0], team = mode !== 'ctf' ? -1 : (pref === 0 || pref === 1) && tc[pref] < TEAM_SIZE ? pref : tc[0] < tc[1] ? 0 : tc[1] < tc[0] ? 1 : Math.random() < 0.5 ? 0 : 1;
-  $('arenas').hidden = true; $('loading').hidden = false;
+  $('arenas').hidden = true; $('playMenu').hidden = true; $('loading').hidden = false;
   let room = null;
   if (lobby.ch) {
     room = new Room(mapId, { id: api.profile.id, name: api.profile.username }, code ? 'wormstorm-priv-' + code : mode === 'ctf' ? 'wormstorm-ctf-' + mapId : null);
