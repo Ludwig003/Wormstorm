@@ -413,11 +413,129 @@ input{-webkit-user-select:text;user-select:text}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .loading .logoimg{width:150px;aspect-ratio:1;margin:0 auto 12px;animation:logoPulse 1.6s ease-in-out infinite}
 @keyframes logoPulse{50%{transform:scale(1.06)}}
-.toplogo{width:54px;height:54px;flex:none;cursor:pointer}
 .helplogo{width:120px;aspect-ratio:1;margin:0 auto 8px}
-@media (max-width:900px){.toplogo{display:none}}
 @media (max-height:520px){.logo-auth{width:84px;margin-bottom:2px}}
 .loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:var(--bg);font-family:"Noto Serif Armenian",serif;font-size:22px;color:var(--bronze);z-index:40}
+/* ===== lair: Tanki-style hub (home), Den (garage), Ranks and pages ===== */
+#lair{display:grid;grid-template-columns:minmax(250px,26vw) minmax(0,1fr) minmax(260px,25vw);grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding:0 16px 14px;pointer-events:none;
+ padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+#lair>*{pointer-events:auto}
+/* top bar */
+.tb{grid-column:1/-1;display:flex;align-items:stretch;min-height:74px;margin:0 -16px;padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(0px + env(safe-area-inset-left));
+ background:linear-gradient(180deg,rgba(10,16,8,.92),rgba(10,16,8,.72));border-bottom:1px solid rgba(216,176,112,.35);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.tbc{flex:none;width:84px;display:grid;place-items:center;background:none;border:0;border-right:1px solid rgba(216,176,112,.22);color:var(--ink);position:relative;cursor:pointer}
+.tbc svg{width:34px;height:34px}.tbc:hover{background:rgba(255,255,255,.05)}
+#tbHome{background:linear-gradient(135deg,rgba(240,190,60,.35),rgba(200,60,40,.25));color:#ffd46a}
+#tbHome .ic-back{display:none}#lair:not(.v-home) #tbHome .ic-back{display:block}#lair:not(.v-home) #tbHome .ic-home{display:none}#lair:not(.v-home) #tbHome{background:none;color:var(--ink)}
+.tbc .badge{top:10px;right:12px;transform:none}
+.tbc.rport{padding:8px}.tbc.rport .rb{--rs:56px}.tbc.rport:hover .rb{transform:scale(1.07)}.tbc.rport .rb{transition:transform .15s}
+.prog{flex:0 1 330px;min-width:0;display:grid;align-content:center;gap:4px;padding:0 18px}
+.pl{display:flex;align-items:center;gap:8px}.pl b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{display:none}
+#uRank{color:var(--bronze);font-size:13px;font-weight:700;white-space:nowrap;margin-left:auto}
+.tbmid{flex:1 1 auto;display:grid;place-items:center;min-width:0}
+.toplogo{width:64px;height:64px}.tbtitle{display:none;margin:0;font-family:"Noto Serif Armenian",serif;font-weight:900;font-size:clamp(24px,3.2vw,40px);letter-spacing:1px;color:#f4e6c0;text-shadow:0 2px 10px rgba(0,0,0,.6);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#lair:not(.v-home) .toplogo{display:none}#lair:not(.v-home) .tbtitle{display:block}
+.tbcur{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 14px}
+.cur{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;min-width:110px}.cur svg{width:18px;height:20px;color:#7ad0ff}.cur.keys svg{color:#f2c860}
+#tbSet{border-right:0;border-left:1px solid rgba(216,176,112,.22)}
+/* home: left menu */
+.side{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:6px;align-self:start;max-height:100%;overflow:auto;padding-top:6px}
+.play{position:relative;display:grid;place-items:center;gap:2px;min-height:clamp(110px,22vh,190px);border-radius:16px;border:2px solid rgba(240,220,150,.7);cursor:pointer;overflow:hidden;
+ background:linear-gradient(160deg,rgba(170,220,90,.92),rgba(70,130,40,.92) 60%,rgba(40,80,26,.95));box-shadow:0 6px 0 #26401a,0 0 40px rgba(160,230,90,.35);margin-bottom:10px;padding:10px}
+.play::before{content:"";position:absolute;inset:0;background:var(--logo) right -30px center/60% no-repeat;opacity:.18}
+.play b{position:relative;font-family:"Noto Serif Armenian",serif;font-size:clamp(34px,4.4vw,60px);font-weight:900;color:#f6ffd8;text-shadow:0 3px 0 #2a4a14,0 0 20px rgba(220,255,150,.6);letter-spacing:2px}
+.play small{position:relative;color:#eaffd0;font-weight:700;font-size:13px;text-shadow:0 1px 2px #000}
+.play:hover{filter:brightness(1.08)}.play:active{transform:translateY(2px)}
+.nav{position:relative;display:flex;align-items:center;gap:16px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:12px;color:#fff;font-weight:900;font-size:clamp(18px,2.1vw,28px);text-transform:uppercase;letter-spacing:.5px;text-shadow:0 2px 8px rgba(0,0,0,.8);cursor:pointer;min-height:52px}
+.nav svg{width:38px;height:38px;flex:none;color:#e8d7aa;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.nav:hover{background:rgba(0,0,0,.25)}.nav .badge{position:static;transform:none;margin-left:6px}
+.minis{display:flex;gap:10px;margin-top:8px;padding-left:6px}
+.mini{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(10,16,8,.7);color:#e8d7aa;font-size:24px;font-weight:900;display:grid;place-items:center;cursor:pointer}.mini svg{width:28px;height:28px}
+/* home: right cards */
+.hcards{grid-column:3;grid-row:2;display:flex;flex-direction:column;gap:12px;align-self:start;max-height:100%;overflow:auto;padding-top:6px}
+.hc{display:block;width:100%;text-align:left;border-radius:16px;border:1px solid var(--line);background:rgba(10,16,8,.82);color:var(--ink);padding:12px 14px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.hc:hover{border-color:var(--bronze)}
+.hc-rank{display:grid;justify-items:center;gap:4px;background:linear-gradient(160deg,rgba(130,70,200,.85),rgba(50,30,90,.9));border:2px solid #b088f0}
+.hc-rank .ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffd46a var(--p,0%),rgba(255,255,255,.12) 0)}
+.hc-rank .ring .rb{--rs:78px;border-radius:50%;overflow:hidden;background:#1a1030}.hc-rank .ring .rb img{object-fit:cover;object-position:50% 15%;transform:scale(1.2)}
+.hc-rank b{font-size:18px;font-weight:900;text-transform:uppercase;text-align:center}.hc-rank small{color:#e0d0ff;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.hch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hch b{font-size:17px;font-weight:900;text-transform:uppercase}.hch span{color:#ffd46a;font-weight:800}
+.hmi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
+.hmi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hmi em{font-style:normal;color:var(--mute);font-weight:700}.hmi.ok em{color:#9be07a}
+.hmi i{grid-column:1/-1;height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}.hmi i u{display:block;height:100%;background:linear-gradient(90deg,#9bd04a,#d8f080)}
+.hc-ch{background:linear-gradient(160deg,rgba(240,150,40,.9),rgba(170,70,20,.92));border:2px solid #ffc860;color:#fff}
+.hcch{display:flex;align-items:center;gap:12px}.hcch b{font-size:19px;font-weight:900;text-transform:uppercase;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+.cbx{width:64px;height:56px;flex:none}.cbx svg{width:100%;height:100%}
+.hckeys{display:flex;gap:8px;margin-top:8px}.hckeys span{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.3);border-radius:10px;padding:3px 9px;font-weight:900}.hckeys svg{width:18px;height:18px}
+/* den (garage) */
+.gs{grid-column:1;grid-row:2;align-self:start;border-radius:16px;border:1px solid var(--line);background:rgba(10,16,8,.85);padding:14px 16px;margin-top:6px}
+.gsh{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:6px;margin-bottom:4px}
+.gsh b{font-size:30px;font-weight:900;color:#9bf04a;letter-spacing:1px}.gsh em{font-style:normal;font-size:clamp(38px,4.4vw,60px);font-weight:900;color:#9bf04a;text-shadow:0 0 20px rgba(150,240,74,.45)}
+.gsr div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px}.gsr div span:last-child{color:#9bf04a;font-weight:800}
+.gsn{color:var(--mute);font-size:12px;margin:8px 0 0}
+.gtiles{grid-column:3;grid-row:2;align-self:start;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.gt{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:4px;min-height:150px;border-radius:14px;border:2px solid rgba(200,190,160,.35);background:rgba(10,16,8,.82);color:var(--ink);padding:10px;text-align:left;cursor:pointer}
+.gt:hover{border-color:var(--bronze);background:rgba(30,40,20,.9)}.gt b{font-size:15px;font-weight:900;text-transform:uppercase}.gt small{color:var(--mute);font-size:12px;font-weight:700}
+.gtimg{display:grid;place-items:center;min-height:80px}.gtimg img{max-width:100%;max-height:96px;border-radius:8px}.gtimg svg{width:72px;height:72px;color:#e8d7aa}.gtimg .cbx{width:90px;height:76px}
+.gbar{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.gb{display:grid;justify-items:center;gap:2px;border-radius:12px;border:1px solid var(--line);background:rgba(10,16,8,.85);padding:8px 4px}
+.gb svg{width:34px;height:34px}.gb b{font-size:20px;font-weight:900}.gb small{font-size:11px;color:var(--mute);text-align:center;line-height:1.1}
+#p-den{grid-column:3;grid-row:2;position:relative}
+.pclose{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;z-index:2}
+#p-den .ktabs{padding-right:48px}
+/* views */
+#lair:not(.v-home) .side,#lair:not(.v-home) .hcards{display:none}
+#lair:not(.v-den) .gs,#lair:not(.v-den) .gtiles,#lair:not(.v-den) .gbar{display:none}
+#lair.v-den.pick .gtiles{display:none}
+#lair:not(.v-den) #p-den{display:none}
+@media (max-height:540px) and (orientation:landscape){#lair.v-den.pick #p-den{grid-column:2/4}#lair.v-den.pick .gs{display:none}}
+#lair.v-page .pane:not(#p-den){grid-column:1/-1;grid-row:2/4;justify-self:center;width:min(1000px,100%);margin-top:6px}
+#lair.v-page #p-ranks.pane{width:100%}#p-ranks .rkc{width:clamp(150px,15vw,210px);min-height:min(58vh,440px)}#p-ranks .rb.l{--rs:clamp(110px,11vw,160px)}#p-ranks .rkc b{font-size:17px}#p-ranks .rkc em{font-size:26px}
+.pane{padding:18px;overflow:auto;max-height:100%;align-self:stretch}
+.setg{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08);font-weight:700}
+.setg .btn{margin:0;min-width:160px}
+.wname{position:absolute;left:50%;bottom:14vh;transform:translateX(-50%);font-family:"Noto Serif Armenian",serif;font-size:clamp(18px,2.4vw,28px);font-weight:900;color:#f4e6c0;text-shadow:0 2px 12px #000;pointer-events:none;white-space:nowrap}
+#lair:not(.v-home):not(.v-den) .wname,#lair.v-den .wname{display:none}
+/* phones in landscape */
+@media (max-height:540px) and (orientation:landscape){
+ #lair{grid-template-columns:minmax(180px,27vw) minmax(0,1fr) minmax(190px,26vw);gap:8px;padding:0 10px 8px;padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+ .tb{min-height:54px;margin:0 -10px}.tbc{width:58px}.tbc svg{width:26px;height:26px}.tbc.rport .rb{--rs:42px}.tbc .badge{top:4px;right:4px}
+ .prog{padding:0 10px;flex-basis:230px}.pl b{font-size:14px}#uRank{font-size:11px}.pbar{height:12px}.pbar em{line-height:10px;font-size:9px}.pt{font-size:10px}.pt span:last-child{display:none}
+ .toplogo{width:46px;height:46px}.cur{font-size:14px;min-width:80px}.cur svg{width:14px;height:16px}.tbcur{padding:0 8px;gap:2px}
+ .play{min-height:70px;margin-bottom:2px}.side{gap:2px}.play b{font-size:30px}.play small{font-size:11px}
+ .nav{font-size:16px;min-height:38px;padding:4px 8px;gap:10px}.nav svg{width:26px;height:26px}
+ .minis{display:none}
+ .hcards{gap:6px}.hc{padding:6px 10px}.hc-rank{grid-template-columns:auto 1fr;justify-items:start;align-items:center;column-gap:10px}.hc-rank .ring{width:52px;height:52px;grid-row:span 2}.hc-rank .ring .rb{--rs:42px}.hc-rank b{font-size:14px}.hmi{font-size:11px;padding:3px 0}.hch b{font-size:14px}.hch{margin-bottom:4px}.cbx{width:44px;height:38px}.hcch b{font-size:15px}
+ #hcMi .hmi:nth-child(n+3){display:none}
+ .gs{padding:8px 10px}.gsh b{font-size:20px}.gsh em{font-size:30px}.gsr div{font-size:12px;padding:4px 0}.gsn{display:none}
+ .gt{min-height:96px;padding:6px}.gt b{font-size:12px}.gtimg{min-height:50px}.gtimg img{max-height:58px}.gtimg svg{width:44px;height:44px}.gtimg .cbx{width:60px;height:50px}
+ .gb{padding:3px}.gb svg{width:22px;height:22px}.gb b{font-size:14px}.gb small{display:none}
+ .pane{padding:12px}.pane h2{font-size:21px}.pane p.d{font-size:13px;margin-bottom:8px}
+ .wname{bottom:8px;font-size:16px}
+ .ktabs{margin-bottom:8px}.kt{min-height:36px;padding:4px 10px}
+ .stat{grid-template-columns:96px minmax(0,1fr) 46px;font-size:12px;margin-bottom:4px}
+ .items{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));margin:8px 0;gap:6px}.item{min-height:70px;padding:5px}.item svg{width:24px;height:24px}.item b{font-size:12px}
+ .btn.wide{font-size:16px;min-height:42px;padding:8px}
+}
+/* phones in portrait */
+@media (max-width:760px) and (orientation:portrait){
+ #lair{display:flex;flex-direction:column;gap:10px;overflow:auto;padding:0 10px 14px}#lair>*{flex-shrink:0;align-self:stretch}.tb{order:-1}.stagehole{display:none}
+ .tb{flex-wrap:wrap;min-height:0;margin:0 -10px;padding-top:env(safe-area-inset-top)}
+ .tbc{width:46px;min-height:56px}.tb{flex-wrap:wrap;padding-right:env(safe-area-inset-right)}.tbc svg{width:24px;height:24px}.tbc.rport .rb{--rs:40px}.tbc .badge{top:4px;right:2px}
+ .prog{flex:1 1 100px;min-width:0;padding:6px 8px}#uRank{display:none}.pt span:last-child{display:none}.pl b{font-size:15px}
+ .tbmid{order:10;flex-basis:100%;border-top:1px solid rgba(216,176,112,.22);padding:4px 0}.toplogo{display:none}.tbtitle{font-size:22px}#lair.v-home .tbmid{display:none}
+ .tbcur{order:11;flex-direction:row;flex-basis:100%;justify-content:center;gap:24px;border-top:1px solid rgba(216,176,112,.22);padding:6px}.cur{min-width:0;font-size:16px}
+ #tbSet{border-left:0}
+ #lair.v-home::before{content:"";display:block;flex:none;height:30vh}
+ .side{order:2;padding:0}.play{min-height:110px}.play b{font-size:42px}
+ .side{display:grid;grid-template-columns:1fr 1fr;gap:6px}.play,.minis{grid-column:1/-1}.nav{font-size:15px;min-height:48px;background:rgba(10,16,8,.78);border:1px solid var(--line);gap:10px}.nav svg{width:26px;height:26px}
+ .hcards{order:3;padding:0;overflow:visible;max-height:none}
+ #lair.v-den::before{content:"";display:block;flex:none;height:28vh}
+ .gs{order:3;margin:0}.gtiles{order:2;margin:0}.gt{min-height:118px}.gbar{order:4;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #p-den{order:2}.pane{max-height:none;overflow:visible}
+ .wname{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -432,6 +550,13 @@ input{-webkit-user-select:text;user-select:text}
   <symbol id="w-bomb" viewBox="0 0 48 48"><path d="M8 26a16 12 0 0132 0z" fill="none" stroke="#f0d890" stroke-width="3"/><path d="M20 26v12h8V26" fill="none" stroke="#f0d890" stroke-width="3"/><circle cx="18" cy="19" r="2" fill="#f0d890"/><circle cx="29" cy="17" r="2" fill="#f0d890"/></symbol>
   <symbol id="w-thorn" viewBox="0 0 48 48"><path d="M10 38L36 12" stroke="#e8e0c8" stroke-width="3" stroke-linecap="round"/><path d="M36 12l-9 2 7 7z" fill="#e8e0c8"/><circle cx="10" cy="38" r="3" fill="#e8e0c8"/></symbol>
   <symbol id="a-burrow" viewBox="0 0 48 48"><ellipse cx="24" cy="34" rx="16" ry="6" fill="none" stroke="#e8dcc0" stroke-width="3"/><path d="M24 8v18m-6-6l6 6 6-6" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/><rect x="5" y="19.5" width="14" height="2" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm8.6 5.1l1.9 1.5-2 3.4-2.3-.9a8 8 0 01-2.2 1.3L15.6 21h-4l-.4-2.1a8 8 0 01-2.2-1.3l-2.3.9-2-3.4 1.9-1.5a8 8 0 010-2.6L4.7 9.5l2-3.4 2.3.9a8 8 0 012.2-1.3L11.6 3h4l.4 2.1a8 8 0 012.2 1.3l2.3-.9 2 3.4-1.9 1.5a8 8 0 010 2.6z" fill="currentColor" fill-rule="evenodd" transform="translate(-1.6 0)"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 12h10M18 12v4M21 12v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chest" viewBox="0 0 24 24"><path d="M3 10a5 5 0 015-5h8a5 5 0 015 5v2H3z" fill="currentColor" opacity=".75"/><rect x="3" y="12" width="18" height="8" rx="1.5" fill="currentColor"/><rect x="10" y="10" width="4" height="5" rx="1" fill="#1a120a"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 3h11a3 3 0 013 3v1h-4v12a3 3 0 01-3 3H6a3 3 0 01-3-3v-1h3z" fill="currentColor"/><path d="M8 8h6M8 12h6M8 16h4" stroke="#1a120a" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-4 3.2-6.6 7-6.6s7 2.6 7 6.6z"/><circle cx="17" cy="9" r="2.8" opacity=".75"/><path d="M15.6 13.6c3.4-.5 6.4 1.6 6.4 5.4h-4.4c0-2-.7-3.9-2-5.4z" opacity=".75"/></g></symbol>
   <symbol id="i-fs" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-fs-x" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -511,9 +636,6 @@ input{-webkit-user-select:text;user-select:text}
 
 <!-- ================= LAIR (main menu) ================= -->
 <style>
-#lair{display:grid;grid-template-columns:230px minmax(0,1fr) minmax(0,400px);grid-template-rows:auto minmax(0,1fr);gap:14px;padding:14px;pointer-events:none}
-#lair>*{pointer-events:auto}
-.top{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 14px;flex-wrap:wrap}
 .port{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#3a4a2a,#141c10);border:3px solid var(--bronze2);box-shadow:0 0 0 2px #2a1c0c,inset 0 0 10px #000}
 .port svg{width:36px;height:36px}
 .prog{flex:1 1 200px;max-width:480px;display:grid;gap:4px}
@@ -524,22 +646,11 @@ input{-webkit-user-select:text;user-select:text}
 .pbar i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:linear-gradient(180deg,#b6ea6a,#6a9a2a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:width .8s ease}
 .pbar em{position:absolute;inset:0;font-style:normal;font-size:11px;font-weight:800;line-height:16px;text-align:center;color:#fff;text-shadow:0 1px 2px #000}
 .pt{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute)}.pt span{white-space:nowrap}.pt span:last-child{text-align:right;color:#d8e8b8}
-.cur{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:18px;font-weight:800}
-.cur svg{width:16px;height:20px}
-.status{color:var(--mute);font-size:13px;margin-left:auto}
-.side{display:flex;flex-direction:column;gap:8px;padding:14px;align-self:start}
-.play{border:1px solid #f0d8a0;background:linear-gradient(180deg,#f2d690,#c08a3c);color:#2a1806;font-family:"Noto Serif Armenian",serif;font-weight:900;font-size:30px;border-radius:16px;padding:16px 10px;box-shadow:0 5px 0 #6b4618,0 0 34px rgba(255,200,110,.35);margin-bottom:8px}
-.play:hover{filter:brightness(1.07)}
-.nav{border:1px solid transparent;background:none;text-align:left;border-radius:10px;padding:10px 12px;font-weight:700;color:var(--mute);min-height:44px}
-.nav.on{background:rgba(255,255,255,.07);color:var(--ink);border-color:var(--line)}
-.stagehole{min-height:200px}
 .pane{padding:18px;overflow:auto;max-height:100%;align-self:stretch}
-@media(min-width:901px) and (min-height:541px){#lair.wide .stagehole{display:none}#lair.wide #p-ranks{grid-column:2/-1}#lair.wide .wname{display:none}}
 .rb{--rs:40px;flex:none;display:inline-grid;place-items:center;width:var(--rs);height:var(--rs);border-radius:24%;vertical-align:middle;
  background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--rc) 55%,#fff),var(--rc) 55%,color-mix(in srgb,var(--rc) 55%,#000));
  border:2px solid rgba(255,240,200,.45);box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 -3px 0 rgba(0,0,0,.25)}
 .rb{background:none;border:0;box-shadow:none;border-radius:0;height:calc(var(--rs) * 1.16)}.rb img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));-webkit-user-drag:none;user-select:none}.rb.s{--rs:22px;border-width:1px}.rb.l{--rs:118px;border-width:3px}
-.rport{padding:0;cursor:pointer;overflow:hidden}.rport{position:relative;transition:transform .15s,border-color .15s}.rport:hover{transform:scale(1.07);border-color:#f2d690}.port.rport .rb{position:absolute;inset:0;width:auto;height:auto;border-radius:50%;overflow:hidden}.port.rport .rb img{object-fit:cover;object-position:50% 12%;transform:scale(1.25);filter:none}
 .rk{display:flex;gap:10px;overflow-x:auto;padding:4px 6px 40px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .rkc{flex:none;width:156px;min-height:270px;scroll-snap-align:center;border-radius:12px;padding:14px 8px 12px;position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;
  background:linear-gradient(180deg,#3a4552 0%,#3e5446 55%,#34502e 100%);border:2px solid transparent}
@@ -570,9 +681,7 @@ input{-webkit-user-select:text;user-select:text}
 .tbl th{color:var(--mute);font-size:13px;font-weight:600}.tbl .n{text-align:right}
 .tbl tr.me td{color:var(--moss);font-weight:700}
 .help p{margin:0 0 10px}.help b{color:var(--bronze)}
-.side{overflow:auto}
-.nav{position:relative}.badge{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;border-radius:10px;background:#e0483a;color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 5px}
-.top-langs{margin:0}.top-langs .lg{min-height:34px;padding:2px 8px}
+.badge{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;border-radius:10px;background:#e0483a;color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 5px}
 .items.cols{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
 .items.outfits{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px}
 .oc{border:2px solid var(--line);background:rgba(0,0,0,.28);border-radius:12px;padding:4px 4px 6px;display:grid;justify-items:center;gap:2px;align-content:start;position:relative}
@@ -617,54 +726,50 @@ input{-webkit-user-select:text;user-select:text}
 @media (max-height:540px){.costage{height:120px}.cbox{width:120px}.chests .chest small{display:none}}
 .pkhelp{display:grid;gap:6px;margin:0 0 12px}.pkh{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center;background:rgba(0,0,0,.22);border-radius:10px;padding:5px 8px}.pkh svg{width:36px;height:36px}.pkh b{display:block;color:var(--ink)!important;font-size:14px}.pkh span{font-size:13px;color:var(--mute)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.wname{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);font-family:"Noto Serif Armenian",serif;font-size:clamp(20px,3vw,30px);font-weight:900;color:#f4e6c0;text-shadow:0 2px 12px #000;pointer-events:none;white-space:nowrap}
-@media(max-width:900px){
- #lair{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 34vh minmax(0,1fr);overflow:auto;gap:10px;padding:10px}
- .side{flex-direction:row;flex-wrap:wrap;padding:10px}.play{flex:1 1 100%;font-size:24px;padding:10px;margin:0}.nav{flex:1 1 30%;text-align:center;padding:8px;white-space:nowrap}.nav .badge{top:2px;right:2px;transform:none}
- .status{display:none}.wname{display:none}
- .pane{max-height:none}
-}
-@media (max-height:540px) and (orientation:landscape){
- #lair{grid-template-columns:150px minmax(0,1fr) minmax(0,330px);grid-template-rows:auto minmax(0,1fr);gap:8px;overflow:hidden;
-  padding:8px calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left))}
- .top{padding:5px 10px;gap:10px}.port{width:40px;height:40px;border-width:2px}.port svg{width:24px;height:24px}
- .pl b{font-size:15px}.lv{min-width:24px;height:24px;font-size:12px}.pbar{height:14px}.pbar em{line-height:12px;font-size:10px}.pt{font-size:11px}.prog{gap:2px}.cur{font-size:15px;padding:4px 10px}.ibtn{min-height:36px;padding:4px 10px}
- .side{flex-direction:column;flex-wrap:nowrap;padding:8px;gap:6px}.play{font-size:20px;padding:10px 6px;flex:none;margin:0 0 4px}
- .nav{flex:none;text-align:left;padding:6px 10px;min-height:38px;font-size:14px}
- .stagehole{min-height:0}.pane{padding:12px;max-height:100%}.pane h2{font-size:21px}.pane p.d{font-size:13px;margin-bottom:8px}
- .ktabs{margin-bottom:8px}.kt{min-height:36px;padding:4px 10px}
- .stat{grid-template-columns:96px minmax(0,1fr) 46px;font-size:12px;margin-bottom:4px}
- .items{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));margin:8px 0;gap:6px}.item{min-height:70px;padding:5px}.item svg{width:24px;height:24px}.item b{font-size:12px}
- .btn.wide{font-size:16px;min-height:42px;padding:8px}
- .wname{display:block;bottom:10px;font-size:18px}.status{display:none}
-}
 </style>
-<section id="lair" class="screen" hidden>
-  <header class="top frame">
-    <div class="logoimg toplogo" role="img" aria-label="Wormstorm"></div>
-    <button class="port rport" id="uBadge" data-tt="nav.ranks"></button>
+<section id="lair" class="screen v-home" hidden>
+  <header class="tb">
+    <button class="tbc" id="tbHome" data-tt="nav.top"><svg class="ic-home"><use href="#i-crown"/></svg><svg class="ic-back"><use href="#i-back"/></svg></button>
+    <button class="tbc" id="tbFriends" data-tt="nav.friends"><svg><use href="#i-people"/></svg><i class="badge" id="fdBadge" hidden></i></button>
+    <button class="tbc rport" id="uBadge" data-tt="nav.ranks"></button>
     <div class="prog" data-tt="prog.title">
       <div class="pl"><span class="lv" id="uLvl">1</span><b id="uName"></b><span id="uRank"></span></div>
       <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="pbar"><i id="xpFill"></i><em id="xpPct">0%</em></div>
       <div class="pt"><span id="xpText"></span><span id="xpNext"></span></div>
     </div>
-    <div class="cur" data-tt="dew"><svg><use href="#i-dew"/></svg><b id="uDew"></b></div>
-    <div class="status" id="status"></div>
-    <div class="langs top-langs" data-langs></div>
-    <button class="ibtn" id="sndBtn"></button>
-    <button class="ibtn" id="outBtn" data-t="logout"></button>
+    <div class="tbmid"><div class="logoimg toplogo" role="img" aria-label="Wormstorm"></div><h1 class="tbtitle" id="tbTitle"></h1></div>
+    <div class="tbcur"><div class="cur" data-tt="dew"><svg><use href="#i-dew"/></svg><b id="uDew"></b></div><div class="cur keys" data-tt="ch.title"><svg><use href="#i-key"/></svg><b id="uKeys"></b></div></div>
+    <button class="tbc" id="tbSet" data-tt="nav.settings"><svg><use href="#i-gear"/></svg></button>
   </header>
-  <nav class="side frame">
-    <button class="play" id="playBtn" data-t="fight"></button>
-    <button class="nav on" data-p="den" data-t="nav.den"></button>
-    <button class="nav" data-p="missions"><span data-t="nav.missions"></span><i class="badge" id="miBadge" hidden></i></button>
-    <button class="nav" data-p="chests"><span data-t="nav.chests"></span><i class="badge" id="chBadge" hidden></i></button>
-    <button class="nav" data-p="friends"><span data-t="nav.friends"></span><i class="badge" id="fdBadge" hidden></i></button>
-    <button class="nav" data-p="top" data-t="nav.top"></button>
-    <button class="nav" data-p="help" data-t="nav.help"></button>
+  <nav class="side">
+    <button class="play" id="playBtn"><b data-t="fight"></b><small id="status"></small></button>
+    <button class="nav" data-p="chests"><svg><use href="#i-chest"/></svg><span data-t="nav.chests"></span><i class="badge" id="chBadge" hidden></i></button>
+    <button class="nav" data-p="missions"><svg><use href="#i-scroll"/></svg><span data-t="nav.missions"></span><i class="badge" id="miBadge" hidden></i></button>
+    <button class="nav" data-p="den"><svg><use href="#i-worm"/></svg><span data-t="nav.den"></span></button>
+    <button class="nav" data-p="top"><svg><use href="#i-crown"/></svg><span data-t="nav.top"></span></button>
+    <button class="nav" data-p="settings"><svg><use href="#i-gear"/></svg><span data-t="nav.settings"></span></button>
+    <div class="minis"><button class="mini" data-p="help" data-tt="nav.help">?</button><button class="mini" data-p="friends" data-tt="nav.friends"><svg><use href="#i-people"/></svg></button><button class="mini" data-p="ranks" data-tt="nav.ranks"><svg><use href="#i-star"/></svg></button></div>
   </nav>
+  <aside class="hcards">
+    <button class="hc hc-rank" data-p="ranks"><span class="ring" id="hcRing"></span><b id="hcRankName"></b><small data-t="nav.ranks"></small></button>
+    <button class="hc hc-mi" data-p="missions"><div class="hch"><b data-t="mi.title"></b><span id="hcMiCount"></span></div><div id="hcMi"></div></button>
+    <button class="hc hc-ch" data-p="chests"><div class="hcch"><span class="cbx" id="hcChestArt"></span><b data-t="ch.title"></b></div><div class="hckeys" id="hcKeys"></div></button>
+  </aside>
+  <aside class="gs">
+    <div class="gsh"><b>WS</b><em id="gsTotal">0</em></div>
+    <div class="gsr" id="gsRows"></div>
+    <p class="gsn" data-t="gs.note"></p>
+  </aside>
+  <div class="gtiles" id="gTiles">
+    <button class="gt" data-k="outfit"><b data-t="kt.outfit"></b><span class="gtimg" id="gtOutfit"></span></button>
+    <button class="gt" data-k="weapon"><b data-t="kt.weapon"></b><span class="gtimg" id="gtWeapon"></span><small id="gtWeaponN"></small></button>
+    <button class="gt" data-k="body"><b data-t="kt.body"></b><span class="gtimg" id="gtBody"></span><small id="gtBodyN"></small></button>
+    <button class="gt" data-go="chests"><b data-t="ch.title"></b><span class="gtimg" id="gtChest"></span><small id="gtChestN"></small></button>
+  </div>
+  <div class="gbar" id="gBar"></div>
   <div class="stagehole"></div>
-  <main class="pane frame" id="p-den">
+  <main class="pane frame" id="p-den" hidden>
+    <button class="pclose" id="denClose" aria-label="close">×</button>
     <div class="ktabs"><button class="kt on" data-k="body" data-t="kt.body"></button><button class="kt" data-k="weapon" data-t="kt.weapon"></button><button class="kt" data-k="outfit" data-t="kt.outfit"></button></div>
     <h2 class="title" id="dName"></h2>
     <p class="d" id="dDesc"></p>
@@ -700,6 +805,13 @@ input{-webkit-user-select:text;user-select:text}
   <main class="pane frame wide" id="p-ranks" hidden>
     <h2 class="title" data-t="nav.ranks"></h2><p class="d" id="rkDesc"></p>
     <div class="rk" id="rkList"></div>
+  </main>
+  <main class="pane frame" id="p-settings" hidden>
+    <h2 class="title" data-t="nav.settings"></h2>
+    <div class="setg"><span data-t="lang"></span><div class="langs" data-langs></div></div>
+    <div class="setg"><span data-t="set.sound"></span><button class="btn" id="sndBtn"></button></div>
+    <div class="setg"><span data-t="set.account"></span><button class="btn ghost" id="outBtn" data-t="logout"></button></div>
+    <div class="setg"><span data-t="nav.help"></span><button class="btn ghost" data-p="help" data-t="set.openHelp"></button></div>
   </main>
   <main class="pane frame" id="p-help" hidden>
     <div class="logoimg helplogo" role="img" aria-label="Wormstorm"></div>
@@ -1160,6 +1272,8 @@ const TX = {
   'fight': ['ՄԱՐՏ', 'В БОЙ', 'BATTLE'], 'nav.den': ['Բույն', 'Логово', 'Den'], 'nav.missions': ['Առաջադրանքներ', 'Задания', 'Missions'], 'nav.chests': ['Արկղեր', 'Сундуки', 'Chests'],
   'nav.top': ['Վարկանիշ', 'Рейтинг', 'Ranking'],
   'nav.ranks': ['Պաշտոններ', 'Звания', 'Ranks'],
+  'nav.settings': ['Կարգավորումներ', 'Настройки', 'Settings'], 'set.sound': ['Ձայն', 'Звук', 'Sound'], 'set.account': ['Հաշիվ', 'Аккаунт', 'Account'], 'set.openHelp': ['Բացել', 'Открыть', 'Open'],
+  'gs.sup': ['Պաշարներ', 'Припасы', 'Supplies'], 'gs.note': ['WS-ը ցույց է տալիս քո որդի ուժը՝ զենք, մարմին և պաշարներ։ Հագուստը միայն տեսք է։', 'WS — сила твоего червя: оружие, тело и припасы. Наряд — только внешний вид.', 'WS shows your worm’s power: weapon, body and supplies. Outfits are looks only.'],
   'rk.desc': ['Հավաքիր XP մարտերում ու բարձրացիր պաշտոնդ՝ Զինվորից մինչև Որդերի արքա։ Հիմա դու {r} ես, մինչև «{n}» մնաց {x} XP։', 'Собирай XP в боях и повышай звание — от Солдата до Короля червей. Сейчас ты {r}, до «{n}» осталось {x} XP.', 'Earn XP in battles and climb from Soldier to King of Worms. You are {r} now; {x} XP left to “{n}”.'],
   'rk.max': ['Դու հասել ես ամենաբարձր պաշտոնին՝ {r}։ Ամբողջ արմատների աշխարհը քոնն է։', 'Ты достиг высшего звания — {r}. Весь подземный мир твой.', 'You reached the top rank — {r}. The whole underground is yours.'], 'nav.help': ['Ինչպես խաղալ', 'Как играть', 'How to play'],
   'kt.body': ['Մարմին', 'Тело', 'Body'], 'kt.weapon': ['Զենք', 'Оружие', 'Weapon'], 'kt.color': ['Գույն', 'Цвет', 'Colour'], 'kt.outfit': ['Հագուստ', 'Одежда', 'Outfit'],
@@ -2070,7 +2184,9 @@ const lair = (() => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     if (active) {
       const narrow = innerWidth < innerHeight;
-      if (narrow) { cam.position.set(Math.sin(t / 9000) * 1.2, 8, 19); cam.lookAt(0, 0.4, 0); } else { cam.position.set(Math.sin(t / 9000) * 1.2 + 3.2, 5.2, 11.5); cam.lookAt(3.2, 1.6, 0); }
+      // the worm sits in the middle column; on a portrait phone the view is shifted so it shows in the top third
+      if (narrow) { cam.position.set(Math.sin(t / 9000) * 1.2, 7.5, 17); cam.lookAt(0, 0.8, 0); const w = host.clientWidth, h = host.clientHeight; cam.setViewOffset(w, h, 0, h * 0.2, w, h); }
+      else { cam.clearViewOffset(); cam.position.set(Math.sin(t / 9000) * 1.2, 5.4, 12.5); cam.lookAt(0, 1.7, 0); }
       if (worm) { a += dt * 0.55; const R = 2.4; worm.update(Math.cos(a) * R, 1.21, Math.sin(a) * R, Math.atan2(-Math.sin(a), Math.cos(a)), 1, t / 1000, dt); }
       motes.rotation.y += dt * 0.02; rays.forEach((m, i) => m.material.opacity = 0.16 + Math.sin(t / 2000 + i) * 0.05);
       r.render(scene, cam);
@@ -2976,12 +3092,12 @@ function applyLang() {
   }
   $('sndBtn').textContent = tr(muted ? 'snd.off' : 'snd.on');
   $('pkHelp').innerHTML = Object.entries(PK).map(([k, v]) => `<div class="pkh"><svg><use href="#p-${k}"/></svg><div><b>${esc(v.name)}</b><span>${esc(v.desc)}</span></div></div>`).join('');
-  if (api.profile) { renderTop(); renderDen(); renderMissions(); renderChests(); renderBadges(); renderStatus(); renderFriends(); }
+  if (api.profile) { renderTop(); renderDen(); renderMissions(); renderChests(); renderBadges(); renderStatus(); renderFriends(); if (view !== 'den' || !$('lair').classList.contains('pick')) renderTop(); $('tbTitle').textContent = view === 'home' ? '' : tr(PAGE_TITLE[view] || 'nav.' + view); }
   if (!$('arenas').hidden) { renderModes(); renderArenas(); renderInside(); }
 }
 try { muted = localStorage.getItem('wormstormMute') === '1'; } catch (e) {}
 async function enterLair() {
-  show('lair'); applyLang();
+  show('lair'); go('home', true); applyLang();
   if (!lobby.ch && sb) { lobby.onChange = renderStatus; try { await lobby.join({ id: api.profile.id, name: api.profile.username }); } catch (e) { lobby.leave(); } }
   renderStatus(); loadFriends(true);
   const inv = new URLSearchParams(location.search).get('room');
@@ -3067,13 +3183,63 @@ function renderRanks() {
   $('rkList').innerHTML = RANKS.map((k, i) => `<div class="rkc ${i < cur ? 'got' : i === cur ? 'got cur' : 'lock'}"><b>${esc(k[1])}</b>${rankBadge(i, 'l')}<em><i>XP</i>${k[0].toLocaleString('en-US')}</em>${i === cur && r.next ? `<span class="nx"><i style="width:${Math.floor(r.frac * 100)}%"></i></span>` : ''}</div>`).join('');
   const c = $('rkList').children[cur]; if (c) requestAnimationFrame(() => { const l = $('rkList'); l.scrollLeft = c.offsetLeft - l.clientWidth / 2 + c.offsetWidth / 2; });
 }
-function showRanks() {
-  document.querySelectorAll('.nav').forEach((x) => x.classList.remove('on'));
-  for (const p of document.querySelectorAll('#lair .pane')) p.hidden = p.id !== 'p-ranks';
-  $('lair').classList.add('wide'); renderRanks(); sfx('click');
-  if (matchMedia('(max-width:900px)').matches) $('p-ranks').scrollIntoView({ behavior: 'smooth', block: 'start' });
+// ---------- hub navigation (home · den · pages) ----------
+let view = 'home';
+const PAGE_TITLE = { den: 'nav.den', missions: 'mi.title', chests: 'ch.title', friends: 'nav.friends', top: 'nav.top', help: 'nav.help', settings: 'nav.settings', ranks: 'nav.ranks' };
+function go(p, silent) {
+  const L = $('lair'); p = p || 'home'; view = p;
+  L.classList.remove('v-home', 'v-den', 'v-page', 'pick');
+  for (const pn of document.querySelectorAll('#lair .pane')) pn.hidden = true;
+  if (p === 'home') { L.classList.add('v-home'); renderHome(); }
+  else if (p === 'den') { L.classList.add('v-den'); renderGarage(); }
+  else {
+    L.classList.add('v-page'); const pn = $('p-' + p); if (pn) pn.hidden = false;
+    if (p === 'friends') loadFriends(); if (p === 'ranks') renderRanks(); if (p === 'top') renderLeader(); if (p === 'missions') renderMissions(); if (p === 'chests') renderChests();
+  }
+  $('tbTitle').textContent = p === 'home' ? '' : tr(PAGE_TITLE[p] || 'nav.' + p);
+  L.scrollTop = 0; if (!silent) sfx('click');
 }
-$('uBadge').onclick = showRanks;
+$('uBadge').onclick = () => go('ranks');
+$('tbHome').onclick = () => { if (view === 'home') go('top'); else if (view === 'den' && $('lair').classList.contains('pick')) closePick(); else go('home'); };
+$('tbFriends').onclick = () => go('friends');
+$('tbSet').onclick = () => go('settings');
+document.getElementById('lair').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b && !b.closest('.pane#p-den')) go(b.dataset.p); });
+function openPick(k) {
+  kind = k; sel = null; oSel = undefined; $('dMsg').textContent = '';
+  document.querySelectorAll('.kt').forEach((x) => x.classList.toggle('on', x.dataset.k === k));
+  $('lair').classList.add('pick'); $('p-den').hidden = false; renderDen(); sfx('click');
+}
+function closePick() { $('lair').classList.remove('pick'); $('p-den').hidden = true; renderGarage(); sfx('click'); }
+$('denClose').onclick = closePick;
+for (const t of document.querySelectorAll('.gt')) t.onclick = () => (t.dataset.go ? go(t.dataset.go) : openPick(t.dataset.k));
+const weaponWS = (W) => Math.round((W.dps || dmgAvg(W) / ((W.reload || 1) + (W.chargeT || 0))) * 1.2);
+const bodyWS = (B) => Math.round(B.hp * 0.4 + B.speed * 15);
+function renderHome() {
+  const p = api.profile; if (!p) return; const pr = normProfile(p), r = rankOf(p.xp);
+  $('hcRing').innerHTML = rankBadge(r.level - 1); $('hcRing').style.setProperty('--p', (r.next ? Math.floor(r.frac * 100) : 100) + '%');
+  $('hcRankName').textContent = r.name;
+  const ms = MISSIONS.map((x) => ({ x, st: missionState(pr, x) })).sort((a, b) => b.st.done - a.st.done || b.st.prog / b.st.goal - a.st.prog / a.st.goal);
+  const ready = ms.filter((m) => m.st.done).length; $('hcMiCount').textContent = ready ? '★ ' + ready : '';
+  $('hcMi').innerHTML = ms.slice(0, 3).map(({ x, st }) => `<div class="hmi${st.done ? ' ok' : ''}"><span>${esc(tr('mi.' + x.stat, { n: st.goal }))}</span><em>${st.done ? '✓' : st.prog + '/' + st.goal}</em><i><u style="width:${st.prog / st.goal * 100}%"></u></i></div>`).join('');
+  if (!$('hcChestArt').firstChild) $('hcChestArt').innerHTML = chestSVG('gold');
+  $('hcKeys').innerHTML = ['bronze', 'silver', 'gold'].map((k) => `<span><svg><use href="#k-${k}"/></svg>${pr.keys[k] || 0}</span>`).join('');
+  lair.setWorm(p.body, p.weapon, wormColor(p), p.outfit);
+}
+function renderGarage() {
+  const p = api.profile; if (!p) return; const pr = normProfile(p), W = WEAPONS[p.weapon], B = BODIES[p.body];
+  const sup = SUPPLY_KINDS.reduce((a, k) => a + (pr.supplies[k] || 0), 0) * 25, ws = [weaponWS(W), bodyWS(B), sup];
+  $('gsTotal').textContent = (ws[0] + ws[1] + ws[2]).toLocaleString('en-US').replace(/,/g, ' ');
+  $('gsRows').innerHTML = [[tr('kt.weapon') + ' · ' + W.name, ws[0]], [tr('kt.body') + ' · ' + B.name, ws[1]], [tr('gs.sup'), ws[2]], [tr('kt.outfit'), 0]].map(([n, v]) => `<div><span>${esc(n)}</span><span>+${v} WS</span></div>`).join('');
+  const ok = outfitOk(p.outfit) ? p.outfit : null;
+  $('gtOutfit').innerHTML = ok ? `<img src="${OUTFIT_IMG[OUTFIT_IDS.indexOf(ok)]}" alt="">` : '<svg><use href="#i-worm"/></svg>';
+  $('gtWeapon').innerHTML = `<svg><use href="#w-${p.weapon}"/></svg>`; $('gtWeaponN').textContent = W.name;
+  $('gtBody').innerHTML = `<svg><use href="#${BODY_ICON[p.body] || 'i-worm'}"/></svg>`; $('gtBodyN').textContent = B.name;
+  if (!$('gtChest').firstChild) $('gtChest').innerHTML = `<span class="cbx">${chestSVG('silver')}</span>`;
+  const keys = Object.values(pr.keys).reduce((a, b) => a + b, 0); $('gtChestN').textContent = tr('ch.keys', { n: keys });
+  $('gBar').innerHTML = SUPPLY_KINDS.map((k) => `<div class="gb"><svg><use href="#p-${k}"/></svg><b>${pr.supplies[k] || 0}</b><small>${esc(PK[k].name)}</small></div>`).join('') +
+    ['bronze', 'silver', 'gold'].map((k) => `<div class="gb"><svg><use href="#k-${k}"/></svg><b>${pr.keys[k] || 0}</b><small>${esc(tr('ch.' + k))}</small></div>`).join('');
+  lair.setWorm(p.body, p.weapon, wormColor(p), p.outfit); $('wName').textContent = '';
+}
 function renderTop() {
   const p = api.profile, r = rankOf(p.xp);
   $('uBadge').innerHTML = rankBadge(r.level - 1); if (!$('p-ranks').hidden) renderRanks();
@@ -3083,15 +3249,10 @@ function renderTop() {
   $('xpText').textContent = r.next ? `${p.xp.toLocaleString('hy-AM')} / ${r.next.toLocaleString('hy-AM')} XP` : `${p.xp.toLocaleString('hy-AM')} XP`;
   $('xpNext').textContent = r.next ? tr('xp.to', { n: (r.next - p.xp).toLocaleString('hy-AM'), r: RANKS[r.level][1] }) : tr('xp.max');
   $('uDew').textContent = p.dew.toLocaleString('hy-AM');
+  const pk = normProfile(p).keys; $('uKeys').textContent = Object.values(pk).reduce((a, b) => a + b, 0);
+  if (view === 'home') renderHome(); else if (view === 'den' && !$('lair').classList.contains('pick')) renderGarage();
 }
-for (const b of document.querySelectorAll('.nav')) b.onclick = () => {
-  document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('on', x === b));
-  for (const p of document.querySelectorAll('#lair .pane')) p.hidden = p.id !== 'p-' + b.dataset.p;
-  $('lair').classList.toggle('wide', b.dataset.p === 'ranks');
-  if (b.dataset.p === 'friends') loadFriends();
-  if (b.dataset.p === 'ranks') renderRanks();
-  if (b.dataset.p === 'top') renderLeader(); if (b.dataset.p === 'missions') renderMissions(); if (b.dataset.p === 'chests') renderChests(); sfx('click');
-};
+
 for (const b of document.querySelectorAll('.kt')) b.onclick = () => { kind = b.dataset.k; sel = null; oSel = undefined; $('dMsg').textContent = ''; document.querySelectorAll('.kt').forEach((x) => x.classList.toggle('on', x === b)); renderDen(); sfx('click'); };
 const BODY_ICON = { swift: 'a-dash', hunter: 'i-worm', titan: 'a-burrow' };
 function renderDen() {
@@ -3272,7 +3433,7 @@ async function endBattle() {
 }
 $('rOk').onclick = () => { $('result').hidden = true; renderTop(); renderDen(); renderBadges(); };
 
-loadAllOutfits().then(() => { if (api.profile && !battle && !$('lair').hidden) renderDen(); });
+loadAllOutfits().then(() => { if (api.profile && !battle && !$('lair').hidden) { if ($('lair').classList.contains('pick')) renderDen(); else renderTop(); } });
 (async () => {
   try { if (await api.restore()) { await afterLogin(); $('loading').hidden = true; return; } } catch (e) {}
   show('auth'); applyLang(); lair.setWorm('hunter', 'thorn', 0x8cc860); $('loading').hidden = true;
