@@ -2145,7 +2145,9 @@ function buildOutfitModel(parts) {
 function loadOutfit(id) {
   const k = OUTFIT_IDS.indexOf(id); if (k < 0) return Promise.resolve(null);
   if (!OUTFIT_MODEL[id]) OUTFIT_MODEL[id] = fetch('models/' + OUTFIT_FILES[k] + '.glb').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then((b) => { const m = buildOutfitModel(parseGLB(b)); OUTFIT_MODEL[id].ready = m; return m; }).catch(() => null);
+    .then((b) => { const dv = new DataView(b), jl = dv.getUint32(12, true), js = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, jl)));
+      if (js.images && js.images.length) return parseTexGLB(b).then((md) => { md.m.metalness = Math.min(0.5, md.m.metalness); md.m.normalMap = null; const m = { skin: md }; OUTFIT_MODEL[id].ready = m; return m; }); // a whole textured worm: skinned onto the body
+      const m = buildOutfitModel(parseGLB(b)); OUTFIT_MODEL[id].ready = m; return m; }).catch(() => null);
   return OUTFIT_MODEL[id];
 }
 // ---------- weapon 3D models (weapons/<id>.glb: vertex colours, barrel along +z, length 1, centred) ----------
@@ -2184,6 +2186,22 @@ function loadWeaponModel(id) {
 const weaponReady = (id) => WEAPON_MODEL[id] && WEAPON_MODEL[id].ready;
 const loadAllOutfits = () => Promise.all(OUTFIT_IDS.map(loadOutfit).concat(WEAPON_FILES.map(loadWeaponModel)));
 const outfitGeo = new Map();
+// a whole worm model (head at +z, lying along −z) fitted to a body's segment chain, each vertex tied to the two nearest segments
+const SKIN_GEO = new Map(), invisM = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+function skinGeo(md, n, sc, rs) {
+  const key = md.g.uuid + '|' + n + '|' + sc; if (SKIN_GEO.has(key)) return SKIN_GEO.get(key);
+  const src = md.g, P = src.attributes.position.array; src.computeBoundingBox(); const bb = src.boundingBox;
+  const sp = 0.46 * sc, L = rs[0] + (n - 1) * sp + rs[n - 1], s = L / (bb.max.z - bb.min.z), off = rs[0] - bb.max.z * s, cnt = P.length / 3;
+  const pos = new Float32Array(P.length), si = new Uint16Array(cnt * 4), sw = new Float32Array(cnt * 4);
+  for (let i = 0; i < cnt; i++) {
+    const z = P[i * 3 + 2] * s + off; pos[i * 3] = P[i * 3] * s; pos[i * 3 + 1] = (P[i * 3 + 1] - bb.min.y) * s; pos[i * 3 + 2] = z;
+    let t = -z / sp, k = Math.floor(t), f = t - k; if (t <= 0) { k = 0; f = 0; } if (k >= n - 1) { k = n - 1; f = 0; }
+    si[i * 4] = k; si[i * 4 + 1] = Math.min(n - 1, k + 1); sw[i * 4] = 1 - f; sw[i * 4 + 1] = f;
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', src.attributes.normal); if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv); g.setIndex(src.index);
+  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
+  SKIN_GEO.set(key, g); return g;
+}
 function pieceMesh(pc, cache, extraMats) {
   let g = cache && outfitGeo.get(pc); if (!g) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pc.pos, 3)); g.setIndex(pc.idx); g.computeVertexNormals(); outfitGeo.set(pc, g); }
   const a = pc.col[3], glow = /flame|fire|crystal|ice|halo|visor|led|orb|jewel|lens|slime|water/.test(pc.name);
@@ -2251,7 +2269,19 @@ function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = fal
 
 
   let extra = [];
-  if (MD && MD.full) { // a whole standing character replaces the head; the body keeps crawling behind it in the outfit colours
+  if (MD && MD.skin) { // a whole crawling worm model: skinned onto the segment chain, so it bends, wiggles and turns like the worm does
+    for (const x of [...head.children]) if (x.userData.eye) head.remove(x);
+    for (const sg of segs) { sg.m.material = invisM; sg.m.castShadow = false; for (const c of sg.m.children) if (c.material !== outlineM && c.material !== coatM) c.visible = false; }
+    const bones = []; for (let i = 0; i < n; i++) { const b = new T.Bone(); b.position.set(0, 0, -i * 0.46 * sc); group.add(b); bones.push(b); }
+    const mt = MD.skin.m.clone(); mt.skinning = true; extra.push(mt); armM.color.setHex(0xf6b21a); // little arms in the model's golden skin
+    const mesh = new T.SkinnedMesh(skinGeo(MD.skin, n, sc, segs.map((c) => c.r)), mt); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+    group.updateMatrixWorld(true); mesh.bind(new T.Skeleton(bones));
+    mesh.onBeforeRender = () => {
+      for (let i = 0; i < n; i++) { const c = segs[i], p = c.m.position, b = bones[i]; b.position.set(p.x, p.y - c.r, p.z);
+        if (i === 0) b.rotation.copy(head.rotation); else { const q = segs[i - 1].m.position; b.rotation.set(0, Math.atan2(q.x - p.x, q.z - p.z), 0); }
+        b.updateMatrixWorld(true); }
+    };
+  } else if (MD && MD.full) { // a whole standing character replaces the head; the body keeps crawling behind it in the outfit colours
     for (const x of [...head.children]) if (x.userData.eye) head.remove(x);
     segs[0].m.visible = false;
     const H = 2.9 * sc, hg = new T.Group(); hg.scale.setScalar(H); hg.position.set(0, -segs[0].r * 0.92, 0.05 * sc); head.add(hg);
