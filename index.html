@@ -677,7 +677,7 @@ input{-webkit-user-select:text;user-select:text}
 .stat em{font-style:normal;text-align:right;font-weight:700;white-space:nowrap}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin:14px 0}
 .item{border:2px solid var(--line);background:rgba(0,0,0,.28);border-radius:14px;padding:8px;text-align:center;display:grid;justify-items:center;gap:2px;min-height:96px}
-.item svg{width:34px;height:34px}
+.item svg{width:34px;height:34px}.item .wimg{width:76px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}.gtimg .wimg{width:120px;max-height:80px;object-fit:contain;border-radius:0}.sq .wic{display:grid;place-items:center}.sq .wimg{width:60px;height:44px;object-fit:contain}
 .item b{font-size:14px;line-height:1.2}.item small{color:var(--mute);font-size:12px;display:flex;align-items:center;gap:3px}
 .item small svg{width:10px;height:13px}
 .item.sel{border-color:var(--bronze);box-shadow:0 0 16px rgba(200,160,100,.3)}
@@ -1187,7 +1187,7 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="hud-r"><button class="ibtn ico" id="boardBtn" data-tt="b.board"><svg><use href="#i-people"/></svg><kbd class="pc-only">T</kbd></button><button class="ibtn ico" id="fsBtn" data-tt="b.fs"><svg><use href="#i-fs"/></svg><kbd class="pc-only">F11</kbd></button><button class="ibtn" id="exitBtn"><span data-t="b.exit"></span><kbd class="pc-only">Esc</kbd></button></div>
   <div class="feed" id="feed"></div>
   <div class="slots">
-    <button class="slot" id="sFire" data-ta="b.fire"><span class="sq"><svg id="sFireIcon"><use href="#w-acid"/></svg><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
+    <button class="slot" id="sFire" data-ta="b.fire"><span class="sq"><span id="sFireIcon" class="wic"><svg><use href="#w-acid"/></svg></span><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
     <button class="slot" id="sBurrow" data-ta="b.burrow"><span class="sq"><svg><use href="#a-burrow"/></svg><span class="cd"></span><span class="k">Q</span></span><span class="pips"><i></i><i></i><i></i></span></button>
   </div>
   <div class="dmgs" id="dmgs"></div>
@@ -1930,7 +1930,9 @@ function loadOutfit(id) {
   return OUTFIT_MODEL[id];
 }
 // ---------- weapon 3D models (weapons/<id>.glb: vertex colours, barrel along +z, length 1, centred) ----------
-const WEAPON_FILES = ['spore'], WEAPON_MODEL = {};
+const WEAPON_FILES = ['spore', 'spore_fx'], WEAPON_MODEL = {};
+const WEAPON_IMG = { spore: 'weapons/spore.webp' };
+const wIcon = (id) => WEAPON_IMG[id] ? `<img class="wimg" src="${WEAPON_IMG[id]}" alt="">` : `<svg><use href="#w-${id}"/></svg>`;
 // a textured glTF (positions, normals, uv, index; baseColor / metallicRoughness / normal textures embedded) → one shared geometry + material
 function parseTexGLB(buf) {
   const dv = new DataView(buf), jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 20 + jl + 8;
@@ -1953,7 +1955,7 @@ function parseTexGLB(buf) {
 }
 function loadWeaponModel(id) {
   if (!WEAPON_MODEL[id]) WEAPON_MODEL[id] = fetch('weapons/' + id + '.glb').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then(parseTexGLB).then((md) => { md.m.metalness = 0.5; WEAPON_MODEL[id].ready = md; return md; }) // the game has no reflection map: full metal would look black.catch(() => null);
+    .then(parseTexGLB).then((md) => { md.m.metalness = id === 'spore_fx' ? 0 : 0.5; if (id === 'spore_fx') { md.m.transparent = true; md.m.depthWrite = false; md.m.emissive = new T.Color(0x3a8a10); md.m.emissiveMap = md.m.map; } WEAPON_MODEL[id].ready = md; return md; }) // the game has no reflection map: full metal would look black.catch(() => null);
   return WEAPON_MODEL[id];
 }
 const weaponReady = (id) => WEAPON_MODEL[id] && WEAPON_MODEL[id].ready;
@@ -1992,18 +1994,34 @@ function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = fal
   const MD = outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready;
   // the weapon is held at the worm's right side (screen right from the behind camera), a pair of little arms grips it
   const GM = weaponReady(weaponId), gun = new T.Group(), gi = GM ? new T.Mesh(GM.g, GM.m) : buildGun(weaponId, W.color);
-  if (GM) { gi.scale.setScalar(1.5); gi.position.set(0, 0.36, 0.36); gi.castShadow = true; } else { gi.scale.setScalar(1.3); gi.position.set(0, 0, -0.25); }
+  if (GM) { gi.scale.setScalar(1.5); gi.position.set(0, 0.36, 0.36); gi.castShadow = true; } else { gi.scale.setScalar(1.3); gi.position.set(0, -0.12, -0.25); }
   gun.add(gi);
+  const extraFx = [];
   const FULL = MD && MD.full, HELD = FULL ? { x: -0.78, y: 0.42, z: 0.45 } : { x: -0.72, y: -0.16, z: 0.22 };
   gun.position.set(HELD.x * sc, HELD.y * sc, HELD.z * sc); gun.scale.setScalar(sc); head.add(gun);
   const armM = new T.MeshStandardMaterial(Object.assign({}, ex, { color: base.clone() }));
-  if (!FULL) { const h2 = GM ? [0, 0.26, 0.8] : [0, -0.02, 0.6];
-    for (const [from, to] of [[[-0.46, -0.2, 0.05], [HELD.x, HELD.y, HELD.z]], [[-0.4, -0.3, 0.3], [HELD.x + h2[0], HELD.y + h2[1], HELD.z + h2[2]]]]) {
+  const hand = (at, wrap) => { // a little cartoon hand: palm + three curled fingers + thumb, wrapped around the grip / barrel
+    const h = new T.Group(); h.position.copy(at);
+    const palm = new T.Mesh(G.sph, armM); palm.scale.set(0.11, 0.1, 0.12); palm.position.set(0.07, 0, 0); h.add(palm);
+    for (let i = 0; i < 3; i++) { const f = new T.Mesh(G.sph, armM); f.scale.set(0.06, 0.045, 0.085); if (wrap === 'grip') f.position.set(-0.08, 0.07 - i * 0.065, 0.05); else f.position.set(-0.06 + i * 0.07, 0.06, -0.12 + i * 0.002); h.add(f); }
+    const th = new T.Mesh(G.sph, armM); th.scale.set(0.045, 0.045, 0.08); th.position.set(wrap === 'grip' ? 0.03 : 0.12, wrap === 'grip' ? 0.11 : 0.07, 0.06); h.add(th);
+    h.scale.setScalar(sc); for (const c of h.children) c.castShadow = true; return h;
+  };
+  if (!FULL) { const h2 = GM ? [0, 0.2, 0.8] : [0, -0.08, 0.6];
+    [[[-0.46, -0.2, 0.05], [HELD.x + 0.06, HELD.y, HELD.z], 'grip'], [[-0.4, -0.3, 0.3], [HELD.x + h2[0] + 0.05, HELD.y + h2[1] - 0.08, HELD.z + h2[2]], 'barrel']].forEach(([from, to, wrap]) => {
       const c = new T.CatmullRomCurve3([new T.Vector3(...from), new T.Vector3((from[0] + to[0]) / 2 - 0.05, Math.min(from[1], to[1]) - 0.1, (from[2] + to[2]) / 2), new T.Vector3(...to)].map((v) => v.multiplyScalar(sc)));
-      const arm = new T.Mesh(new T.TubeGeometry(c, 8, 0.08 * sc, 7, false), armM); arm.castShadow = true; head.add(arm);
-      const hand = new T.Mesh(G.sph, armM); hand.scale.setScalar(0.12 * sc); hand.position.copy(c.getPointAt(1)); head.add(hand);
-    }
+      const arm = new T.Mesh(new T.TubeGeometry(c, 8, 0.075 * sc, 7, false), armM); arm.castShadow = true; head.add(arm);
+      head.add(hand(c.getPointAt(1), wrap));
+    });
   }
+  // the spray cloud from the 3D model: lives in the gun's own frame, so it starts right at the muzzle
+  const FX = weaponId === 'spore' && GM && weaponReady('spore_fx');
+  let cloud = null; if (FX) { cloud = new T.Mesh(FX.g, FX.m.clone()); cloud.material.opacity = 0; cloud.visible = false; gi.add(cloud); extraFx.push(cloud.material); }
+  // slime coating when hit by spores
+  const coatM = new T.MeshStandardMaterial({ color: 0x8cff2a, emissive: 0x2a7a00, emissiveIntensity: 0.6, roughness: 0.08, metalness: 0, transparent: true, opacity: 0, depthWrite: false });
+  const coats = segs.map((sg, i) => { const c = new T.Mesh(G.sph, coatM); c.scale.setScalar(1.08); c.position.y = 0.04; c.visible = false; sg.m.add(c); return c; });
+  if (MD) { const c = new T.Mesh(G.sph, coatM); c.scale.set(0.75 * sc, 0.9 * sc, 0.75 * sc); c.position.y = 0.2 * sc; c.visible = false; head.add(c); coats.push(c); }
+
 
   let extra = [];
   if (MD && MD.full) { // a whole standing character replaces the head; the body keeps crawling behind it in the outfit colours
@@ -2026,7 +2044,10 @@ function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = fal
   const allM = [m1, m2, band, armM].concat(extra);
   const spacing = 0.46 * sc;
   return {
-    group, segs, head, gun, sc, mats: allM, held: HELD, baseCols: allM.map((m) => m.color.clone()),
+    group, segs, head, gun, sc, mats: allM, held: HELD, cloud,
+    slime(v) { coatM.opacity = Math.min(0.78, v * 0.78); for (const c of coats) c.visible = v > 0.01; },
+    spray(on, dt, t) { if (!cloud) return; const m = cloud.material; m.opacity = Math.max(0, Math.min(0.95, m.opacity + (on ? 7 : -5) * dt)); cloud.visible = m.opacity > 0.01;
+      if (cloud.visible) { const k = (on ? 1.45 : 0.9) + Math.sin(t * 23) * 0.1; cloud.scale.set(1 + Math.sin(t * 31) * 0.08, 1 + Math.sin(t * 27 + 1) * 0.08, k); cloud.position.z = -0.48 * (k - 1); cloud.rotation.z = Math.sin(t * 9) * 0.25; } }, baseCols: allM.map((m) => m.color.clone()),
     place(x, z, f) { for (let i = 0; i < n; i++) segs[i].p.set(x - Math.sin(f) * i * spacing, segs[i].r, z - Math.cos(f) * i * spacing); },
     update(x, y, z, face, move, time, dt) {
       const h = segs[0]; h.p.set(x, y + h.r, z);
@@ -2554,8 +2575,9 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   function fire(e, dt) {
     const W = e.W; if (!e.alive || e.burrow > 0) return;
     if (e.weapon === 'spore') {
-      if (e.fireHeld && e.fuel > 0.02) {
-        e.fuel = Math.max(0, e.fuel - dt * 0.33); e.flameT = 0.15; e.flTick = (e.flTick || 0) - dt;
+      if (e.fuel <= 0.01) e.fuelLock = true; else if (e.fuel >= 0.25) e.fuelLock = false;
+      if (e.fireHeld && e.fuel > 0.01 && !e.fuelLock) {
+        e.fuel = Math.max(0, e.fuel - dt / 4); e.flameT = 0.15; e.flTick = (e.flTick || 0) - dt;
         if (e.flTick <= 0) { e.flTick = 0.1; send({ t: 'fl', id: e.id });
           for (const o of ents.values()) {
             if (o === e || !hittable(o) || !foe(e, o)) continue;
@@ -2564,7 +2586,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
               if (d < W.range && Math.abs(angDiff(aimA(e), Math.atan2(dx, dz))) < W.cone && rayObs(e.x, e.z, dx / (d + c.r), dz / (d + c.r), d) >= d - 0.5) { hit(o, W.dps * 0.1, e.id); break; }
             }
           } }
-      } else e.fuel = Math.min(1, e.fuel + dt * 0.25);
+      } else e.fuel = Math.min(1, e.fuel + dt / 5);
       return;
     }
     if (e.charge > 0) { e.charge -= dt; if (e.charge <= 0) thornShot(e); return; }
@@ -2948,7 +2970,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   el.oncontextmenu = (ev) => ev.preventDefault();
 
   // HUD
-  $('sFireIcon').innerHTML = `<use href="#w-${me.weapon}"/>`;
+  $('sFireIcon').innerHTML = wIcon(me.weapon);
   $('hinfo').innerHTML = `<b>${esc(MAP.name)}</b> · ${code ? tr('h.code', { c: esc(code) }) : room ? tr('h.online') : tr('h.bots')} · <span id="hcnt"></span> · <span id="hsc"></span>`;
   $('deadmsg').hidden = true; $('board').hidden = true;
   const slotCd = [...document.querySelectorAll('#battle .slot .cd')], slotPips = [...document.querySelectorAll('#battle .slot .pips')].map((p) => [...p.children]);
@@ -3054,7 +3076,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       if (pw && Math.random() < 0.35) burst(e.x, 1.2 * e.B.scale, e.z, Math.random() < 0.5 ? 0xffb030 : 0xff5a1a, 1, 1, 1.2, 0.5, -0.3, 0.8);
       if (fxOn(e, 'speed') && e.move > 0.2) { const tl = e.worm.segs[e.worm.segs.length - 1].p; burst(tl.x, tl.y, tl.z, 0xffd23a, 1, 0.6, 0.3, 0.6, 0, 0.7); }
       e.label.position.set(e.x, 2.3 * e.B.scale + 0.6, e.z); e.label.userData.set(Math.max(0, e.hp / e.maxHp));
-      if (e.flameT > 0) { e.flameT -= dt; const tp = tip(e); for (let i = 0; i < 3; i++) { const q = parts[pi++ % parts.length]; q.m.visible = true; q.m.position.set(tp.x, muzY(e), tp.z); q.m.material.color.setHex(i ? 0xc8d860 : 0x9ab040); const s = 8 + Math.random() * 4, a = aimA(e) + (Math.random() - 0.5) * 0.7; q.v.set(Math.sin(a) * s, Math.random() * 1.5, Math.cos(a) * s); q.ml = q.l = 0.6 + Math.random() * 0.25; q.g = -0.2; q.m.scale.setScalar(1.4 + Math.random() * 1.2); } if (Math.random() < 0.15) sfx('spore'); }
+      if (e.flameT > 0) { e.flameT -= dt; const tp = tip(e), my = muzY(e);
+        for (let i = 0; i < 3; i++) { const q = parts[pi++ % parts.length]; q.m.visible = true; q.m.position.set(tp.x, my, tp.z); q.m.material.color.setHex(i === 0 ? 0x4fd80a : i === 1 ? 0x8cff1a : 0xc8ff5a); const s = 7 + Math.random() * 5, a = aimA(e) + (Math.random() - 0.5) * 0.6; q.v.set(Math.sin(a) * s, 0.5 + Math.random() * 1.5, Math.cos(a) * s); q.ml = q.l = 0.55 + Math.random() * 0.3; q.g = 0.35; q.m.scale.setScalar(1.1 + Math.random() * 1.4); }
+        if (Math.random() < 0.15) sfx('spore');
+        for (const o of ents.values()) { if (o === e || !o.alive || !foe(e, o)) continue; const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz); if (d < (e.W.range || 9) + 0.8 && Math.abs(angDiff(aimA(e), Math.atan2(dx, dz))) < (e.W.cone || 0.5) + 0.15) o.slimeT = 3; }
+      }
+      e.worm.spray(e.flameT > 0, dt, performance.now() / 1000);
+      if (e.slimeT > 0) { e.slimeT = e.alive ? e.slimeT - dt : 0; e.worm.slime(Math.min(1, e.slimeT / 1.2)); if (Math.random() < 0.25) { const sg = e.worm.segs[Math.floor(Math.random() * e.worm.segs.length)]; burst(sg.p.x + (Math.random() - 0.5) * sg.r, sg.p.y + sg.r * 0.3, sg.p.z + (Math.random() - 0.5) * sg.r, 0x7cf01a, 1, 0.3, 0.1, 0.8, 1, 0.8); } }
       if (e.charge > 0) { const tp = tip(e); burst(tp.x, muzY(e), tp.z, 0xe8ffc0, 1, 1.5, 0.3, 0.3, 0, 0.8); }
     }
     for (const p of projs) {
@@ -3393,7 +3421,7 @@ function renderGarage() {
   $('gsRows').innerHTML = [[tr('kt.weapon') + ' · ' + W.name, ws[0]], [tr('kt.body') + ' · ' + B.name, ws[1]], [tr('gs.sup'), ws[2]], [tr('kt.outfit'), 0]].map(([n, v]) => `<div><span>${esc(n)}</span><span>+${v} WS</span></div>`).join('');
   const ok = outfitOk(p.outfit) ? p.outfit : null;
   $('gtOutfit').innerHTML = ok ? `<img src="${OUTFIT_IMG[OUTFIT_IDS.indexOf(ok)]}" alt="">` : '<svg><use href="#i-worm"/></svg>';
-  $('gtWeapon').innerHTML = `<svg><use href="#w-${p.weapon}"/></svg>`; $('gtWeaponN').textContent = W.name;
+  $('gtWeapon').innerHTML = wIcon(p.weapon); $('gtWeaponN').textContent = W.name;
   $('gtBody').innerHTML = `<svg><use href="#${BODY_ICON[p.body] || 'i-worm'}"/></svg>`; $('gtBodyN').textContent = B.name;
   if (!$('gtChest').firstChild) $('gtChest').innerHTML = `<span class="cbx">${chestSVG('silver')}</span>`;
   const keys = Object.values(pr.keys).reduce((a, b) => a + b, 0); $('gtChestN').textContent = tr('ch.keys', { n: keys });
@@ -3422,7 +3450,7 @@ function renderDen() {
   $('items').classList.remove('cols', 'outfits'); $('dStats').hidden = false; $('dBtn').hidden = false;
   const cat = kind === 'body' ? BODIES : WEAPONS, owned = kind === 'body' ? p.bodies : p.weapons, eq = p[kind];
   if (!sel) sel = eq;
-  $('items').innerHTML = Object.entries(cat).map(([id, it]) => `<button class="item${id === sel ? ' sel' : ''}" data-id="${id}"><svg><use href="#${kind === 'body' ? BODY_ICON[id] : 'w-' + id}"/></svg><b>${esc(it.name)}</b>
+  $('items').innerHTML = Object.entries(cat).map(([id, it]) => `<button class="item${id === sel ? ' sel' : ''}" data-id="${id}">${kind === 'body' ? `<svg><use href="#${BODY_ICON[id]}"/></svg>` : wIcon(id)}<b>${esc(it.name)}</b>
     <small>${id === eq ? `<span class="eq">${tr('equipped')}</span>` : owned.includes(id) ? tr('owned') : DEW + it.price.toLocaleString('hy-AM')}</small></button>`).join('');
   for (const b of $('items').children) b.onclick = () => { sel = b.dataset.id; renderDen(); sfx('click'); };
   const it = cat[sel];
