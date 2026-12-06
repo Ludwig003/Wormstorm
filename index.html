@@ -909,7 +909,7 @@ input{-webkit-user-select:text;user-select:text}
 @media (max-height:540px){.mbox{padding:14px}.mbox h2{font-size:22px}.sub{margin-bottom:8px}.maplist{gap:6px}.mapc{padding:6px;grid-template-columns:56px minmax(0,1fr) auto}.mapc .sw{width:56px;height:40px}.mapc b{font-size:16px}.rgrid{margin:8px 0}.rgrid div{padding:8px}.rgrid b{font-size:20px}}
 /* play menu */
 .pmenu{background:rgba(4,8,4,.82);padding:clamp(10px,3vw,40px)}
-.pmgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:min(1100px,100%);height:min(78vh,620px)}
+.pmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:min(1100px,100%);height:min(78vh,620px)}
 .pmc{position:relative;overflow:hidden;border:2px solid rgba(200,154,80,.45);border-radius:16px;background:#111a0c;color:#f4e6c0;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .12s,border-color .12s}
 .pmc:hover,.pmc:focus-visible{border-color:#ffd27a;transform:translateY(-2px)}
 .pmc:active{transform:scale(.98)}
@@ -964,7 +964,7 @@ input{-webkit-user-select:text;user-select:text}
 .blcode input{background:rgba(0,0,0,.4);color:#f4e6c0;border:1px solid rgba(200,154,80,.5);border-radius:10px;padding:8px}.blcode input::placeholder{color:#8a8068;letter-spacing:1px;font-size:11px}
 .bcgo{margin-top:auto;width:100%;font-size:22px;font-weight:900;padding:12px;background:linear-gradient(#8ad04a,#4a8a1a);color:#0e1a06;border-color:#c8f08a;letter-spacing:2px}
 @media (orientation:portrait),(max-width:640px){
- .pmgrid{grid-template-columns:1fr;height:auto;max-height:86vh}.pmc{min-height:clamp(96px,19vh,170px)}
+ .pmgrid{grid-template-columns:1fr;height:auto;max-height:86vh}.pmc.b{grid-column:auto;grid-row:auto}.pmc{min-height:clamp(96px,19vh,170px)}
  .blbody{grid-template-columns:1fr;overflow:auto}.bllist{overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fc .fb{font-size:10px;padding:4px 6px}.fc .fn{font-size:12px}.sdb{position:static;background:none}.blside{overflow:visible}
 }
 @media (max-height:540px) and (orientation:landscape){
@@ -979,6 +979,7 @@ input{-webkit-user-select:text;user-select:text}
     <button class="pmc q" data-pm="quick"><span class="pmart" id="pmArtQ"></span><b data-t="pm.quick"></b><small data-t="pm.quickD"></small></button>
     <button class="pmc l" data-pm="list"><span class="pmart" id="pmArtL"></span><b data-t="bl.title"></b><small id="pmListN"></small></button>
     <button class="pmc c" data-pm="ctf"><span class="pmart" id="pmArtC"></span><b data-t="pm.ctf"></b><small data-t="pm.ctfD"></small></button>
+    <button class="pmc b" data-pm="boss"><span class="pmart" id="pmArtB"></span><b>BOSS MODE</b><small data-t="pm.bossD"></small></button>
     <button class="pmc f" data-pm="create"><span class="pmart" id="pmArtF"></span><b data-t="bc.title"></b><small data-t="pm.createD"></small></button>
   </div>
   <button class="pmx" id="pmClose" aria-label="close">×</button>
@@ -1225,6 +1226,37 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
  .hpw{width:min(300px,40vw)}
 }
 @media (pointer:coarse) and (orientation:portrait){#battle .radar{top:calc(66px + env(safe-area-inset-top))}.tops{top:calc(112px + env(safe-area-inset-top))}#battle .hinfo{top:calc(146px + env(safe-area-inset-top))}#battle .hud-r{top:calc(10px + env(safe-area-inset-top))}#battle .feed{top:calc(190px + env(safe-area-inset-top))}}
+
+/* ===== BOSS MODE ===== */
+#battle:not(.bossm) .bossui,#battle:not(.bossm) .bkills{display:none}
+#battle .bossui{position:absolute;top:calc(50px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,50vw);pointer-events:none;text-align:center}
+.bbn{font-weight:800;font-size:15px;color:#fff;text-shadow:0 1px 3px #000;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bbn b{background:linear-gradient(#ff3a5a,#b0102a);color:#fff;border-radius:4px;padding:0 8px;letter-spacing:2px;margin-right:4px;box-shadow:0 0 10px rgba(255,40,80,.6)}
+.bbt{height:20px;border-radius:5px;background:rgba(30,10,40,.82);border:2px solid #ff2a4a;position:relative;overflow:hidden;box-shadow:0 0 14px rgba(255,40,80,.45)}
+.bbt i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#6a2aff,#c02aff 45%,#ff2a4a);transition:width .2s}
+.bbt span{position:absolute;inset:0;font-size:13px;line-height:16px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+.bossui.wait .bbt{opacity:.45}.bossui.me .bbt{border-color:#ffd23a}
+.bwarn{display:none;margin-top:6px;font-weight:900;font-size:18px;color:#ff4a6a;text-shadow:0 0 10px rgba(255,40,80,.8),0 1px 2px #000;animation:bpulse .6s infinite alternate}
+.bwarn.on{display:block}
+@keyframes bpulse{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:scale(1.04)}}
+#battle.bossnear::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(255,30,70,.55);animation:bpulse .7s infinite alternate}
+#battle.bossm .hinfo{top:calc(104px + env(safe-area-inset-top))}
+#battle .bkills{position:absolute;right:calc(16px + env(safe-area-inset-right));top:calc(186px + env(safe-area-inset-top));width:210px;background:rgba(24,10,34,.72);border:1px solid rgba(255,42,74,.5);border-radius:10px;padding:8px 10px;pointer-events:none;font-size:13px}
+.bkills h4{margin:0 0 4px;font-size:13px;color:#ff6a8a;letter-spacing:1px;text-transform:uppercase}
+.bkills div{display:grid;grid-template-columns:16px 1fr auto;gap:6px;padding:2px 0;color:#e8e0f0}.bkills i{font-style:normal;color:#9a88b0}.bkills span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkills b{color:#fff}
+.bkills .me{color:#ffd23a}.bkills .me b{color:#ffd23a}.bkills .boss span{color:#ff8aa0}
+#battle.bossm .feed{top:calc(400px + env(safe-area-inset-top))}
+.bcount{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:grid;justify-items:center;gap:2px;z-index:4}
+.bcount small{font-size:22px;font-weight:900;color:#ff5a7a;letter-spacing:2px;text-transform:uppercase;text-shadow:0 0 12px rgba(255,40,80,.8),0 2px 3px #000}
+.bcount b{font-size:130px;line-height:1;font-weight:900;color:#fff;text-shadow:0 0 30px #b02aff,0 0 60px #ff2a4a,0 4px 6px #000}
+.bcount span{font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000}
+.bcount.pop b{animation:bpop .5s}
+@keyframes bpop{0%{transform:scale(1.8);opacity:0}60%{transform:scale(.95);opacity:1}100%{transform:scale(1)}}
+.tpr .bsx{color:#ff4a6a}
+.rcap.bwin{display:block;color:#ffd23a;font-weight:800;margin-top:4px}
+.pmc.b{border-color:#ff2a4a;grid-column:3;grid-row:1 / span 2}.pmc.b b{color:#fff;text-shadow:0 0 12px #ff2a4a,0 2px 6px #000}
+@media (pointer:coarse){#battle .bossui{width:min(380px,46vw);top:calc(40px + env(safe-area-inset-top))}.bbn{font-size:12px}.bbt{height:16px}.bbt span{font-size:11px;line-height:12px}.bwarn{font-size:14px}
+ #battle .bkills{top:calc(140px + env(safe-area-inset-top));width:150px;font-size:11px;padding:5px 7px}#battle.bossm .feed{top:calc(300px + env(safe-area-inset-top))}.bcount b{font-size:84px}.bcount small,.bcount span{font-size:15px}#battle.bossm .hinfo{display:none}}
 </style>
 <section id="battle" class="screen" hidden>
   <div class="stage"></div>
@@ -1260,6 +1292,9 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="rothint" id="rotHint" hidden><div class="rotbox"><svg class="rotphone" viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="43" r="2.5" fill="currentColor"/></svg>
     <b data-t="rot.title"></b><p data-t="rot.text"></p><button class="btn" id="rotTry" data-t="rot.try"></button><button class="btn ghost" id="rotKeep" data-t="rot.keep"></button></div></div>
   <button class="fshint" id="fsHint" hidden><svg><use href="#i-fs"/></svg><span data-t="fs.tap"></span></button>
+  <div class="bossui" id="bossUi" hidden><div class="bbn"><b>BOSS</b> <span id="bbName"></span></div><div class="bbt"><i id="bbI"></i><span id="bbH"></span></div><div class="bwarn" id="bWarn" data-t="bm.near"></div></div>
+  <div class="bkills" id="bKills"></div>
+  <div class="bcount" id="bCount" hidden><small id="bcT"></small><b id="bcN">3</b><span id="bcW"></span></div>
   <div class="deadmsg" id="deadmsg" hidden><span data-t="b.dead"></span> <b>3</b></div>
   <div class="board" id="board" hidden></div>
 </section>
@@ -1320,6 +1355,7 @@ const PK = {
 };
 const MODES = {
   dm:  { name: 'Բոլորը բոլորի դեմ', desc: 'Յուրաքանչյուրն ինքն իր համար։ Ով ավելի շատ սպանի, նա է հաղթողը։' },
+  boss: { name: 'BOSS MODE', desc: '' },
   ctf: { name: 'Դրոշի գրավում 5×5', desc: 'Երկու բանակ՝ 5-ական որդ։ Գողացիր թշնամու դրոշը և բեր քո բազա։ 3 գրավում = հաղթանակ։' },
 };
 const TEAMS = [
@@ -1451,6 +1487,14 @@ const TX = {
   'fight': ['ՄԱՐՏ', 'В БОЙ', 'BATTLE'], 'nav.den': ['Բույն', 'Логово', 'Den'], 'nav.missions': ['Առաջադրանքներ', 'Задания', 'Missions'], 'nav.chests': ['Արկղեր', 'Сундуки', 'Chests'],
   'nav.top': ['Վարկանիշ', 'Рейтинг', 'Ranking'],
   'nav.ranks': ['Պաշտոններ', 'Звания', 'Ranks'],
+  'pm.bossD': ['Սպանիր հսկա բզեզին ու ինքդ դարձիր Բոս', 'Убей жука-Босса и стань им сам', 'Kill the giant beetle and become the Boss'],
+  'bm.you': ['🪲 Դու ԲՈՍՆ ես։ Կեր բոլոր որդերին։ Space՝ ցատկ', '🪲 Ты БОСС! Съешь всех червей. Space — рывок', '🪲 You are the BOSS! Eat every worm. Space = lunge'],
+  'bm.youName': ['Դու', 'Ты', 'You'], 'bm.became': ['🪲 {n}-ն այժմ ԲՈՍՆ է', '🪲 {n} теперь БОСС', '🪲 {n} is now the BOSS'],
+  'bm.defeated': ['☠ Բոսին սպանեց {n}-ը', '☠ Босса победил {n}', '☠ {n} defeated the Boss'], 'bm.noSup': ['Բոսը պաշարներ չի օգտագործում', 'Босс не использует припасы', 'The Boss cannot use supplies'],
+  'bm.kills': ['Բոս սպանություններ', 'Убийства Босса', 'Boss kills'], 'bm.first': ['Բոսը արթնանում է', 'Босс просыпается', 'The Boss awakens'], 'bm.down': ['Բոսը պարտված է', 'Босс повержен', 'Boss defeated'],
+  'bm.next': ['{n}-ը կդառնա Բոս', '{n} станет Боссом', '{n} becomes the Boss'], 'bm.nextMe': ['Դու կդառնաս Բոս', 'Ты станешь Боссом', 'You become the Boss'], 'bm.random': ['Բոսին ընտրում ենք պատահականորեն…', 'Выбираем Босса случайно…', 'Picking a random Boss…'],
+  'bm.near': ['⚠ ԲՈՍԸ ՄՈՏ Է', '⚠ БОСС РЯДОМ', '⚠ THE BOSS IS NEAR'], 'bm.winner': ['🏆 Հաղթող՝ {n} ({k} Բոս)', '🏆 Победитель: {n} ({k} Боссов)', '🏆 Winner: {n} ({k} Boss kills)'],
+  'bm.tie': ['🤝 Ոչ-ոքի՝ {n} ({k} Բոս)', '🤝 Ничья: {n} ({k} Боссов)', '🤝 Tie: {n} ({k} Boss kills)'], 'bm.none': ['Ոչ ոք Բոսին չսպանեց', 'Никто не убил Босса', 'Nobody defeated the Boss'],
   'pm.quick': ['Արագ մարտ', 'Быстрый бой', 'Quick battle'], 'pm.quickD': ['Անմիջապես մտիր ամենաաշխույժ դաշտը', 'Сразу в самое живое поле', 'Jump into the liveliest field'],
   'pm.ctf': ['Դրոշի գրավում', 'Захват флага', 'Capture the flag'], 'pm.ctfD': ['Արագ թիմային մարտ 5×5', 'Быстрый командный бой 5×5', 'Quick 5×5 team battle'],
   'pm.createD': ['Փակ դաշտ ընկերների համար՝ կոդով', 'Закрытое поле для друзей по коду', 'A private field for friends, by code'], 'pm.listN': ['Հիմա խաղում են՝ {n}', 'Сейчас играют: {n}', 'Playing now: {n}'],
@@ -1605,6 +1649,7 @@ const TRN = {
   },
   modes: {
     dm: [['Բոլորը բոլորի դեմ', 'Все против всех', 'Free for all'], ['Յուրաքանչյուրն ինքն իր համար։ Ով ավելի շատ սպանի, նա է հաղթողը։', 'Каждый сам за себя. Побеждает тот, у кого больше убийств.', 'Every worm for itself. Most kills wins.']],
+    boss: [['BOSS MODE', 'BOSS MODE', 'BOSS MODE'], ['Մեկը դառնում է 5000 կյանքով հսկա բզեզ։ Ով սպանի Բոսին, ինքն է դառնում հաջորդ Բոսը։ Հաղթում է ամենաշատ Բոս սպանողը։', 'Один игрок — огромный жук-Босс с 5000 HP. Кто убьёт Босса, сам становится следующим Боссом. Побеждает тот, кто больше всех убил Босса.', 'One player is a giant beetle Boss with 5000 HP. Whoever kills the Boss becomes the next Boss. Most Boss kills wins.']],
     ctf: [['Դրոշի գրավում 5×5', 'Захват флага 5×5', 'Capture the Flag 5×5'], ['Երկու բանակ՝ 5-ական որդ։ Գողացիր թշնամու դրոշը և բեր քո բազա։ 3 գրավում = հաղթանակ։', 'Две армии по 5 червей. Укради флаг врага и принеси на базу. 3 захвата — победа.', 'Two armies of 5 worms. Steal the enemy flag and bring it home. 3 captures win.']],
   },
   maps: {
@@ -2638,6 +2683,56 @@ const lair = (() => {
 })();
 
 // =====================================================================
+// BOSS MODE: one player becomes a giant beetle (5000 HP); whoever kills it dies too and comes back as the next Boss
+// =====================================================================
+const BOSS = { hp: 5000, speed: 11.5, turn: 3.4, scale: 2.3, matchSeconds: 480, countdown: 3, warnDist: 18, tiebreak: 'kills', // tiebreak: 'kills' (more ordinary kills wins) or 'tie'
+  bite: 1.7, biteCd: 0.35, lunge: 0.45, lungeCd: 2.2, lungeMul: 1.9 };
+const BOSS_B = { name: 'Boss', hp: BOSS.hp, res: {}, speed: BOSS.speed, turn: BOSS.turn, scale: BOSS.scale, segs: 4 };
+let BOSS_MODEL = null;
+function loadBossModel() {
+  if (!BOSS_MODEL) BOSS_MODEL = fetch('boss/beetle.glb').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(parseTexGLB)
+    .then((md) => { md.m.metalness = Math.min(0.35, md.m.metalness); BOSS_MODEL.ready = md; return md; }).catch(() => null);
+  return BOSS_MODEL;
+}
+// the Boss looks like the user's beetle model; a short chain of big invisible spheres is its (large) hitbox, same interface as a worm
+function makeBoss(scene) {
+  const group = new T.Group(); scene.add(group);
+  const S = 7.2, radii = [1.45, 1.65, 1.75, 1.3], offs = [0, 1.6, 3.2, 4.5];
+  const segs = radii.map((r, i) => { const m = new T.Mesh(G.sph, invisM); m.scale.setScalar(r); group.add(m); const ol = new T.Mesh(G.sph, outlineM); ol.scale.setScalar(1.1); ol.visible = false; ol.renderOrder = -1; m.add(ol); return { m, r, ol, p: new T.Vector3(0, r, -offs[i]) }; });
+  const head = new T.Group(); group.add(head); const body = new T.Group(); head.add(body);
+  const md = BOSS_MODEL && BOSS_MODEL.ready; let mats = [];
+  if (md) { const mt = md.m.clone(); const mesh = new T.Mesh(md.g, mt); mesh.scale.setScalar(S); mesh.position.z = -0.17 * S; mesh.castShadow = true; mesh.receiveShadow = true; body.add(mesh); mats = [mt]; }
+  else { // fallback if the model is missing: a purple beetle with a red spotted shell and red jaws
+    const pu = new T.MeshStandardMaterial({ color: 0x4a2ad8, roughness: 0.4 }), rd = new T.MeshStandardMaterial({ color: 0xe0201a, roughness: 0.35 }), bk = new T.MeshStandardMaterial({ color: 0x111111 });
+    const sh = new T.Mesh(G.sph, rd); sh.scale.set(2, 1.4, 2.6); sh.position.set(0, 1.9, -2.6); body.add(sh);
+    for (let i = 0; i < 5; i++) { const s = new T.Mesh(G.sph, bk); s.scale.set(0.45, 0.2, 0.45); s.position.set((i % 2 ? 1 : -1) * 0.9, 3.05, -1.6 - i * 0.5); body.add(s); }
+    const hd = new T.Mesh(G.sph, pu); hd.scale.set(1.4, 1.2, 1.4); hd.position.set(0, 1.7, 0.3); body.add(hd);
+    for (const s of [-1, 1]) { const j = new T.Mesh(new T.TorusGeometry(1.1, 0.25, 8, 16, Math.PI), rd); j.rotation.set(Math.PI / 2, 0, s > 0 ? 0 : Math.PI); j.position.set(s * 0.6, 1.4, 1.6); body.add(j);
+      for (let k = 0; k < 3; k++) { const l = new T.Mesh(G.cyl, pu); l.scale.set(0.18, 2.2, 0.18); l.position.set(s * 1.8, 0.9, -0.8 - k * 1.3); l.rotation.z = s * 0.9; body.add(l); } }
+    mats = [pu, rd]; shadowAll(body);
+  }
+  for (const m of mats) m.userData.em = 0;
+  body.position.y = -radii[0];
+  const gun = new T.Group(); head.add(gun);
+  let lungeK = 0;
+  const pose = (x, y, z, face) => { for (let i = 0; i < segs.length; i++) { segs[i].p.set(x - Math.sin(face) * offs[i], radii[i] + y, z - Math.cos(face) * offs[i]); segs[i].m.position.copy(segs[i].p); } head.position.set(x, radii[0] + y, z); head.rotation.y = face; };
+  return {
+    group, segs, head, gun, sc: BOSS.scale, mats, baseCols: mats.map((m) => m.color.clone()), held: { x: 0, y: 0.2, z: 1.2, mx: 0, my: 0.35, mz: 1.0 }, cloud: null, boss: true,
+    slime() {}, spray() {},
+    place(x, z, f) { pose(x, 0, z, f); },
+    update(x, y, z, face, move, time, dt) {
+      pose(x, y, z, face); lungeK = Math.max(0, lungeK - dt * 4);
+      body.position.y = -radii[0] + Math.abs(Math.sin(time * 15)) * 0.14 * move; body.rotation.z = Math.sin(time * 15) * 0.035 * move; body.rotation.x = -lungeK * 0.18;
+      body.position.z = lungeK * 0.9;
+    },
+    snap() { lungeK = 1; },
+    flash(on) { for (const m of this.mats) m.emissive.setHex(on ? 0xff2a1a : 0); },
+    outline(on) { if (on === this._ol) return; this._ol = on; for (const s of segs) s.ol.visible = on; },
+    dispose() { scene.remove(group); },
+  };
+}
+
+// =====================================================================
 // BATTLE
 // =====================================================================
 // Tanki-style scoreboard: own team on the left (its colour), enemies on the right; one panel in free-for-all
@@ -2645,19 +2740,19 @@ const boardScore = (r) => r.kills * 10 + (r.caps || 0) * 25;
 const sortBoard = (a, b) => boardScore(b) - boardScore(a) || a.deaths - b.deaths || String(a.name).localeCompare(String(b.name));
 function teamBoard(rows, o) {
   const ctf = o.ctf, ratio = (r) => (r.deaths ? r.kills / r.deaths : r.kills).toFixed(1);
-  const row = (r, i) => `<div class="tpr${r.me ? ' me' : ''}${r.bot ? ' bot' : ''}"><span class="nm">${ctf ? '' : `<small>${i + 1}.</small>`}<span class="ic"><svg><use href="#w-${esc(r.weapon || 'acid')}"/></svg><svg><use href="#${BODY_ICON[r.body] || 'i-worm'}"/></svg></span><i>${esc(r.name)}</i>${r.flag ? '<b class="fl">⚑</b>' : ''}</span><span>${ctf ? r.caps || 0 : ratio(r)}</span><span class="sco">${boardScore(r)}</span><span class="kd">${r.kills} / ${r.deaths}</span></div>`;
-  const head = `<div class="tph"><span>${tr('th.player')}</span><span>${ctf ? '⚑' : tr('th.ratio')}</span><span>${tr('th.score')}</span><span>${tr('th.kd')}</span></div>`;
+  const row = (r, i) => `<div class="tpr${r.me ? ' me' : ''}${r.bot ? ' bot' : ''}"><span class="nm">${ctf ? '' : `<small>${i + 1}.</small>`}<span class="ic"><svg><use href="#w-${esc(r.weapon || 'acid')}"/></svg><svg><use href="#${BODY_ICON[r.body] || 'i-worm'}"/></svg></span><i>${esc(r.name)}</i>${r.flag ? '<b class="fl">⚑</b>' : ''}${r.isBoss ? '<b class="fl bsx">🪲</b>' : ''}</span><span>${ctf || o.boss ? r.caps || 0 : ratio(r)}</span><span class="sco">${boardScore(r)}</span><span class="kd">${r.kills} / ${r.deaths}</span></div>`;
+  const head = `<div class="tph"><span>${tr('th.player')}</span><span>${ctf ? '⚑' : o.boss ? '☠' : tr('th.ratio')}</span><span>${tr('th.score')}</span><span>${tr('th.kd')}</span></div>`;
   const panel = (cls, title, list, pad) => { list = list.slice().sort(sortBoard); let h = list.map(row).join(''); for (let i = list.length; i < pad; i++) h += `<div class="tpr empty"><span class="nm"><i>—</i></span><span></span><span></span><span></span></div>`; return `<div class="tp ${cls}"><div class="tpt">${title}</div>${head}${h}</div>`; };
   let body;
   if (ctf) {
     const my = o.myTeam === 1 ? 1 : 0, order = [my, 1 - my];
     body = `<div class="tbw">${order.map((t) => panel(t ? 'red' : 'blue', `<span>${esc(TEAMS[t].name)}${t === my ? ` <small>(${tr('tb.ours')})</small>` : ''}</span><span>${o.score ? o.score[t] : ''}</span>`, rows.filter((r) => r.team === t), TEAM_SIZE)).join('')}</div>`;
-  } else body = `<div class="tbw one">${panel('dm', `<span>${tr('tb.all')}</span><small>${rows.length}</small>`, rows, 0)}</div>`;
+  } else body = `<div class="tbw one">${panel('dm', `<span>${o.boss ? 'BOSS MODE' : tr('tb.all')}</span><small>${rows.length}</small>`, rows, 0)}</div>`;
   const sc = ctf && o.score ? `<span class="sc"><span class="b">${o.score[0]}</span> : <span class="r">${o.score[1]}</span></span>` : '';
   return `<div class="tbh"><span>${esc(o.title || '')}</span>${sc}${o.hint ? '<kbd class="pc-only">T</kbd>' : ''}</div>${body}`;
 }
 function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', team = 0 }) {
-  const CTF = mode === 'ctf';
+  const CTF = mode === 'ctf', BOSSM = mode === 'boss';
   const MAP = MAPS[mapId], H = MAP.half, myId = profile.id, el = $('battle');
   el.classList.remove('touched'); $('joy').hidden = true;
   const renderer = new T.WebGLRenderer({ antialias: true });
@@ -2763,7 +2858,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   function removeEnt(id) { const e = ents.get(id); if (!e) return; e.worm.dispose(); scene.remove(e.label); ents.delete(id); }
   // capture the flag: bases at the two ends of the arena
   const baseZ = [H - 6, -(H - 6)], homes = baseZ.map((z) => { let x = 0, k = 0; while (inBox(x, z, 2.4) && k < 30) { k++; x = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.5; } return { x, z }; });
-  const foe = (a, b) => !CTF || a.team !== b.team;
+  const foe = (a, b) => (BOSSM ? !!a.isBoss !== !!b.isBoss : !CTF || a.team !== b.team); // boss mode: everyone against the Boss
   function spawnPoint(tm) {
     if (CTF && (tm === 0 || tm === 1)) {
       for (let i = 0; i < 30; i++) { const x = homes[tm].x + (Math.random() * 2 - 1) * Math.min(H - 4, 14), z = baseZ[tm] - Math.sign(baseZ[tm]) * Math.random() * 7; if (!inBox(x, z, 1.8)) return { x, z }; }
@@ -2785,14 +2880,16 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   // network
   const send = (p) => room && room.send(p);
   const isHost = () => !room || room.host;
-  let botSeq = 0, matchEnd = Date.now() + CONFIG.MATCH_SECONDS * 1000, ended = false;
+  let botSeq = 0, matchEnd = Date.now() + (mode === 'boss' ? BOSS.matchSeconds : CONFIG.MATCH_SECONDS) * 1000, ended = false;
   function onMsg(p) {
-    if (p.t === 's') { for (const s of p.l) applyState(s); if (p.r != null && !isHost()) { const want = Date.now() + p.r * 1000; if (Math.abs(want - matchEnd) > 1500) matchEnd = want; applyMask(p.it, p.gd); if (CTF && p.fl) applyFlags(p.fl, p.sc); } }
+    if (p.t === 's') { if (BOSSM && p.bs && !isHost()) applyBoss(p.bs); for (const s of p.l) applyState(s); if (p.r != null && !isHost()) { const want = Date.now() + p.r * 1000; if (Math.abs(want - matchEnd) > 1500) matchEnd = want; applyMask(p.it, p.gd); if (CTF && p.fl) applyFlags(p.fl, p.sc); } }
     else if (p.t === 'f') { const e = ents.get(p.id); if (e && !e.owned) shootVisual(e, p); }
     else if (p.t === 'r') { const se = ents.get(p.id); beam(p.x, p.z, p.a, p.len, 0xe8f8d0, se ? muzY(se) : 1.1); sfx('thorn'); }
     else if (p.t === 'fl') { const e = ents.get(p.id); if (e && !e.owned) e.flameT = 0.2; }
     else if (p.t === 'h') { const e = ents.get(p.to); if (e && e.owned) damage(e, p.d, p.by); }
     else if (p.t === 'k') onKill(p.v, p.by);
+    else if (p.t === 'bs') { if (BOSSM) applyBoss(p.s); }
+    else if (p.t === 'bt') { const e = ents.get(p.id); if (e && !e.owned) biteFx(e, p.x, p.z); }
     else if (p.t === 'eat') { if (isHost()) grantEat(p.i, p.by); }
     else if (p.t === 'ft') { if (isHost() && CTF) flagAct(p.f, p.by, p.a); }
     else if (p.t === 'fs') onFlags(p);
@@ -2805,7 +2902,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     let e = ents.get(s.id); if (e && e.owned) return;
     if (e && (e.body !== s.b || e.weapon !== s.w || (e.outfit || null) !== (s.o || null))) { removeEnt(s.id); e = null; }
     if (e && s.tm !== undefined && e.team !== s.tm) { removeEnt(s.id); e = null; }
-    if (!e) e = addEnt({ id: s.id, name: s.n, team: s.tm === undefined ? -1 : s.tm, color: s.c, outfit: outfitOk(s.o) ? s.o : null, body: s.b, weapon: s.w, x: s.x, z: s.z, face: s.f, owned: false });
+    if (!e) { e = addEnt({ id: s.id, name: s.n, team: s.tm === undefined ? -1 : s.tm, color: s.c, outfit: outfitOk(s.o) ? s.o : null, body: s.b, weapon: s.w, x: s.x, z: s.z, face: s.f, owned: false }); if (BOSSM && s.id === boss.id) setBoss(e, true); }
     Object.assign(e, { tx: s.x, tz: s.z, tf: s.f, hp: s.hp, maxHp: s.mh, kills: s.k, deaths: s.d, inv: s.i ? 0.5 : 0, mv: s.m, burrow: s.u ? 0.3 : 0, aim: s.g || 0, fxm: s.x2 || 0 });
     if (e.alive !== !!s.al) { e.alive = !!s.al; if (e.alive) { resetDeath(e); e.x = s.x; e.z = s.z; e.worm.place(s.x, s.z, s.f); } else if (e.deadT == null) startDeath(e); }
     e.seen = nowS();
@@ -2879,6 +2976,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   }
   function fire(e, dt) {
     const W = e.W; if (!e.alive || e.burrow > 0) return;
+    if (e.isBoss) return bossFire(e, dt);
     if (e.weapon === 'spore') {
       if (e.fuel <= 0.01) e.fuelLock = true; else if (e.fuel >= 0.25) e.fuelLock = false;
       if (e.fireHeld && e.fuel > 0.01 && !e.fuelLock) {
@@ -2941,6 +3039,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   }
   function onKill(vid, by) {
     const v = ents.get(vid), k = ents.get(by);
+    if (BOSSM && v && v.isBoss) { const h = v.worm.segs[0].p; for (let i = 0; i < 3; i++) burst(h.x, h.y + i, h.z, i % 2 ? 0x7a3aff : 0xff2a3a, 24, 12, 7, 1.1, 0.4, 2); sfx('boom'); shake = Math.max(shake, 0.5); toast(tr('bm.defeated', { n: k ? k.name : '?' })); }
+    if (BOSSM && isHost() && vid === boss.id && boss.id) bossDefeated(by);
     if (v) { if (v.alive || v.deadT == null) startDeath(v); v.alive = false; const h = v.worm.segs[0].p; burst(h.x, h.y + 0.4, h.z, v.color, 10, 6, 4, 0.7); sfx('die'); }
     if (k && k.owned && by !== vid) k.kills++;
     feed(k ? k.name : '?', v ? v.name : '?', k ? k.W.name : '', by === myId, vid === myId, k, v);
@@ -2949,6 +3049,81 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   function respawn(e) {
     const sp = spawnPoint(e.team); Object.assign(e, { x: sp.x, z: sp.z, face: CTF ? (e.team === 0 ? Math.PI : 0) : Math.atan2(-sp.x, -sp.z), hp: e.maxHp, alive: true, inv: 2.5, fuel: 1, energy: 100, cd: 0, charge: 0, burrow: 0 }); e.fx = { armor: 0, power: 0, speed: 0 };
     resetDeath(e); e.worm.place(e.x, e.z, e.face); if (e.id === myId) $('deadmsg').hidden = true;
+  }
+  // ---------- BOSS MODE (host decides who is the Boss; the Boss's own client owns its HP, like every worm) ----------
+  const boss = { g: 0, id: null, nx: null, until: 0, k: {} }; let bossStarted = false, bossWarnT = 0, bossLastNear = false;
+  const bossEnt = () => (boss.id ? ents.get(boss.id) : null);
+  function setBoss(e, on) {
+    if (!e || !!e.isBoss === on) return;
+    e.worm.dispose(); e.isBoss = on;
+    if (on) { e.worm = makeBoss(scene); e.B = BOSS_B; } else { e.worm = makeWorm(scene, e.body, e.weapon, e.color, e.outfit || null); e.B = BODIES[e.body] || BODIES.swift; }
+    e.shell.scale.setScalar(1.05 * e.B.scale); e.worm.head.add(e.shell);
+    e.maxHp = on ? BOSS.hp : e.B.hp; if (e.owned) { e.hp = e.maxHp; if (on) { e.inv = 1.2; e.fx = { armor: 0, power: 0, speed: 0 }; e.burrow = 0; } }
+    e.worm.place(e.x, e.z, e.face); if (!e.alive) e.deadT = DEAD_SINK;
+    scene.remove(e.label); e.label = makeLabel(on ? '☠ ' + e.name : e.name, on ? 0xff3a5a : e.color); scene.add(e.label);
+    if (on) { // transformation: a purple-red column of sparks
+      for (let i = 0; i < 4; i++) burst(e.x, 0.5 + i, e.z, i % 2 ? 0xff2a4a : 0x7a3aff, 10, 6, 6, 0.9, 0.4, 1.6);
+      sfx('charge'); if (e.id === myId) { toast(tr('bm.you')); shake = Math.max(shake, 0.4); }
+    }
+  }
+  const bossPacket = () => ({ g: boss.g, id: boss.id, nx: boss.nx, cd: boss.nx ? Math.max(0, boss.until - Date.now()) : 0, k: boss.k });
+  function bossSend() { send({ t: 'bs', s: bossPacket() }); }
+  function applyBoss(s) {
+    if (!s || s.g < boss.g) return;
+    const prev = boss.id; Object.assign(boss, { g: s.g, id: s.id, nx: s.nx, until: Date.now() + (s.cd || 0), k: s.k || {} });
+    if (prev !== boss.id) { setBoss(ents.get(prev), false); const b = bossEnt(); if (b) { setBoss(b, true); if (b.id !== myId) toast(tr('bm.became', { n: b.name })); } }
+    // the worm that killed the Boss dies on the spot and waits for its transformation
+    if (boss.nx) for (const e of ents.values()) if (e.owned && e.id === boss.nx && e.alive) { e.alive = false; e.hp = 0; e.respawn = nowS() + 99; startDeath(e); burst(e.x, 1, e.z, 0xff2a4a, 14, 7, 5, 0.8); if (e.id === myId) $('deadmsg').hidden = true; }
+  }
+  function bossPick(avoid) { const all = [...ents.values()].filter((e) => e.id !== avoid), alive = all.filter((e) => e.alive); const l = alive.length ? alive : all; return l.length ? l[Math.floor(Math.random() * l.length)].id : null; }
+  function bossHost() { // the host's referee: start, countdowns, someone left
+    const now = Date.now();
+    if (!bossStarted) { bossStarted = true; if (boss.g > 0) return; /* a new host carries on the match it already knows */ Object.assign(boss, { g: boss.g + 1, id: null, nx: '*', until: now + BOSS.countdown * 1000 + 1000 }); bossSend(); return; }
+    if (boss.id && !ents.has(boss.id)) { Object.assign(boss, { g: boss.g + 1, id: null, nx: '*', until: now + BOSS.countdown * 1000 }); bossSend(); return; }
+    if (boss.nx && now >= boss.until) { const id = boss.nx !== '*' && ents.has(boss.nx) ? boss.nx : bossPick(); if (!id) return; applyBoss({ g: boss.g + 1, id, nx: null, cd: 0, k: boss.k }); bossSend(); }
+  }
+  function bossDefeated(by) { // host only: count the kill once and name the next Boss
+    const k = ents.get(by), valid = k && by !== boss.id;
+    const kk = Object.assign({}, boss.k); if (valid) kk[by] = [k.name, ((kk[by] && kk[by][1]) || 0) + 1];
+    applyBoss({ g: boss.g + 1, id: null, nx: valid ? by : '*', cd: BOSS.countdown * 1000, k: kk }); bossSend();
+  }
+  // the Boss bites anything in its jaws (instant kill) and can lunge forward (Space)
+  function bossFire(e, dt) {
+    e.lungeT = (e.lungeT || 0) - dt; e.lungeCd = (e.lungeCd || 0) - dt;
+    if (e.fireHeld && e.lungeCd <= 0) { e.lungeT = BOSS.lunge; e.lungeCd = BOSS.lungeCd; sfx('charge'); send({ t: 'bt', id: e.id }); e.worm.snap && e.worm.snap(); }
+    if (e.cd > 0) return;
+    const jx = e.x + Math.sin(e.face) * 2.4, jz = e.z + Math.cos(e.face) * 2.4;
+    for (const o of ents.values()) {
+      if (o === e || !hittable(o) || o.inv > 0 || !foe(e, o)) continue;
+      if (o.worm.segs.some((c) => Math.hypot(c.p.x - jx, c.p.z - jz) < c.r + BOSS.bite)) { hit(o, 1e6, e.id); e.cd = BOSS.biteCd; send({ t: 'bt', id: e.id, x: +o.x.toFixed(1), z: +o.z.toFixed(1) }); biteFx(e, o.x, o.z); break; }
+    }
+  }
+  function biteFx(e, x, z) { if (e && e.worm.snap) e.worm.snap(); if (x != null) { burst(x, 0.8, z, 0xff2a2a, 12, 7, 4, 0.6); burst(x, 0.8, z, 0xffe0e0, 5, 5, 3, 0.4, 1, 0.6); sfx('die'); shake = Math.max(shake, e && e.id === myId ? 0.3 : 0); } }
+  const bkOf = (id) => (boss.k[id] ? boss.k[id][1] : 0);
+  let bossBoardT = 0;
+  function bossHud(dt) {
+    const b = bossEnt(), ui = $('bossUi'); ui.hidden = false;
+    if (b) { $('bbName').textContent = b.id === myId ? tr('bm.youName') : b.name; const hp = Math.max(0, Math.ceil(b.alive ? b.hp : 0)); $('bbI').style.width = (hp / BOSS.hp) * 100 + '%'; $('bbH').textContent = hp.toLocaleString('en-US') + ' / ' + BOSS.hp.toLocaleString('en-US'); ui.classList.remove('wait'); ui.classList.toggle('me', b.id === myId); }
+    else { $('bbName').textContent = '…'; $('bbI').style.width = '0%'; $('bbH').textContent = ''; ui.classList.add('wait'); ui.classList.remove('me'); }
+    // the 3-second countdown before the next Boss appears
+    const cd = boss.nx ? Math.max(0, boss.until - Date.now()) / 1000 : 0, cdEl = $('bCount');
+    cdEl.hidden = !(boss.nx && cd > 0);
+    if (!cdEl.hidden) {
+      const n = String(Math.max(1, Math.ceil(cd))); if ($('bcN').textContent !== n) { $('bcN').textContent = n; cdEl.classList.remove('pop'); void cdEl.offsetWidth; cdEl.classList.add('pop'); sfx('click'); }
+      const nx = boss.nx === '*' ? null : ents.get(boss.nx) || (boss.k[boss.nx] ? { id: boss.nx, name: boss.k[boss.nx][0] } : null);
+      $('bcT').textContent = boss.nx === '*' ? tr('bm.first') : tr('bm.down');
+      $('bcW').textContent = nx ? (nx.id === myId ? tr('bm.nextMe') : tr('bm.next', { n: nx.name })) : tr('bm.random');
+    }
+    // boss-kill leaderboard
+    if ((bossBoardT -= dt) <= 0) {
+      bossBoardT = 0.25; const ids = new Set([...ents.keys(), ...Object.keys(boss.k)]);
+      const rows = [...ids].map((id) => ({ id, name: (ents.get(id) || {}).name || (boss.k[id] || [])[0] || '?', n: bkOf(id) })).sort((a, b2) => b2.n - a.n || a.name.localeCompare(b2.name)).slice(0, 6);
+      $('bKills').innerHTML = `<h4>☠ ${tr('bm.kills')}</h4>` + rows.map((r, i) => `<div class="${r.id === myId ? 'me' : ''}${r.id === boss.id ? ' boss' : ''}"><i>${i + 1}</i><span>${r.id === boss.id ? '🪲 ' : ''}${esc(r.name)}</span><b>${r.n}</b></div>`).join('');
+    }
+    // the Boss is coming
+    const near = b && b !== me && b.alive && me.alive && Math.hypot(b.x - me.x, b.z - me.z) < BOSS.warnDist;
+    $('bWarn').classList.toggle('on', !!near); el.classList.toggle('bossnear', !!near);
+    if (near && !bossLastNear) sfx('charge'); bossLastNear = !!near;
   }
   // phone-friendly: while firing, gently turn toward the closest enemy roughly in front
   function aimAssist(e, dt) {
@@ -2963,7 +3138,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     if (best) { const da = angDiff(e.face, Math.atan2(best.x - e.x, best.z - e.z)); e.face += Math.sign(da) * Math.min(Math.abs(da), 5 * dt); }
   }
   function useAbility(e, kind) {
-    if (!e.alive) return;
+    if (!e.alive || e.isBoss) return;
     if (kind === 'burrow' && e.bcd <= 0 && e.energy >= ABIL.burrow.cost && e.charge <= 0 && !carrying(e)) { e.energy -= ABIL.burrow.cost; e.bcd = ABIL.burrow.cd; e.burrow = ABIL.burrow.dur; burst(e.x, 0.3, e.z, 0x6a4a2a, 18, 6, 3, 0.7); sfx('burrow'); }
   }
 
@@ -2981,6 +3156,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   let myGold = 0, myEats = 0;
   const spotOf = (i) => (i === 'g' ? gold : spots[i]);
   function eatCheck(e) {
+    if (e.isBoss) return;
     const rr = 1.0 * e.B.scale + 0.55;
     for (const sp of spots) if (sp.active && sp.pend <= time && Math.hypot(e.x - sp.x, e.z - sp.z) < rr) { sp.pend = time + 0.7; requestEat(sp.i, e.id); }
     if (gold.active && gold.pend <= time && Math.hypot(e.x - gold.x, e.z - gold.z) < rr) { gold.pend = time + 0.7; requestEat('g', e.id); }
@@ -3210,6 +3386,8 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       ai.cyc = ((ai.cyc || 0) + dt) % 3;
       if (los && d < rng * 0.9 && ai.seeT > ai.react && ai.cyc < 2.1 + sk * 0.7 && Math.abs(da) < (b.weapon === 'spore' ? 0.4 : 0.12)) b.fireHeld = Math.random() < 0.9;
     }
+    if (b.isBoss && o) { const d = Math.hypot(o.x - b.x, o.z - b.z), da = angDiff(b.face, Math.atan2(o.x - b.x, o.z - b.z)); turn = Math.max(-1, Math.min(1, -da * 3)); fwd = 1; b.fireHeld = d < 10 && Math.abs(da) < 0.35 && Math.random() < dt * 2; }
+    if (BOSSM && o && o.isBoss && !b.isBoss && Math.hypot(o.x - b.x, o.z - b.z) < 7) fwd = -1;
     if (ai.hurtT > 0 && b.hp < b.maxHp * 0.4 && Math.random() < dt * 1.5) useAbility(b, 'burrow');
     let goal = null, gd = 1e9;
     for (const sp of spots.concat(gold.active ? [gold] : [])) {
@@ -3240,6 +3418,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     for (const b of $('sups').children) b.onpointerdown = (ev) => { ev.preventDefault(); ev.stopPropagation(); useSupply(b.dataset.k); };
   }
   function useSupply(k) {
+    if (me.isBoss) { toast(tr('bm.noSup')); return; }
     if (!me.alive || supCd[k] > 0 || !(profile.supplies[k] > 0)) { if (!(profile.supplies[k] > 0)) toast(tr('err.noSupply')); return; }
     supCd[k] = SUPPLY_CD;
     if (k === 'heal') me.hp = Math.min(me.maxHp, me.hp + me.maxHp * 0.5); else me.fx[k] = PK[k].dur;
@@ -3292,21 +3471,21 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     const pt = (x, z) => { const dx = x - me.x, dz = z - me.z; let sx = -dx * cf + dz * sf, sy = -(dx * sf + dz * cf); const d = Math.hypot(sx, sy) / rng * R; const k = d > R - 8 ? (R - 8) / d : 1; return [c + sx / rng * R * k, c + sy / rng * R * k, d > R - 8]; };
     const dia = (x, y, col, s) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); g.fill(); };
     if (CTF) for (let t = 0; t < 2; t++) { const fl = flags[t]; if (!fl) continue; const p = pt(fl.x, fl.z); g.fillStyle = TEAMS[t].css; g.fillRect(p[0] - 1, p[1] - 9, 2.5, 12); g.beginPath(); g.moveTo(p[0] + 1, p[1] - 9); g.lineTo(p[0] + 10, p[1] - 6); g.lineTo(p[0] + 1, p[1] - 3); g.fill(); }
-    for (const o of ents.values()) { if (o === me || !o.alive || o.burrow > 0) continue; const p = pt(o.x, o.z); dia(p[0], p[1], CTF ? TEAMS[o.team].css : '#ff5a4a', p[2] ? 5 : 7); }
+    for (const o of ents.values()) { if (o === me || !o.alive || o.burrow > 0) continue; const p = pt(o.x, o.z); if (o.isBoss) { g.fillStyle = '#ff2a4a'; g.beginPath(); g.arc(p[0], p[1], 9 + Math.sin(time * 8) * 2, 0, 7); g.fill(); g.fillStyle = '#7a3aff'; g.beginPath(); g.arc(p[0], p[1], 5, 0, 7); g.fill(); continue; } dia(p[0], p[1], CTF ? TEAMS[o.team].css : BOSSM ? (me.isBoss ? '#ffd23a' : '#9ad0ff') : '#ff5a4a', p[2] ? 5 : 7); }
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(c, c - 10); g.lineTo(c + 7, c + 7); g.lineTo(c, c + 3); g.lineTo(c - 7, c + 7); g.closePath(); g.fill();
   }
-  $('hinfo').innerHTML = `<b>${esc(MAP.name)}</b> · ${code ? tr('h.code', { c: esc(code) }) : room ? tr('h.online') : tr('h.bots')} · <span id="hcnt"></span> · <span id="hsc"></span>`;
+  $('hinfo').innerHTML = (BOSSM ? '<b style="color:#ff5a7a">BOSS MODE</b> · ' : '') + `<b>${esc(MAP.name)}</b> · ${code ? tr('h.code', { c: esc(code) }) : room ? tr('h.online') : tr('h.bots')} · <span id="hcnt"></span> · <span id="hsc"></span>`;
   $('deadmsg').hidden = true; $('board').hidden = true;
   const slotCd = [...document.querySelectorAll('#battle .slot .cd')], slotPips = [...document.querySelectorAll('#battle .slot .pips')].map((p) => [...p.children]);
   const nameCls = (e) => !e ? 'kw' : e.id === myId ? 'km' : CTF ? (e.team === 0 ? 'kb' : 'kr') : 'kw';
   function feed(k, v, w, mine, dead, ke, ve) {
     const d = document.createElement('div'); d.className = 'fi' + (mine ? ' mine' : '') + (dead ? ' dead' : '');
-    d.innerHTML = `<span class="${nameCls(ke)}">${esc(k)}</span><span class="fw">${ke ? wIcon(ke.weapon) : '☠'}</span><span class="${nameCls(ve)}">${esc(v)}</span>`; $('feed').prepend(d); setTimeout(() => d.remove(), 5000); while ($('feed').children.length > 5) $('feed').lastChild.remove();
+    d.innerHTML = `<span class="${nameCls(ke)}">${esc(k)}</span><span class="fw">${ke && !ke.isBoss ? wIcon(ke.weapon) : '🪲'}</span><span class="${nameCls(ve)}">${esc(v)}</span>`; $('feed').prepend(d); setTimeout(() => d.remove(), 5000); while ($('feed').children.length > 5) $('feed').lastChild.remove();
   }
-  const boardRows = () => [...ents.values()].map((e) => ({ name: e.name, me: e.id === myId, bot: !!e.bot || /^bot_/.test(e.name), team: e.team, kills: e.kills, deaths: e.deaths, caps: e.caps || 0, weapon: e.weapon, body: e.body, flag: CTF && carrying(e) }));
+  const boardRows = () => [...ents.values()].map((e) => ({ name: e.name, me: e.id === myId, bot: !!e.bot || /^bot_/.test(e.name), team: e.team, kills: e.kills, deaths: e.deaths, caps: BOSSM ? bkOf(e.id) : e.caps || 0, isBoss: !!e.isBoss, weapon: e.weapon, body: e.body, flag: CTF && carrying(e) }));
   function renderBoard() {
     if ($('board').hidden) return;
-    $('board').innerHTML = teamBoard(boardRows(), { ctf: CTF, myTeam: me.team, score, hint: true, title: MAP.name + ' · ' + MODES[mode].name + (code ? ' · ' + code : '') });
+    $('board').innerHTML = teamBoard(boardRows(), { ctf: CTF, boss: BOSSM, myTeam: me.team, score, hint: true, title: MAP.name + ' · ' + MODES[mode].name + (code ? ' · ' + code : '') });
   }
   let boardPinned = false;
   const showBoard = (v) => { $('board').hidden = !v; renderBoard(); };
@@ -3316,7 +3495,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   function toast(text) { const t = $('toast'); t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
   function note(text) { const d = document.createElement('div'); d.className = 'fi gold'; d.textContent = text; $('feed').prepend(d); setTimeout(() => d.remove(), 6000); }
   $('fxs').innerHTML = '';
-  $('score').hidden = !CTF; el.classList.toggle('ctf', CTF);
+  $('score').hidden = !CTF; el.classList.toggle('ctf', CTF); el.classList.toggle('bossm', BOSSM); $('bossUi').hidden = !BOSSM; $('bCount').hidden = true; $('bKills').innerHTML = '';
 
   // loop
   let shake = 0, last = nowS(), sendT = 0, raf = 0, time = 0, stopped = false;
@@ -3334,7 +3513,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       if (!e.owned) continue;
       e.inv -= dt; e.cd -= dt; e.bcd -= dt; e.burrow -= dt; e.energy = Math.min(100, e.energy + dt * 11);
       for (const k in e.fx) if (e.fx[k] > 0) e.fx[k] -= dt;
-      if (!e.alive) { if ((e.deadT == null ? 99 : e.deadT) >= 3.5) respawn(e); continue; }
+      if (!e.alive) { if (BOSSM && boss.id === e.id) respawn(e); else if (!(BOSSM && boss.nx === e.id) && (e.deadT == null ? 99 : e.deadT) >= 3.5) respawn(e); continue; }
       let ctl;
       if (e.bot) ctl = botThink(e, dt);
       else {
@@ -3364,7 +3543,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       const slow = e.weapon === 'thorn' && e.charge > 0 ? 0.4 : 1;
       if (!ctl.abs) e.face -= ctl.turn * e.B.turn * dt;
       const fwd = ctl.abs ? ctl.mag : ctl.fwd;
-      const sp = e.B.speed * fwd * (fwd < 0 ? 0.6 : 1) * slow * (e.burrow > 0 ? 1.4 : 1) * (e.fx.speed > 0 ? SPEED_MUL : 1);
+      const lunge = e.isBoss && e.lungeT > 0; const sp = e.B.speed * (lunge ? Math.max(fwd, 1) * BOSS.lungeMul : fwd) * (fwd < 0 ? 0.6 : 1) * slow * (e.burrow > 0 ? 1.4 : 1) * (e.fx.speed > 0 ? SPEED_MUL : 1);
       const ox = e.x, oz = e.z;
       e.x += Math.sin(e.face) * sp * dt; e.z += Math.cos(e.face) * sp * dt; pushOut(e, 0.62 * e.B.scale);
       if (e.burrow <= 0) for (const o of ents.values()) { if (o === e || !o.alive || o.burrow > 0) continue; const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), m = 0.62 * (e.B.scale + o.B.scale); if (d < m && d > 1e-4) { e.x = o.x + dx / d * m; e.z = o.z + dz / d * m; } }
@@ -3447,11 +3626,13 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       valley.lights.forEach((l, i) => (l.intensity = 1 + Math.sin(time * 1.3 + i * 2) * 0.25)); VM.glow.emissiveIntensity = 1.4 + Math.sin(time * 1.6) * 0.3;
     }
     if (isHost()) pickupsHost((matchEnd - Date.now()) / 1000);
+    if (BOSSM && isHost()) bossHost();
+    if (BOSSM) bossHud(dt);
     if (CTF) { if (isHost()) { flagsHost(dt); if ((botResync -= dt) <= 0) { botResync = 2; syncBots(); } } drawFlags(); }
     for (const sp of spots) { sp.mesh.visible = sp.active; if (sp.active) animPickup(sp.mesh, time); }
     gold.mesh.visible = gold.active; if (gold.active) { animPickup(gold.mesh, time); if (Math.random() < 0.3) burst(gold.x + (Math.random() - 0.5), 0.8 + Math.random(), gold.z + (Math.random() - 0.5), 0xfff0a0, 1, 0.5, 0.6, 0.6, -0.1, 0.6); }
     sendT -= dt;
-    if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf), r: isHost() ? Math.max(0, Math.round((matchEnd - Date.now()) / 100) / 10) : null, it: isHost() ? spotMask() : null, fl: isHost() && CTF ? flagState() : null, sc: isHost() && CTF ? score : null, gd: isHost() && gold.active ? [+gold.x.toFixed(2), +gold.z.toFixed(2)] : null }); }
+    if (room && sendT <= 0) { sendT = 1 / CONFIG.SEND_HZ; send({ t: 's', l: [...ents.values()].filter((e) => e.owned).map(stateOf), r: isHost() ? Math.max(0, Math.round((matchEnd - Date.now()) / 100) / 10) : null, bs: BOSSM && isHost() ? bossPacket() : null, it: isHost() ? spotMask() : null, fl: isHost() && CTF ? flagState() : null, sc: isHost() && CTF ? score : null, gd: isHost() && gold.active ? [+gold.x.toFixed(2), +gold.z.toFixed(2)] : null }); }
     aimLine.visible = !MOBILE && !fps;
     if (aimLine.visible) { const L = Math.min(me.W.range || 9, 14), a = aimA(me); aimLine.position.set(me.x + Math.sin(a) * 0.8, 0.06, me.z + Math.cos(a) * 0.8); aimLine.scale.y = L; aimLine.rotation.z = a + Math.PI; aimLine.material.opacity = me.alive && me.burrow <= 0 ? (aimed ? 0.75 : 0.4) : 0; aimLine.material.color.setHex(aimed ? 0xff3a2a : 0xffe2a8); }
     // camera
@@ -3508,11 +3689,18 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       for (const e of ents.values()) if (e.bot) send({ t: 'bye', id: e.id });
       if (room) room.leave();
       renderer.dispose(); renderer.domElement.remove(); $('feed').innerHTML = ''; $('dmgs').innerHTML = ''; $('battle').classList.remove('ontarget');
-      const ranking = [...ents.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: CTF ? TEAMS[e.team].col : e.color, team: e.team, caps: e.caps || 0, weapon: e.weapon, body: e.body, bot: !!e.bot || /^bot_/.test(e.name) }));
+      const ranking = [...ents.values()].sort((a, b) => (BOSSM ? bkOf(b.id) - bkOf(a.id) : 0) || b.kills - a.kills || a.deaths - b.deaths).map((e) => ({ name: e.name, kills: e.kills, deaths: e.deaths, me: e.id === myId, color: CTF ? TEAMS[e.team].col : e.color, team: e.team, caps: BOSSM ? bkOf(e.id) : e.caps || 0, bk: bkOf(e.id), weapon: e.weapon, body: e.body, bot: !!e.bot || /^bot_/.test(e.name) }));
       $('board').hidden = true;
       objArrow.visible = false;
       removeEventListener('keydown', escKey);
-      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, title: MAP.name + ' · ' + MODES[mode].name, full: ended, gold: myGold, ctf: CTF, score: score.slice(), team: me.team, caps: myCaps, eats: myEats };
+      let bossRes = null;
+      if (BOSSM) { // most Boss kills wins; ties broken by ordinary kills (BOSS.tiebreak = 'kills') or shared (BOSS.tiebreak = 'tie')
+        const top = ranking.length ? ranking[0].bk : 0; let w = ranking.filter((r) => r.bk === top && top > 0);
+        if (w.length > 1 && BOSS.tiebreak === 'kills') { const tk = Math.max(...w.map((r) => r.kills)); w = w.filter((r) => r.kills === tk); }
+        bossRes = { top, winners: w.map((r) => r.name), tie: w.length > 1, win: w.length === 1 && w[0].me };
+      }
+      $('bossUi').hidden = true; $('bKills').innerHTML = ''; $('bCount').hidden = true; el.classList.remove('bossm', 'bossnear');
+      return { kills: me.kills, deaths: me.deaths, seconds: nowS() - started, ranking, title: MAP.name + ' · ' + MODES[mode].name, full: ended, gold: myGold, ctf: CTF, score: score.slice(), team: me.team, caps: BOSSM ? bkOf(myId) : myCaps, eats: myEats, boss: bossRes };
     },
   };
 }
@@ -3937,8 +4125,8 @@ let battle = null, before = null, fsHintT = 0;
 addEventListener('keydown', (e) => { if (battle && e.key === 'Tab') { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } }, true);
 addEventListener('keyup', (e) => { if (battle && e.key === 'Tab') e.preventDefault(); }, true);
 $('fsHint').onclick = (e) => { e.stopPropagation(); $('fsHint').hidden = true; toggleFullscreen(); };
-const CODE_MAP = { M: 'moss', S: 'shroom', R: 'roots' }, MAP_CODE = { moss: 'M', shroom: 'S', roots: 'R' }, CODE_MODE = { D: 'dm', C: 'ctf' }, MODE_CODE = { dm: 'D', ctf: 'C' };
-const codeOk = (c) => /^[MSR][DC][A-Z0-9]{3}$/.test(c);
+const CODE_MAP = { M: 'moss', S: 'shroom', R: 'roots' }, MAP_CODE = { moss: 'M', shroom: 'S', roots: 'R' }, CODE_MODE = { D: 'dm', C: 'ctf', B: 'boss' }, MODE_CODE = { dm: 'D', ctf: 'C', boss: 'B' };
+const codeOk = (c) => /^[MSR][DCB][A-Z0-9]{3}$/.test(c);
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let pickMap = 'moss';
 function renderPick() {
@@ -3991,7 +4179,7 @@ function mapArt(id) {
     <rect width="160" height="90" fill="url(#${gid})"/><ellipse cx="80" cy="92" rx="110" ry="30" fill="${a}"/>${props}</svg>`;
 }
 let blMode = 'dm', blSel = null, bcMode = 'dm', bcMap = 'moss';
-const blTabsList = () => [['dm', MODES.dm.name], ['ctf', MODES.ctf.name]];
+const blTabsList = () => [['dm', MODES.dm.name], ['ctf', MODES.ctf.name], ['boss', MODES.boss.name]];
 function fieldInfo(mode, map) { return lobby.counts().maps[mode + ':' + map] || { n: 0, humans: [], hteams: [], bots: [], teams: [0, 0] }; }
 function renderBattleList() {
   const online = !!lobby.ch, c = lobby.counts();
@@ -4035,7 +4223,7 @@ function renderCreate() {
   $('bcMaps').innerHTML = Object.keys(MAPS).map((id) => `<button class="fc${id === bcMap ? ' on' : ''}" data-id="${id}">${mapArt(id)}<span class="fn">${esc(MAPS[id].name)}</span><span class="fb"><span>${esc(MAPS[id].desc)}</span></span></button>`).join('');
   for (const b of $('bcMaps').children) b.onclick = () => { bcMap = b.dataset.id; sfx('click'); renderCreate(); };
   $('bcName').textContent = MAPS[bcMap].name;
-  $('bcInfo').innerHTML = `<span>👥 ${maxFor(bcMode)}</span><span>⏱ 5:00</span><span>${bcMode === 'ctf' ? '⚑ 3' : '☠ ∞'}</span>`;
+  $('bcInfo').innerHTML = `<span>👥 ${maxFor(bcMode)}</span><span>⏱ 5:00</span><span>${bcMode === 'ctf' ? '⚑ 3' : bcMode === 'boss' ? '🪲 ' + BOSS.hp + ' HP' : '☠ ∞'}</span>`;
 }
 document.querySelectorAll('#p-create .bcopt').forEach((o, k) => { if (!k) o.querySelector('.tg').classList.add('lock'); else o.onclick = () => o.querySelector('.tg').classList.toggle('on'); });
 $('bcStart').onclick = () => { pickMap = bcMap; curMode = bcMode; $('fMsg').textContent = ''; $('createBtn').click(); $('bcMsg').textContent = $('fMsg').textContent; };
@@ -4047,10 +4235,10 @@ function quickBattle(mode) {
   $('playMenu').hidden = true; goFullscreen(); enterBattle(id, null, mode);
 }
 function openPlayMenu() {
-  loadValleyModels();
+  loadValleyModels(); loadBossModel();
   const c = lobby.counts(); let n = 0; for (const k in c.maps) n += (c.maps[k].humans || []).length;
   $('pmListN').textContent = lobby.ch ? tr('pm.listN', { n }) : tr('ar.botsOnly');
-  if (!$('pmArtQ').firstChild) { $('pmArtQ').innerHTML = mapArt('moss') + rankBadge(0); $('pmArtL').innerHTML = mapArt('shroom') + rankBadge(5); $('pmArtC').innerHTML = mapArt('roots') + `<span class="rb"><img src="${OUTFIT_IMG[10]}" alt=""></span>`; $('pmArtF').innerHTML = mapArt('moss') + rankBadge(17); }
+  if (!$('pmArtQ').firstChild) { $('pmArtQ').innerHTML = mapArt('moss') + rankBadge(0); $('pmArtL').innerHTML = mapArt('shroom') + rankBadge(5); $('pmArtC').innerHTML = mapArt('roots') + `<span class="rb"><img src="${OUTFIT_IMG[10]}" alt=""></span>`; $('pmArtB').innerHTML = '<img class="mapimg" src="boss/card.webp" alt="" draggable="false">'; $('pmArtF').innerHTML = mapArt('moss') + rankBadge(17); }
   $('playMenu').hidden = false; sfx('click');
 }
 $('pmClose').onclick = () => { $('playMenu').hidden = true; };
@@ -4059,6 +4247,7 @@ for (const b of document.querySelectorAll('.pmc')) b.onclick = () => {
   const k = b.dataset.pm;
   if (k === 'quick') return quickBattle('dm');
   if (k === 'ctf') return quickBattle('ctf');
+  if (k === 'boss') return quickBattle('boss');
   $('playMenu').hidden = true; go(k === 'list' ? 'battles' : 'create');
 };
 async function enterBattle(mapId, code = null, mode = 'dm', pref = -1) {
@@ -4068,10 +4257,10 @@ async function enterBattle(mapId, code = null, mode = 'dm', pref = -1) {
   $('arenas').hidden = true; $('playMenu').hidden = true; $('loading').hidden = false;
   let room = null;
   if (lobby.ch) {
-    room = new Room(mapId, { id: api.profile.id, name: api.profile.username }, code ? 'wormstorm-priv-' + code : mode === 'ctf' ? 'wormstorm-ctf-' + mapId : null);
+    room = new Room(mapId, { id: api.profile.id, name: api.profile.username }, code ? 'wormstorm-priv-' + code : mode === 'ctf' ? 'wormstorm-ctf-' + mapId : mode === 'boss' ? 'wormstorm-boss-' + mapId : null);
     try { await room.join(); lobby.setMap(mapId, [], code, mode, team); } catch (e) { room = null; }
   }
-  await Promise.race([Promise.all([loadAllOutfits(), MAPS[mapId].theme === 'valley' ? loadValleyModels() : null]), new Promise((r) => setTimeout(r, MAPS[mapId].theme === 'valley' ? 15000 : 5000))]);
+  await Promise.race([Promise.all([loadAllOutfits(), MAPS[mapId].theme === 'valley' ? loadValleyModels() : null, mode === 'boss' ? loadBossModel() : null]), new Promise((r) => setTimeout(r, MAPS[mapId].theme === 'valley' ? 15000 : 5000))]);
   before = { ...api.profile }; show('battle'); $('loading').hidden = true;
   battle = startBattle({ mapId, profile: api.profile, room, code, mode, team: mode === 'ctf' ? team : 0, onBots: room ? (names) => lobby.setMap(mapId, names, code, mode, team) : null, onEnd: () => endBattle() });
   syncFsBtn(); clearTimeout(fsHintT); rotDismissed = false; syncRotHint();
@@ -4083,17 +4272,18 @@ $('cYes').onclick = () => { $('confirm').hidden = true; endBattle(); };
 async function endBattle() {
   if (!battle) return;
   $('confirm').hidden = true; $('fsHint').hidden = true; $('rotHint').hidden = true; const res = battle.stop(); battle = null; lobby.setMap(null); $('loading').hidden = false;
-  let p = api.profile, err = ''; const winFlag = res.full && (res.ctf ? res.score[res.team] > res.score[1 - res.team] : res.ranking.findIndex((r) => r.me) === 0);
+  let p = api.profile, err = ''; const winFlag = res.full && (res.boss ? res.boss.win : res.ctf ? res.score[res.team] > res.score[1 - res.team] : res.ranking.findIndex((r) => r.me) === 0);
   try { p = await api.finish(res.kills + (res.caps || 0) * 2, res.deaths, res.seconds, res.gold, res.eats || 0, res.caps || 0, winFlag); } catch (e) { err = errText(e); }
   $('loading').hidden = true;
   const dx = p.xp - before.xp, dd = p.dew - before.dew, r0 = rankOf(before.xp), r1 = rankOf(p.xp);
   const place = res.ranking.findIndex((r) => r.me) + 1;
-  const won = res.ctf ? res.score[res.team] > res.score[1 - res.team] : place === 1, draw = res.ctf && res.score[0] === res.score[1];
+  const won = res.boss ? res.boss.win : res.ctf ? res.score[res.team] > res.score[1 - res.team] : place === 1, draw = res.boss ? res.boss.tie && res.boss.winners.length > 1 : res.ctf && res.score[0] === res.score[1];
   $('rTitle').innerHTML = r1.level > r0.level ? `${rankBadge(r1.level - 1, 'l')}<br>` + esc(tr('res.newRank', { r: r1.name })) : esc(!res.full ? tr('res.left') : draw ? tr('res.draw') : won ? tr('res.win') : res.ctf ? tr('res.lose') : tr('res.ended'));
   if (r1.level > r0.level) sfx('gold');
   $('rGrid').innerHTML = `<div><b>${place}</b><span>${tr('res.place')}</span></div><div><b>${res.kills} / ${res.deaths}</b><span>${tr('res.kd')}</span></div><div><b>+${dx}</b><span>XP</span></div><div><b>+${dd}</b><span>${tr('dew')}${res.gold ? tr('res.gold') : ''}</span></div>` +
     (res.seconds < 30 ? `<p class="sub" style="grid-column:1/-1">${tr('res.noReward')}</p>` : '') + (err ? `<p class="sub" style="grid-column:1/-1">${esc(err)}</p>` : '');
-  $('rBoard').innerHTML = teamBoard(res.ranking, { ctf: res.ctf, myTeam: res.team, score: res.ctf ? res.score : null, title: res.title });
+  $('rBoard').innerHTML = teamBoard(res.ranking, { ctf: res.ctf, boss: !!res.boss, myTeam: res.team, score: res.ctf ? res.score : null, title: res.title });
+  if (res.boss) $('rBoard').querySelector('.tbh').insertAdjacentHTML('beforeend', `<small class="rcap bwin">${esc(!res.boss.winners.length ? tr('bm.none') : res.boss.tie ? tr('bm.tie', { n: res.boss.winners.join(', '), k: res.boss.top }) : tr('bm.winner', { n: res.boss.winners[0], k: res.boss.top }))}</small>`);
   if (res.ctf) $('rBoard').querySelector('.tbh').insertAdjacentHTML('beforeend', `<small class="rcap">${esc(tr('res.caps', { team: TEAMS[res.team].name, n: res.caps }))}</small>`);
   show('lair'); $('result').hidden = false;
 }
