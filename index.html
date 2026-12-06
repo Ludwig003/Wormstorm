@@ -365,6 +365,19 @@
   end $$;
   revoke all on function public.ws_set_outfit(text) from public, anon;
   grant execute on function public.ws_set_outfit(text) to authenticated;
+
+  -- username as "Display name" in Authentication → Users
+  create or replace function public.ws_sync_display_name() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+  begin
+    update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('display_name', new.username, 'username', new.username)
+    where id = new.id;
+    return new;
+  end $$;
+  revoke all on function public.ws_sync_display_name() from public, anon, authenticated;
+  drop trigger if exists ws_players_display_name on public.ws_players;
+  create trigger ws_players_display_name after insert or update of username on public.ws_players
+    for each row execute function public.ws_sync_display_name();
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=Noto+Serif+Armenian:wght@700;900&display=swap" rel="stylesheet">
@@ -1620,7 +1633,8 @@ function parseGLB(buf) {
     if (node.mesh == null) continue;
     const pr = json.meshes[node.mesh].primitives[0], pos = read(pr.attributes.POSITION).arr, idx = pr.indices != null ? read(pr.indices).arr : null;
     let col = [0.8, 0.8, 0.8, 1]; if (pr.attributes.COLOR_0 != null) { const c = read(pr.attributes.COLOR_0); col = [0, 1, 2, 3].map((k) => (c.norm || c.arr instanceof Uint8Array ? c.arr[k] / 255 : c.arr[k])); }
-    parts.push({ name: node.name || '', pos, idx, col });
+    let vcol = null; if (pr.attributes.COLOR_0 != null) { const c = read(pr.attributes.COLOR_0); vcol = { arr: c.arr, n: c.n, u8: c.arr instanceof Uint8Array }; }
+    parts.push({ name: node.name || '', pos, idx, col, vcol });
   }
   return parts;
 }
@@ -1641,7 +1655,21 @@ function splitPieces(part) {
   });
 }
 // convert a standing model into: head pieces (head-local, game units) + body pieces per game segment (segment-local unit sphere) + segment colours
+// a whole character in one painted mesh (e.g. made with an AI 3D tool): y-up, facing +z, stands in front of the crawling body
+function buildFullModel(parts) {
+  let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (const p of parts) for (let i = 0; i < p.pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p.pos[i + k]); mx[k] = Math.max(mx[k], p.pos[i + k]); }
+  const h = mx[1] - mn[1], cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
+  const geos = parts.map((p) => {
+    const v = new Float32Array(p.pos.length); for (let i = 0; i < v.length; i += 3) { v[i] = (p.pos[i] - cx) / h; v[i + 1] = (p.pos[i + 1] - mn[1]) / h; v[i + 2] = (p.pos[i + 2] - cz) / h; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(v, 3)); if (p.idx) g.setIndex(new T.BufferAttribute(p.idx, 1));
+    if (p.vcol) { const c = new Float32Array(p.pos.length); for (let i = 0, j = 0; i < c.length; i += 3, j += p.vcol.n) for (let k = 0; k < 3; k++) { const x = p.vcol.u8 ? p.vcol.arr[j + k] / 255 : p.vcol.arr[j + k]; c[i + k] = Math.pow(x, 2.2); } g.setAttribute('color', new T.BufferAttribute(c, 3)); }
+    g.computeVertexNormals(); return { g, col: p.col, vc: !!p.vcol };
+  });
+  return { full: true, geos };
+}
 function buildOutfitModel(parts) {
+  if (!parts.some((p) => p.name === 'head')) return buildFullModel(parts);
   const head = parts.find((p) => p.name === 'head'), segs = parts.filter((p) => /^body_segment_\d+$/.test(p.name)).sort((a, b) => +b.name.split('_')[2] - +a.name.split('_')[2]);
   const bb = (p) => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p.pos[i + k]); mx[k] = Math.max(mx[k], p.pos[i + k]); } return { mn, mx, c: mn.map((v, k) => (v + mx[k]) / 2), r: (mx[0] - mn[0]) / 2 }; };
   const H = bb(head), S = segs.map(bb), k = 0.62 / H.r, cut = H.mn[2] + (H.mx[2] - H.mn[2]) * 0.18;
@@ -1701,9 +1729,15 @@ function makeWorm(scene, bodyId, weaponId, color, outfit = null, keepColor = fal
   const head = new T.Group(); group.add(head);
   for (const s of [-1, 1]) { const e = new T.Mesh(G.sph, eyeM); e.scale.setScalar(0.19 * sc); e.position.set(s * 0.26 * sc, 0.22 * sc, 0.48 * sc); e.userData.eye = true; const p = new T.Mesh(G.sph, pupM); p.scale.setScalar(0.55); p.position.set(0, 0.08, 0.7); e.add(p); head.add(e); }
   const MD = outfit && OUTFIT_MODEL[outfit] && OUTFIT_MODEL[outfit].ready;
-  const gun = buildGun(weaponId, W.color); if (MD && MD.top > 0.8) gun.position.set(0, 0.6 * sc, -0.6 * sc); else gun.position.y = (MD ? Math.max(0.52, MD.top * 0.95) : 0.52 + (O && O.lift || 0)) * sc; // tall hats: the gun sits behind the head gun.scale.setScalar(sc); head.add(gun);
+  const gun = buildGun(weaponId, W.color); if (MD && MD.full) gun.position.set(0, 1.3 * sc, -0.8 * sc); else if (MD && MD.top > 0.8) gun.position.set(0, 0.6 * sc, -0.6 * sc); else gun.position.y = (MD ? Math.max(0.52, MD.top * 0.95) : 0.52 + (O && O.lift || 0)) * sc; // tall hats: the gun sits behind the head
+  gun.scale.setScalar(sc); head.add(gun);
   let extra = [];
-  if (MD) { // the user's 3D outfit model: its head + accessories replace the drawn head, its body colours paint the segments
+  if (MD && MD.full) { // a whole standing character replaces the head; the body keeps crawling behind it in the outfit colours
+    for (const x of [...head.children]) if (x.userData.eye) head.remove(x);
+    segs[0].m.visible = false;
+    const H = 2.9 * sc, hg = new T.Group(); hg.scale.setScalar(H); hg.position.set(0, -segs[0].r * 0.92, 0.05 * sc); head.add(hg);
+    for (const pc of MD.geos) { const mt = new T.MeshStandardMaterial({ color: pc.vc ? 0xffffff : new T.Color(pc.col[0], pc.col[1], pc.col[2]), vertexColors: pc.vc, roughness: 0.55, metalness: 0.05 }); extra.push(mt); const ms = new T.Mesh(pc.g, mt); ms.castShadow = true; hg.add(ms); }
+  } else if (MD) { // the user's 3D outfit model: its head + accessories replace the drawn head, its body colours paint the segments
     for (const x of [...head.children]) if (x.userData.eye) head.remove(x);
     segs[0].m.visible = false;
     const hg = new T.Group(); hg.scale.setScalar(sc); head.add(hg);
@@ -1879,7 +1913,7 @@ const api = {
       const salt = Math.random().toString(36).slice(2); us[k] = { salt, hash: await hashPw(salt, pw), profile: newProfile('l-' + Math.random().toString(36).slice(2, 10), username) };
       this.saveUsers(us); try { localStorage.setItem(SESS_KEY, k); } catch (e) {} this.profile = us[k].profile; return;
     }
-    const d = await ok(sb.auth.signUp({ email: nameEmail(username), password: pw, options: { data: { username } } }));
+    const d = await ok(sb.auth.signUp({ email: nameEmail(username), password: pw, options: { data: { username, display_name: username } } }));
     if (!d.session) throw new Error('confirm_on');
     this.user = d.user; await this.createProfile(username);
   },
