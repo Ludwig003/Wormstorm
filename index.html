@@ -2685,8 +2685,8 @@ const lair = (() => {
 // =====================================================================
 // BOSS MODE: one player becomes a giant beetle (5000 HP); whoever kills it dies too and comes back as the next Boss
 // =====================================================================
-const BOSS = { hp: 5000, speed: 11.5, turn: 3.4, scale: 2.3, matchSeconds: 480, countdown: 3, warnDist: 18, tiebreak: 'kills', // tiebreak: 'kills' (more ordinary kills wins) or 'tie'
-  bite: 1.7, biteCd: 0.35, lunge: 0.45, lungeCd: 2.2, lungeMul: 1.9 };
+const BOSS = { hp: 5000, speed: 11.5, turn: 3.4, scale: 2.75, matchSeconds: 480, countdown: 3, warnDist: 18, tiebreak: 'kills', // tiebreak: 'kills' (more ordinary kills wins) or 'tie'
+  bite: 2.0, biteCd: 0.35, lunge: 0.45, lungeCd: 2.2, lungeMul: 1.9 };
 const BOSS_B = { name: 'Boss', hp: BOSS.hp, res: {}, speed: BOSS.speed, turn: BOSS.turn, scale: BOSS.scale, segs: 4 };
 let BOSS_MODEL = null;
 function loadBossModel() {
@@ -2697,7 +2697,7 @@ function loadBossModel() {
 // the Boss looks like the user's beetle model; a short chain of big invisible spheres is its (large) hitbox, same interface as a worm
 function makeBoss(scene) {
   const group = new T.Group(); scene.add(group);
-  const S = 7.2, radii = [1.45, 1.65, 1.75, 1.3], offs = [0, 1.6, 3.2, 4.5];
+  const S = 8.8, radii = [1.75, 2.0, 2.1, 1.55], offs = [0, 1.95, 3.9, 5.5];
   const segs = radii.map((r, i) => { const m = new T.Mesh(G.sph, invisM); m.scale.setScalar(r); group.add(m); const ol = new T.Mesh(G.sph, outlineM); ol.scale.setScalar(1.1); ol.visible = false; ol.renderOrder = -1; m.add(ol); return { m, r, ol, p: new T.Vector3(0, r, -offs[i]) }; });
   const head = new T.Group(); group.add(head); const body = new T.Group(); head.add(body);
   const md = BOSS_MODEL && BOSS_MODEL.ready; let mats = [];
@@ -3092,7 +3092,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
     e.lungeT = (e.lungeT || 0) - dt; e.lungeCd = (e.lungeCd || 0) - dt;
     if (e.fireHeld && e.lungeCd <= 0) { e.lungeT = BOSS.lunge; e.lungeCd = BOSS.lungeCd; sfx('charge'); send({ t: 'bt', id: e.id }); e.worm.snap && e.worm.snap(); }
     if (e.cd > 0) return;
-    const jx = e.x + Math.sin(e.face) * 2.4, jz = e.z + Math.cos(e.face) * 2.4;
+    const jx = e.x + Math.sin(e.face) * 2.9, jz = e.z + Math.cos(e.face) * 2.9;
     for (const o of ents.values()) {
       if (o === e || !hittable(o) || o.inv > 0 || !foe(e, o)) continue;
       if (o.worm.segs.some((c) => Math.hypot(c.p.x - jx, c.p.z - jz) < c.r + BOSS.bite)) { hit(o, 1e6, e.id); e.cd = BOSS.biteCd; send({ t: 'bt', id: e.id, x: +o.x.toFixed(1), z: +o.z.toFixed(1) }); biteFx(e, o.x, o.z); break; }
@@ -3359,7 +3359,35 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   }
 
   // bots
+  // a bot Boss plays like a person would: picks a prey (close and weak first), cuts it off, slows down to turn instead of circling, lines up its jaws and lunges
+  function bossBot(b, dt) {
+    const ai = b.ai, sk = ai.skill || 0.6; ai.think -= dt; b.fireHeld = false;
+    if (ai.think <= 0 || !ai.target || !ai.target.alive || !ents.has(ai.target.id) || ai.target.burrow > 0 || !foe(b, ai.target)) {
+      ai.think = 1.5 + Math.random(); ai.target = null; let bd = 1e9;
+      for (const o of ents.values()) { if (o === b || !o.alive || o.burrow > 0 || !foe(b, o)) continue; const d = Math.hypot(o.x - b.x, o.z - b.z) + (o.hp / o.maxHp) * 8 + Math.random() * 6; if (d < bd) { bd = d; ai.target = o; } }
+      ai.tid = null;
+    }
+    const o = ai.target; let fwd = 0.55, turn = 0, tx, tz;
+    if (o) {
+      if (ai.tid !== o.id) { ai.tid = o.id; ai.lx = o.x; ai.lz = o.z; ai.vx = 0; ai.vz = 0; }
+      ai.vx += ((o.x - ai.lx) / Math.max(dt, 1e-3) - ai.vx) * Math.min(1, dt * 3); ai.vz += ((o.z - ai.lz) / Math.max(dt, 1e-3) - ai.vz) * Math.min(1, dt * 3); ai.lx = o.x; ai.lz = o.z;
+      const d0 = Math.hypot(o.x - b.x, o.z - b.z), lead = Math.min(1.2, d0 / b.B.speed) * (0.4 + sk * 0.5);
+      tx = o.x + ai.vx * lead; tz = o.z + ai.vz * lead;
+    } else { // nobody to hunt: roam the field
+      if (!ai.wx || Math.hypot(ai.wx - b.x, ai.wz - b.z) < 4) { ai.wx = (Math.random() * 2 - 1) * (H - 8); ai.wz = (Math.random() * 2 - 1) * (H - 8); }
+      tx = ai.wx; tz = ai.wz;
+    }
+    ai.errT = (ai.errT || 0) - dt; if (ai.errT <= 0) { ai.errT = 0.4 + Math.random() * 0.5; ai.err = (Math.random() - 0.5) * 0.25 * (1.4 - sk); }
+    const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz), da = angDiff(b.face, Math.atan2(dx, dz) + (ai.err || 0));
+    turn = Math.max(-1, Math.min(1, -da * 3));
+    fwd = Math.abs(da) > 1.4 ? 0.15 : Math.abs(da) > 0.7 ? 0.5 : 1;            // slow down to turn: a fast beetle must not orbit its prey
+    if (o && d < 4.5 && Math.abs(da) > 0.6) fwd = -0.35;                         // too close and not facing it: step back to line up the jaws
+    if (o && d > 4 && d < 10 && Math.abs(da) < 0.22 && Math.random() < dt * (1 + sk * 2)) b.fireHeld = true; // lunge
+    if (ai.unstuck > 0) { ai.unstuck -= dt; turn = ai.dir; fwd = -0.5; } else if (b.blockedT > 0.4) { ai.unstuck = 0.6; ai.dir = Math.random() < 0.5 ? -1 : 1; b.blockedT = 0; ai.wx = 0; }
+    b.aim = 0; return { fwd, turn };
+  }
   function botThink(b, dt) {
+    if (b.isBoss) return bossBot(b, dt);
     const ai = b.ai; ai.think -= dt; ai.hurtT = (ai.hurtT || 0) - dt;
     if (ai.think <= 0 || !ai.target || !ai.target.alive || !ents.has(ai.target.id)) {
       ai.think = 1 + Math.random(); let bd = 1e9; const prev = ai.target; ai.target = null;
@@ -3386,7 +3414,6 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
       ai.cyc = ((ai.cyc || 0) + dt) % 3;
       if (los && d < rng * 0.9 && ai.seeT > ai.react && ai.cyc < 2.1 + sk * 0.7 && Math.abs(da) < (b.weapon === 'spore' ? 0.4 : 0.12)) b.fireHeld = Math.random() < 0.9;
     }
-    if (b.isBoss && o) { const d = Math.hypot(o.x - b.x, o.z - b.z), da = angDiff(b.face, Math.atan2(o.x - b.x, o.z - b.z)); turn = Math.max(-1, Math.min(1, -da * 3)); fwd = 1; b.fireHeld = d < 10 && Math.abs(da) < 0.35 && Math.random() < dt * 2; }
     if (BOSSM && o && o.isBoss && !b.isBoss && Math.hypot(o.x - b.x, o.z - b.z) < 7) fwd = -1;
     if (ai.hurtT > 0 && b.hp < b.maxHp * 0.4 && Math.random() < dt * 1.5) useAbility(b, 'burrow');
     let goal = null, gd = 1e9;
