@@ -1363,6 +1363,64 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
 #p-den #dBtn{margin:0;min-height:clamp(64px,10vh,96px);color:#0c1218;background:#a8f05a;border:0;border-radius:12px}
 #p-den #dBtn.buy{background:#5ad0ff;color:#0c1218}#p-den #dBtn:disabled{opacity:1;color:#0c1218;background:#a8f05a}
 @media (max-height:540px) and (orientation:landscape){.dacts{grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.dact,#p-den #dBtn{min-height:34px;padding:4px 6px}.dact kbd,.dact .ico{display:none}.dact .lbl{position:static;font-size:11px}#p-den .dright .stat{margin-bottom:0;line-height:1.3}#p-den .dright{padding-bottom:4px}}
+/* ===== Phone polish (Tanki mobile style) ===== */
+.tops .tbd{display:none}
+@media (pointer:coarse){
+ /* battle: right corner tidy — no scoreboard button, tap the timer instead */
+ #battle #boardBtn{display:none}
+ #battle .tops{pointer-events:auto;cursor:pointer}
+ #battle .tops .tbd{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:rgba(70,76,82,.7)}#battle .tops .tbd svg{width:16px;height:16px;color:#fff}
+ #battle .hud-r{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;max-width:240px}
+ #battle .hud-r .ibtn{min-height:34px;min-width:0;padding:4px 10px;font-size:13px}
+ #battle .hud-r .ibtn.ico svg{width:18px;height:18px}
+ #battle .fps{flex-basis:100%;font-size:10px;line-height:1.1;opacity:.85}
+ #battle .feed{top:calc(68px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));gap:3px;max-width:44vw}
+ #battle .fi{font-size:11px;gap:4px}#battle .fi .fw{width:24px;height:16px}#battle .fi .fw .wimg{width:24px;height:16px}#battle .fi .fw svg{width:14px;height:14px}
+ #battle .feed .fi:nth-child(n+4){display:none}
+ #battle .sups{right:calc(14px + env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom));gap:6px}
+ #battle .sup{width:40px;height:40px;margin:0;border-radius:8px}
+ #battle .sup svg{width:24px;height:24px}
+ #battle .sup b{position:absolute;left:auto;right:2px;bottom:0;top:auto;font-size:11px;line-height:1.1;text-align:right}
+ #battle .bkills{left:calc(14px + env(safe-area-inset-left));right:auto;top:calc(176px + env(safe-area-inset-top));width:140px;font-size:10.5px;padding:4px 7px}
+ #battle .bkills h4{font-size:10.5px;margin-bottom:2px}#battle .bkills div{padding:1px 0;grid-template-columns:12px 1fr auto;gap:4px}
+ #battle.bossm .feed{top:calc(68px + env(safe-area-inset-top))}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:400px){
+ #battle .bkills{top:calc(150px + env(safe-area-inset-top))}
+ #battle .bkills div:nth-child(n+6){display:none}
+}
+@media (pointer:coarse) and (orientation:portrait){
+ #battle .feed{top:calc(150px + env(safe-area-inset-top))}
+ #battle.bossm .feed{top:calc(150px + env(safe-area-inset-top))}
+ #battle .bkills{top:calc(180px + env(safe-area-inset-top))}
+ #battle .sups{bottom:calc(150px + env(safe-area-inset-bottom))}
+}
+/* home + den on landscape phones: everything fits the screen, nothing overlaps */
+@media (max-height:540px) and (orientation:landscape){
+ .side{align-self:stretch;overflow:hidden;gap:0;padding-top:4px}
+ .play{flex:0 0 auto;min-height:0;height:clamp(64px,24vh,110px);align-content:center;gap:0;margin-bottom:4px}
+ .play b{font-size:clamp(24px,8vh,40px);line-height:1}.play small{font-size:10px}
+ .side .nav{flex:1 1 0;min-height:0;max-height:52px;font-size:clamp(13px,5.2vh,22px);padding:0 8px;gap:12px}
+ .side .nav svg{width:clamp(18px,6vh,28px);height:clamp(18px,6vh,28px)}
+ .hcards{align-self:stretch;overflow:hidden;padding-top:4px}
+ .hc-ch .hckeys{margin-top:4px}.hckeys span{padding:1px 7px;font-size:13px}.hckeys svg{width:14px;height:14px}
+ #lair.v-den .gs{align-self:start;max-height:100%;overflow:hidden}
+ #lair.v-den .gtiles{align-self:stretch;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:6px;min-height:0;max-height:100%;overflow:hidden}
+ #lair.v-den .gt{min-height:0;grid-template-rows:auto minmax(0,1fr) auto;gap:2px;padding:5px 8px;overflow:hidden}
+ #lair.v-den .gtimg{min-height:0;height:100%;position:relative}
+ #lair.v-den .gtimg>img,#lair.v-den .gtimg>svg,#lair.v-den .gtimg>.cbx{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+ #lair.v-den .gtimg>svg{width:60%;height:70%}#lair.v-den .gtimg>.cbx{width:70%;height:80%}
+ #lair.v-den .gt small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .gbar{gap:6px}.gb{padding:4px 2px;min-height:0}
+}
+@media (max-height:400px) and (orientation:landscape){
+ .hc-rank .ring{width:44px;height:44px}.hc-rank .ring .rb{--rs:36px}.hc-rank b{font-size:13px}.hc-rank small{font-size:10px}
+ .hc{padding:5px 9px}.hch{margin-bottom:2px}.hch b{font-size:13px}.hmi{font-size:10.5px;padding:2px 0}.hmi i{height:3px}
+ #hcMi .hmi:nth-child(n+2){display:none}
+ .cbx{width:36px;height:30px}.hcch b{font-size:14px}
+ .gb svg{width:20px;height:20px}.gb b{font-size:13px}
+ .gsh em{font-size:26px}.gsr div{font-size:11px;padding:3px 0}
+}
 </style>
 <section id="battle" class="screen" hidden>
   <div class="stage"></div>
@@ -1380,7 +1438,7 @@ kbd{font:700 10px "Noto Sans Armenian",sans-serif;background:rgba(255,255,255,.1
   <div class="fxs" id="fxs"></div>
   <div class="sups" id="sups"></div>
   <div class="toast" id="toast"></div>
-  <div class="tops"><span class="ts b" id="tsB"><i></i><b>0</b><em><u></u></em></span><div class="timer" id="timer">5:00</div><span class="ts r" id="tsR"><em><u></u></em><b>0</b><i></i></span></div>
+  <div class="tops"><span class="ts b" id="tsB"><i></i><b>0</b><em><u></u></em></span><div class="timer" id="timer">5:00</div><span class="ts r" id="tsR"><em><u></u></em><b>0</b><i></i></span><i class="tbd"><svg><use href="#i-people"/></svg></i></div>
   <div class="score" id="score" hidden></div>
   <div class="hinfo" id="hinfo"></div>
   <div class="hud-r"><button class="ibtn ico" id="fsBtn" data-tt="b.fs"><kbd class="pc-only">F11</kbd><svg><use href="#i-fs"/></svg></button><button class="ibtn ico" id="boardBtn" data-tt="b.board"><kbd class="pc-only">TAB</kbd><svg><use href="#i-people"/></svg></button><button class="ibtn" id="exitBtn"><kbd class="pc-only">Esc</kbd><span data-t="b.exit"></span></button><div class="fps" id="fps"></div></div>
@@ -3628,6 +3686,7 @@ function startBattle({ mapId, profile, room, onBots, onEnd, code, mode = 'dm', t
   const showBoard = (v) => { $('board').hidden = !v; renderBoard(); };
   $('boardBtn').onclick = () => { boardPinned = $('board').hidden; showBoard(boardPinned); };
   $('board').onclick = () => { boardPinned = false; showBoard(false); };
+  document.querySelector('#battle .tops').onclick = () => { if (!matchMedia('(pointer:coarse)').matches) return; boardPinned = $('board').hidden; showBoard(boardPinned); };
   let hmT = 0, hurtT = 0, lastFx = '', botResync = 1.5;
   function toast(text) { const t = $('toast'); t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
   function note(text) { const d = document.createElement('div'); d.className = 'fi gold'; d.textContent = text; $('feed').prepend(d); setTimeout(() => d.remove(), 6000); }
