@@ -319,7 +319,7 @@ body.touch.played .touch-hint { display: none; }
   #scr-login .logo-big { font-size: 30px; } #pName { font-size: 20px; }
 }
 .sbar { grid-template-columns: 8.3em 1fr auto; }
-.h-card .sbar, .m-class .sbar { grid-template-columns: 8.3em 1fr; }
+.h-card .sbar { grid-template-columns: 8.3em 1fr; } .m-class .sbar { grid-template-columns: 7.5em 1fr auto; }
 .gi small { line-height: 1.1; display: inline-block; }
 #scr-login { overflow-y: auto; }
 @media (max-height: 560px) and (orientation: landscape) {
@@ -327,6 +327,11 @@ body.touch.played .touch-hint { display: none; }
   .login { margin-top: 44px; } .login .sub[data-t="login.rules"] { display: none; }
   .gi { min-height: 104px; } .gi small { font-size: 10.5px; }
 }
+.wsub { margin: -2px 0 4px; font-size: 13px; letter-spacing: 1px; color: var(--or); }
+.h-card .wi { object-fit: contain; } .h-card h5 small { color: var(--or); font-size: 12px; }
+.gi img { filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+
+@media (max-height: 560px) and (orientation: landscape) { .gi b { font-size: 12px; } }
 
 </style>
 </head>
@@ -520,54 +525,65 @@ body.touch.played .touch-hint { display: none; }
    ===================================================================== */
 'use strict';
 
-/* Worm-Tank classes. Every number the gameplay uses is here, so balancing
-   never means hunting through the code.
-   speed      units/second at normal throttle
-   turn       radians/second hull turn rate
-   armor      fraction of incoming damage that is blocked (0..1)
-   reload     seconds between shots
-   heatPerShot overheat gauge added per shot (gauge is 0..1)
-   cool       gauge cooled per second when not firing
-   splash     explosion radius of projectiles (0 = none)
-   segHP      hit points of each tail segment
-   baseSeg    tail length with zero mass, massPerSeg mass needed per extra segment
-   stats      0..1 bars shown in the garage */
+/* Bodies (hulls) and weapons (turrets) are chosen separately, Tanki style.
+   A worm's stats = body stats + weapon stats (see statsFor()).
+   BODY  speed units/s, turn rad/s, armor = fraction of damage blocked,
+         segHP = HP of each tail segment, baseSeg / massPerSeg / maxSeg = tail growth,
+         model = folder files used when the 3D model is available
+   WEAPON reload s, heatPerShot / cool = overheat gauge (0..1), splash = blast radius */
 const CLASSES = {
   speedy: {
-    key: 'speedy', name: 'SPEEDY', title: 'Light assault worm',
-    desc: 'High speed, tight turns and a rapid-fire twin light cannon. Hit and run.',
-    speed: 15, boost: 1.35, turn: 2.9, turretTurn: 7,
-    hp: 100, armor: 0, shield: 40, segHP: 22,
-    reload: 0.12, dmg: 7, bulletSpeed: 85, spread: 0.035, range: 48,
-    heatPerShot: 0.05, cool: 0.6, splash: 0, bullet: 'light', volley: 'alternate',
+    key: 'speedy', name: 'SPEEDY',
+    speed: 15, boost: 1.35, turn: 2.9, hp: 100, armor: 0, shield: 40, segHP: 22,
     baseSeg: 6, massPerSeg: 3, maxSeg: 70, spacing: 1.0, radius: 0.72, headR: 1.15,
-    dashCd: 5, mineCd: 7, repairCd: 10,
-    stats: { speed: 0.92, armor: 0.3, damage: 0.45, reload: 0.95 }
+    dashCd: 5, mineCd: 7, repairCd: 10, stats: { speed: 0.92, armor: 0.3 }
   },
   heavy: {
-    key: 'heavy', name: 'HEAVY', title: 'Siege worm',
-    desc: 'Slow, but heavily armored. Dual-barrel cannon with splash damage and tank treads on every segment.',
-    speed: 10, boost: 1.3, turn: 1.9, turretTurn: 3.2,
-    hp: 180, armor: 0.3, shield: 60, segHP: 45,
-    reload: 0.8, dmg: 20, bulletSpeed: 62, spread: 0.012, range: 46,
-    heatPerShot: 0.17, cool: 0.45, splash: 4.2, bullet: 'shell', volley: 'both',
-    baseSeg: 5, massPerSeg: 4, maxSeg: 55, spacing: 1.12, radius: 0.85, headR: 1.45,
-    dashCd: 7, mineCd: 7, repairCd: 10,
-    stats: { speed: 0.45, armor: 0.95, damage: 0.9, reload: 0.35 }
+    key: 'heavy', name: 'HEAVY', img: 'bodies/heavy.webp',
+    model: { head: 'bodies/heavy_head.glb', seg: 'bodies/heavy_seg.glb', tip: 'bodies/heavy_tip.glb', full: 'bodies/heavy_full.glb' },
+    speed: 10, boost: 1.3, turn: 1.9, hp: 180, armor: 0.3, shield: 60, segHP: 45,
+    baseSeg: 5, massPerSeg: 4, maxSeg: 55, spacing: 1.02, radius: 0.85, headR: 1.45,
+    dashCd: 7, mineCd: 7, repairCd: 10, stats: { speed: 0.45, armor: 0.95 }
   },
   plasma: {
-    key: 'plasma', name: 'PLASMA', title: 'Energy worm',
-    desc: 'Balanced speed. Fires high-velocity electric plasma bolts. Glowing energy segments and a drill-tip tail.',
-    speed: 12.5, boost: 1.35, turn: 2.4, turretTurn: 4.8,
-    hp: 130, armor: 0.15, shield: 50, segHP: 32,
-    reload: 0.34, dmg: 15, bulletSpeed: 120, spread: 0.008, range: 52,
-    heatPerShot: 0.1, cool: 0.5, splash: 1.6, bullet: 'plasma', volley: 'single',
+    key: 'plasma', name: 'PLASMA',
+    speed: 12.5, boost: 1.35, turn: 2.4, hp: 130, armor: 0.15, shield: 50, segHP: 32,
     baseSeg: 6, massPerSeg: 3, maxSeg: 65, spacing: 0.95, radius: 0.68, headR: 1.25,
-    dashCd: 6, mineCd: 7, repairCd: 10,
-    stats: { speed: 0.7, armor: 0.6, damage: 0.7, reload: 0.6 }
+    dashCd: 6, mineCd: 7, repairCd: 10, stats: { speed: 0.7, armor: 0.6 }
   }
 };
 const CLASS_KEYS = ['speedy', 'heavy', 'plasma'];
+
+const WEAPONS = {
+  light: {
+    key: 'light', name: 'TWIN LIGHT CANNON', turretTurn: 7,
+    reload: 0.12, dmg: 7, bulletSpeed: 85, spread: 0.035, range: 48,
+    heatPerShot: 0.05, cool: 0.6, splash: 0, bullet: 'light', volley: 'alternate', stats: { damage: 0.45, reload: 0.95 }
+  },
+  cannon: {
+    key: 'cannon', name: 'HEAVY AP-2 TWIN', img: 'weapons/cannon.webp', model: 'weapons/cannon.glb', turretTurn: 3.2,
+    reload: 0.8, dmg: 20, bulletSpeed: 62, spread: 0.012, range: 46,
+    heatPerShot: 0.17, cool: 0.45, splash: 4.2, bullet: 'shell', volley: 'both', stats: { damage: 0.9, reload: 0.35 }
+  },
+  plasma: {
+    key: 'plasma', name: 'PLASMA LANCE', turretTurn: 4.8,
+    reload: 0.34, dmg: 15, bulletSpeed: 120, spread: 0.008, range: 52,
+    heatPerShot: 0.1, cool: 0.5, splash: 1.6, bullet: 'plasma', volley: 'single', stats: { damage: 0.7, reload: 0.6 }
+  }
+};
+const WEAPON_KEYS = ['light', 'cannon', 'plasma'];
+const DEFAULT_WEAPON = { speedy: 'light', heavy: 'cannon', plasma: 'plasma' };
+const DEFAULT_BODY = { light: 'speedy', cannon: 'heavy', plasma: 'plasma' };
+const STATS_CACHE = {};
+/** Combined stats of a body + weapon (cached). */
+function statsFor(body, weapon) {
+  const k = body + '/' + weapon;
+  if (!STATS_CACHE[k]) {
+    const B = CLASSES[body] || CLASSES.heavy, W = WEAPONS[weapon] || WEAPONS[DEFAULT_WEAPON[body]];
+    STATS_CACHE[k] = Object.assign({}, B, W, { key: B.key, name: B.name, wkey: W.key, wname: W.name, stats: Object.assign({}, B.stats, W.stats) });
+  }
+  return STATS_CACHE[k];
+}
 
 /* Paints: primary armor, accent plates, glow lines. cost 0 = free. */
 const PAINTS = {
@@ -645,13 +661,18 @@ const T_ = {
   'm.online': ['{0} օնլայն', '{0} онлайн', '{0} online'],
   'm.settings': ['ԿԱՐԳԱՎՈՐՈՒՄ', 'НАСТРОЙКИ', 'SETTINGS'], 'm.full': ['ԼԻԱԷԿՐԱՆ', 'ПОЛНЫЙ ЭКРАН', 'FULLSCREEN'],
   // garage
-  'g.title': ['ԳԱՐԱԺ', 'ГАРАЖ', 'GARAGE'], 'g.hulls': ['ԿՈՐՊՈՒՍ', 'КОРПУСА', 'HULLS'], 'g.turrets': ['ԱՇՏԱՐԱԿ', 'БАШНИ', 'TURRETS'], 'g.tail': ['ՊՈՉԻ ԶՐԱՀ', 'БРОНЯ ХВОСТА', 'TAIL ARMOR'], 'g.paints': ['ՆԵՐԿԵՐ', 'КРАСКИ', 'PAINTS'],
+  'g.title': ['ԳԱՐԱԺ', 'ГАРАЖ', 'GARAGE'], 'g.hulls': ['ՄԱՐՄԻՆՆԵՐ', 'КОРПУСА', 'BODIES'], 'g.turrets': ['ԶԵՆՔԵՐ', 'ОРУЖИЕ', 'WEAPONS'], 'g.tail': ['ՊՈՉԻ ԶՐԱՀ', 'БРОНЯ ХВОСТА', 'TAIL ARMOR'], 'g.paints': ['ՆԵՐԿԵՐ', 'КРАСКИ', 'PAINTS'],
   'g.equip': ['ՄԱՐՏԻ', 'В БОЙ', 'EQUIP / BATTLE'], 'g.rotate': ['‹ ՔԱՇԻՐ՝ ՊՏՏԵԼՈՒ ՀԱՄԱՐ ›', '‹ ПОТЯНИ, ЧТОБЫ ПОВЕРНУТЬ ›', '‹ DRAG TO ROTATE ›'],
   'g.equipped': ['Հագած է', 'Установлено', 'Equipped'], 'g.owned': ['Գնված', 'Куплено', 'Owned'], 'g.soon': ['Շուտով', 'Скоро', 'Coming soon'],
   'g.unlocked': ['Ներկը բացվեց՝ {0}', 'Краска открыта: {0}', 'Paint unlocked: {0}'],
   'st.speed': ['ԱՐԱԳՈՒԹՅՈՒՆ', 'СКОРОСТЬ', 'SPEED'], 'st.armor': ['ԶՐԱՀ', 'БРОНЯ', 'ARMOR'], 'st.damage': ['ՎՆԱՍ', 'УРОН', 'DAMAGE'], 'st.reload': ['ՎԵՐԱԼԻՑՔ', 'ПЕРЕЗАРЯДКА', 'RELOAD'],
   'i.hp': ['Կյանք', 'Прочность', 'Hit points'], 'i.armor': ['Զրահ', 'Броня', 'Armor'], 'i.shield': ['Վահան', 'Щит', 'Shield'], 'i.dmg': ['Վնաս / կրակոց', 'Урон / выстрел', 'Damage / shot'],
   'i.reload': ['Վերալիցք', 'Перезарядка', 'Reload'], 'i.splash': ['Պայթյունի շառավիղ', 'Радиус взрыва', 'Splash'], 'i.speed': ['Արագություն', 'Скорость', 'Top speed'],
+  'w.light.t': ['Արագ կրակող երկփող', 'Скорострельная спаренная', 'Rapid twin cannon'], 'w.cannon.t': ['Ծանր երկփող թնդանոթ', 'Тяжёлая спаренная пушка', 'Heavy twin cannon'], 'w.plasma.t': ['Պլազմայի նետիչ', 'Плазменное копьё', 'Plasma lance'],
+  'w.light.d': ['Շատ արագ կրակում է թեթև արկերով՝ փողերը հերթով։ Քիչ վնաս, բայց անընդհատ։', 'Очень быстро стреляет лёгкими снарядами поочерёдно из двух стволов.', 'Very fast fire, light shells from alternating barrels.'],
+  'w.cannon.d': ['Երկու փողից միաժամանակ ծանր արկեր՝ պայթյունի մեծ շառավիղով։ Դանդաղ վերալիցք։', 'Два тяжёлых снаряда разом с большим радиусом взрыва. Медленная перезарядка.', 'Two heavy shells at once with a wide blast radius. Slow reload.'],
+  'w.plasma.d': ['Արագ թռչող պլազմայի գնդեր՝ փոքր պայթյունով։ Հավասարակշռված զենք։', 'Быстрые плазменные заряды с небольшим взрывом. Сбалансированное оружие.', 'Fast plasma bolts with a small blast. A balanced weapon.'],
+  'load.models': ['Բեռնում ենք 3D մոդելները…', 'Загружаем 3D-модели…', 'Loading 3D models…'],
   'c.speedy.t': ['Թեթև գրոհային որդ', 'Лёгкий штурмовой червь', 'Light assault worm'],
   'c.heavy.t': ['Պաշարման որդ', 'Осадный червь', 'Siege worm'],
   'c.plasma.t': ['Էներգետիկ որդ', 'Энергетический червь', 'Energy worm'],
@@ -760,7 +781,7 @@ const Profile = {
   data: null,
   load() {
     let st = null; try { st = JSON.parse(localStorage.getItem('wormtank.settings') || 'null'); } catch (e) { st = null; }
-    this.data = { name: '', level: 1, xp: 0, crystals: 0, gold: 0, cls: 'heavy', paint: { speedy: 0, heavy: 0, plasma: 0 }, owned: {},
+    this.data = { name: '', level: 1, xp: 0, crystals: 0, gold: 0, cls: 'heavy', weapon: 'cannon', paint: { speedy: 0, heavy: 0, plasma: 0 }, owned: {},
       sound: true, quality: isTouch ? 'mid' : 'high', mode: 'bots' };
     if (st) Object.assign(this.data, { sound: st.sound !== false, quality: st.quality || this.data.quality, mode: st.mode || 'bots' });
     return this.data;
@@ -869,7 +890,7 @@ const Api = (() => {
   /** Copies a server row into Profile.data (keeps local settings). */
   function apply(row) {
     const d = Profile.data;
-    Object.assign(d, { id: row.id, name: row.username, level: row.level, xp: row.xp, crystals: row.crystals, gold: row.gold, cls: row.cls,
+    Object.assign(d, { id: row.id, name: row.username, level: row.level, xp: row.xp, crystals: row.crystals, gold: row.gold, cls: row.cls, weapon: WEAPONS[row.weapon] ? row.weapon : DEFAULT_WEAPON[row.cls],
       paint: Object.assign({ speedy: 0, heavy: 0, plasma: 0 }, row.paint || {}), owned: row.owned || {},
       kills: row.kills || 0, battles: row.battles || 0, bestScore: row.best_score || 0 });
     return d;
@@ -890,7 +911,7 @@ const Api = (() => {
       if (!sb) {
         const us = lsGet(USERS, {}), k = u.toLowerCase(); if (us[k]) throw new Error('username_taken');
         const salt = Math.random().toString(36).slice(2);
-        us[k] = { salt, hash: await hashPw(salt, pw), row: { id: 'l-' + k, username: u, level: 1, xp: 0, crystals: 600, gold: 10, cls: 'heavy', paint: { speedy: 0, heavy: 0, plasma: 0 }, owned: {}, kills: 0, battles: 0, best_score: 0 } };
+        us[k] = { salt, hash: await hashPw(salt, pw), row: { id: 'l-' + k, username: u, level: 1, xp: 0, crystals: 600, gold: 10, cls: 'heavy', weapon: 'cannon', paint: { speedy: 0, heavy: 0, plasma: 0 }, owned: {}, kills: 0, battles: 0, best_score: 0 } };
         lsSet(USERS, us); lsSet(SESS, k); this.key = k; return;
       }
       const d = await ok(sb.auth.signUp({ email: nameEmail(u), password: pw, options: { data: { username: u, display_name: u } } }));
@@ -916,6 +937,10 @@ const Api = (() => {
     async setClass(cls) {
       if (!sb) { const r = localRow(); r.cls = cls; return saveLocal(r); }
       return apply(await ok(sb.rpc('wt_set_class', { p_cls: cls })));
+    },
+    async setWeapon(w) {
+      if (!sb) { const r = localRow(); r.weapon = w; return saveLocal(r); }
+      return apply(await ok(sb.rpc('wt_set_weapon', { p_weapon: w })));
     },
     async paint(cls, idx) {
       if (!sb) {
@@ -1057,7 +1082,7 @@ const Net = (() => {
   function queueHit(target, dmg, seg, by, kind) { if (on) out.hits.push([target.nid, r1(dmg), seg, by ? by.nid : null, kind || 'shot']); }
 
   function stateOf(w) {
-    const e = { i: w.nid, n: w.name, c: w.cls, p: w.paintIdx, b: w.isBot ? 1 : 0, a: w.alive ? 1 : 0, k: w.kills, de: w.deaths, sc: w.score };
+    const e = { i: w.nid, n: w.name, c: w.cls, w: w.weapon, p: w.paintIdx, b: w.isBot ? 1 : 0, a: w.alive ? 1 : 0, k: w.kills, de: w.deaths, sc: w.score };
     if (w.alive) Object.assign(e, { x: r2(w.pos.x), z: r2(w.pos.z), y: r3(w.yaw), ty: r3(w.turretYaw), v: r1(w.speed), m: Math.round(w.mass), g: w.segN,
       h: Math.ceil(w.hp), s: Math.ceil(w.shield), sp: w.spawnT > 0 ? 1 : 0, d: w.dashT > 0 ? 1 : 0 });
     const f = out.shots.get(w.nid); if (f) e.f = f;
@@ -1309,6 +1334,8 @@ const Models = (() => {
   const segCache = {};
   function segmentGeos(cls) {
     if (segCache[cls]) return segCache[cls];
+    const glb = bodyModel(cls, 'seg');
+    if (glb) { const g = glb.g.clone(); g.scale(GS * 0.95, GS, GS); g.rotateY(Math.PI); g.computeBoundingSphere(); return (segCache[cls] = { model: g }); }   // closed face toward the camera behind
     const P = { primary: [], accent: [], glow: [], dark: [], rubber: [] };
     if (cls === 'speedy') {               // sleek armored tube, red plates, cyan bands
       P.primary.push(bake(zcyl(0.72, 0.72, 0.9, 18)));
@@ -1332,21 +1359,73 @@ const Models = (() => {
     return (segCache[cls] = out);
   }
   /** Height of the segment centre above ground (per class). */
-  const segY = { speedy: 0.74, heavy: 0.78, plasma: 0.7 };
+  const SEGY = { speedy: 0.74, heavy: 0.78, plasma: 0.7 };
+  const segY = new Proxy(SEGY, { get: (o, k) => (bodyModel(k, 'seg') ? 0 : o[k]) });   // model segments stand on the ground
 
   /* ---------- head: hull + turret ---------- */
   function add(parent, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz);
     mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
   }
-  /** Builds a head. Returns {group, turret, muzzles[], mats}. mats lets us
-      flash / repaint the head later. */
-  function buildHead(cls, paint) {
-    const M = { primary: mat('primary', paint.primary), accent: mat('accent', paint.accent), glow: mat('glow', paint.glow),
-      dark: mat('dark'), rubber: mat('rubber'), stripe: mat('stripe'), metal: mat('metal') };
-    const g = new THREE.Group(), t = new THREE.Group(); g.add(t);
-    const muzzles = [];
-    const muzzle = (parent, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); muzzles.push(o); return o; };
+  /* ---------- 3D model assets (GLB files made from the artist's models) ----------
+     Each GLB holds one textured mesh (baked base colour / metal-rough / object-space
+     normal maps). GS = how many game units one model unit becomes. */
+  const GS = 5.0;
+  const assets = {};
+  /** Minimal GLB reader (one mesh, one PBR material) — smaller than GLTFLoader. */
+  function parseGLB(buf) {
+    const dv = new DataView(buf), jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 20 + jl + 8;
+    const CT = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+    const acc = (i) => { const a = json.accessors[i], v = json.bufferViews[a.bufferView], C = CT[a.componentType], n = N[a.type], o = bin + (v.byteOffset || 0) + (a.byteOffset || 0);
+      return new THREE.BufferAttribute(new C(buf.slice(o, o + a.count * n * C.BYTES_PER_ELEMENT)), n, !!a.normalized); };
+    const pr = json.meshes[0].primitives[0], g = new THREE.BufferGeometry();
+    g.setAttribute('position', acc(pr.attributes.POSITION));
+    if (pr.attributes.NORMAL != null) g.setAttribute('normal', acc(pr.attributes.NORMAL)); else g.computeVertexNormals();
+    if (pr.attributes.TEXCOORD_0 != null) g.setAttribute('uv', acc(pr.attributes.TEXCOORD_0));
+    if (pr.indices != null) g.setIndex(acc(pr.indices));
+    const ma = (json.materials && json.materials[pr.material || 0]) || {}, pb = ma.pbrMetallicRoughness || {};
+    const tex = (ref, srgb) => {
+      if (!ref) return Promise.resolve(null);
+      const im = json.images[json.textures[ref.index].source], v = json.bufferViews[im.bufferView];
+      const url = URL.createObjectURL(new Blob([new Uint8Array(buf, bin + (v.byteOffset || 0), v.byteLength)], { type: im.mimeType }));
+      return new Promise((ok) => { const img = new Image(); img.onload = () => { const t = new THREE.Texture(img); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; URL.revokeObjectURL(url); ok(t); }; img.onerror = () => ok(null); img.src = url; });
+    };
+    return Promise.all([tex(pb.baseColorTexture, true), tex(pb.metallicRoughnessTexture), tex(ma.normalTexture)]).then(([map, mr, nm]) => {
+      const m = new THREE.MeshStandardMaterial({ map, metalnessMap: mr, roughnessMap: mr, metalness: 0.6, roughness: 1, normalMap: nm });
+      if (nm && ma.extras && ma.extras.objectSpaceNormals) m.normalMapType = THREE.ObjectSpaceNormalMap; else if (nm) m.normalScale.set(1, -1);
+      m.userData.lin = true;
+      return { g, m };
+    });
+  }
+  /** Loads every model listed in CLASSES / WEAPONS. Missing files just keep the procedural model. */
+  function loadAssets(onProgress) {
+    const list = [];
+    for (const k of CLASS_KEYS) if (CLASSES[k].model) for (const part in CLASSES[k].model) list.push(CLASSES[k].model[part]);
+    for (const k of WEAPON_KEYS) if (WEAPONS[k].model) list.push(WEAPONS[k].model);
+    let done = 0;
+    return Promise.all(list.map((url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(parseGLB)
+      .then((a) => { assets[url] = a; }).catch((e) => console.warn('model', url, e)).finally(() => onProgress && onProgress(++done / list.length))));
+  }
+  const asset = (url) => (url ? assets[url] : null);
+  const bodyModel = (cls, part) => asset(CLASSES[cls].model && CLASSES[cls].model[part]);
+  /** Model material for one worm: original look for the factory paint, a soft tint for other paints. */
+  function modelMat(a, paint, idx) {
+    const m = a.m.clone(); m.userData.lin = true;
+    if (idx) m.color.set(0xffffff).lerp(new THREE.Color(paint.primary).convertSRGBToLinear(), 0.45);
+    return m;
+  }
+  function modelMesh(a, mat, s, x = 0, y = 0, z = 0) {
+    const o = new THREE.Mesh(a.g, mat); o.scale.setScalar(s); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; return o;
+  }
+
+  /* ---------- hull (body head) ---------- returns the turret mount point */
+  function buildHull(cls, g, M, paint, paintIdx) {
+    const glb = bodyModel(cls, 'head');
+    if (glb) {                                      // artist model: textured head with the turret ring on top
+      M.primary = M.accent = modelMat(glb, paint, paintIdx);
+      g.add(modelMesh(glb, M.primary, GS));
+      return { y: 0.36 * GS, z: -0.01 * GS, top: 0.37 * GS, model: true };
+    }
     if (cls === 'speedy') {
       add(g, box(1.7, 0.55, 2.4), M.primary, 0, 0.5, 0);
       add(g, box(1.5, 0.42, 0.9), M.primary, 0, 0.6, 1.25, -0.35);
@@ -1356,46 +1435,80 @@ const Models = (() => {
         add(g, zcyl(0.2, 0.25, 0.55), M.dark, sx, 0.55, -1.3);
         add(g, new THREE.CircleGeometry(0.16, 14), M.glow, sx, 0.55, -1.58, 0, Math.PI);
       }
-      t.position.set(0, 0.92, -0.1);
-      add(t, cyl(0.78, 0.9, 0.45, 20), M.primary, 0, 0, 0);
-      add(t, cyl(0.52, 0.6, 0.14, 18), M.accent, 0, 0.28, -0.05);
-      add(t, box(0.95, 0.24, 0.42), M.accent, 0, 0.02, 0.62);
-      add(t, box(0.7, 0.05, 0.05), M.glow, 0, 0.1, 0.84);
-      for (const sx of [0.15, -0.15]) { add(t, zcyl(0.075, 0.09, 2.0, 10), M.stripe, sx, 0.04, 1.45); add(t, zcyl(0.1, 0.1, 0.22, 10), M.dark, sx, 0.04, 2.38); muzzle(t, sx, 0.04, 2.55); }
-    } else if (cls === 'heavy') {
+      return { y: 0.7, z: -0.1, top: 0.8 };
+    }
+    if (cls === 'heavy') {
       add(g, box(2.2, 0.8, 2.6), M.primary, 0, 0.62, 0);
       add(g, box(2.0, 0.5, 0.7), M.primary, 0, 0.78, 1.45, -0.5);
       add(g, box(0.5, 0.95, 2.9), M.rubber, 1.3, 0.5, 0); add(g, box(0.5, 0.95, 2.9), M.rubber, -1.3, 0.5, 0);
       add(g, box(0.62, 0.12, 2.95), M.accent, 1.3, 1.02, 0); add(g, box(0.62, 0.12, 2.95), M.accent, -1.3, 1.02, 0);
       for (let i = 0; i < 3; i++) add(g, box(0.7, 0.05, 0.12), M.glow, 0, 1.03, -0.7 - i * 0.22);
       add(g, cone(0.35, 0.9, 7), M.dark, 0, 0.62, 1.95, H);  // ram spike
-      t.position.set(0, 1.2, -0.15);
-      add(t, box(1.7, 0.66, 1.8), M.primary, 0, 0, 0);
-      add(t, box(1.4, 0.3, 1.2), M.dark, 0, 0.45, -0.25);
-      add(t, sph(0.42, 14, 10), M.dark, 0, 0.55, -0.35);
-      add(t, box(0.24, 0.12, 0.06), M.glow, 0.32, 0.12, 0.92); add(t, box(0.24, 0.12, 0.06), M.glow, -0.32, 0.12, 0.92);
-      add(t, box(1.1, 0.3, 0.3), M.accent, 0, -0.18, 0.95);
-      for (const sx of [0.3, -0.3]) { add(t, zcyl(0.16, 0.19, 2.1, 12), M.dark, sx, 0.02, 1.85); add(t, zcyl(0.24, 0.24, 0.38, 12), M.metal, sx, 0.02, 2.85); muzzle(t, sx, 0.02, 3.05); }
-    } else {
-      add(g, sph(1.05), M.primary, 0, 0.88, 0).scale.set(1, 0.78, 1.18);
-      add(g, tor(0.92, 0.11, 8, 28), M.glow, 0, 0.6, 0, H);
-      add(g, sph(0.36, 14, 10), M.accent, 0.98, 0.84, 0.1); add(g, sph(0.36, 14, 10), M.accent, -0.98, 0.84, 0.1);
-      add(g, box(0.06, 0.06, 0.5), M.glow, 1.05, 1.0, 0.45); add(g, box(0.06, 0.06, 0.5), M.glow, -1.05, 1.0, 0.45);
-      t.position.set(0, 1.55, -0.05);
-      add(t, sph(0.68, 18, 12), M.accent, 0, 0, 0).scale.set(1, 0.78, 1.1);
-      add(t, box(0.6, 0.1, 0.1), M.glow, 0, 0.08, 0.7);
-      add(t, zcyl(0.21, 0.26, 1.7, 14), M.dark, 0, 0, 1.15);
-      add(t, zcyl(0.1, 0.1, 1.78, 10), M.glow, 0, 0, 1.17);
-      for (const z of [0.65, 1.05, 1.45]) add(t, tor(0.25, 0.05, 6, 18), M.glow, 0, 0, z);
-      add(t, zcyl(0.28, 0.22, 0.26, 14), M.metal, 0, 0, 2.05);
-      muzzle(t, 0, 0, 2.25);
+      return { y: 0.87, z: -0.15, top: 1.05 };
     }
-    return { group: g, turret: t, muzzles, mats: M };
+    add(g, sph(1.05), M.primary, 0, 0.88, 0).scale.set(1, 0.78, 1.18);
+    add(g, tor(0.92, 0.11, 8, 28), M.glow, 0, 0.6, 0, H);
+    add(g, sph(0.36, 14, 10), M.accent, 0.98, 0.84, 0.1); add(g, sph(0.36, 14, 10), M.accent, -0.98, 0.84, 0.1);
+    add(g, box(0.06, 0.06, 0.5), M.glow, 1.05, 1.0, 0.45); add(g, box(0.06, 0.06, 0.5), M.glow, -1.05, 1.0, 0.45);
+    return { y: 1.02, z: -0.05, top: 1.6 };
+  }
+  /* ---------- turret (weapon) ---------- origin = centre of its base; returns its height */
+  function buildTurret(weapon, t, M, muzzle, paint, paintIdx) {
+    const glb = asset(WEAPONS[weapon].model);
+    if (weapon === 'cannon' && glb) {               // artist model: twin AP cannon
+      const m = modelMat(glb, paint, paintIdx);
+      t.add(modelMesh(glb, m, GS, 0, 0, 0.17 * GS));
+      for (const sx of [-0.04, 0.04]) muzzle(t, sx * GS, 0.469 * GS, 0.715 * GS + 0.1);
+      M.turret = m; t.userData.model = true; return 0.65 * GS;
+    }
+    if (weapon === 'light') {
+      const L = 0.225;
+      add(t, cyl(0.78, 0.9, 0.45, 20), M.primary, 0, L, 0);
+      add(t, cyl(0.52, 0.6, 0.14, 18), M.accent, 0, 0.28 + L, -0.05);
+      add(t, box(0.95, 0.24, 0.42), M.accent, 0, 0.02 + L, 0.62);
+      add(t, box(0.7, 0.05, 0.05), M.glow, 0, 0.1 + L, 0.84);
+      for (const sx of [0.15, -0.15]) { add(t, zcyl(0.075, 0.09, 2.0, 10), M.stripe, sx, 0.04 + L, 1.45); add(t, zcyl(0.1, 0.1, 0.22, 10), M.dark, sx, 0.04 + L, 2.38); muzzle(t, sx, 0.04 + L, 2.55); }
+      return 0.6;
+    }
+    if (weapon === 'cannon') {
+      const L = 0.33;
+      add(t, box(1.7, 0.66, 1.8), M.primary, 0, L, 0);
+      add(t, box(1.4, 0.3, 1.2), M.dark, 0, 0.45 + L, -0.25);
+      add(t, sph(0.42, 14, 10), M.dark, 0, 0.55 + L, -0.35);
+      add(t, box(0.24, 0.12, 0.06), M.glow, 0.32, 0.12 + L, 0.92); add(t, box(0.24, 0.12, 0.06), M.glow, -0.32, 0.12 + L, 0.92);
+      add(t, box(1.1, 0.3, 0.3), M.accent, 0, -0.18 + L, 0.95);
+      for (const sx of [0.3, -0.3]) { add(t, zcyl(0.16, 0.19, 2.1, 12), M.dark, sx, 0.02 + L, 1.85); add(t, zcyl(0.24, 0.24, 0.38, 12), M.metal, sx, 0.02 + L, 2.85); muzzle(t, sx, 0.02 + L, 3.05); }
+      return 1.1;
+    }
+    const L = 0.53;
+    add(t, sph(0.68, 18, 12), M.accent, 0, L, 0).scale.set(1, 0.78, 1.1);
+    add(t, box(0.6, 0.1, 0.1), M.glow, 0, 0.08 + L, 0.7);
+    add(t, zcyl(0.21, 0.26, 1.7, 14), M.dark, 0, L, 1.15);
+    add(t, zcyl(0.1, 0.1, 1.78, 10), M.glow, 0, L, 1.17);
+    for (const z of [0.65, 1.05, 1.45]) add(t, tor(0.25, 0.05, 6, 18), M.glow, 0, L, z);
+    add(t, zcyl(0.28, 0.22, 0.26, 14), M.metal, 0, L, 2.05);
+    muzzle(t, 0, L, 2.25);
+    return 1.1;
+  }
+  /** Builds a head = hull + turret. Returns {group, turret, muzzles[], mats, mount, height}. */
+  function buildHead(cls, paint, weapon, paintIdx = 0) {
+    weapon = weapon || DEFAULT_WEAPON[cls];
+    const M = { primary: mat('primary', paint.primary), accent: mat('accent', paint.accent), glow: mat('glow', paint.glow),
+      dark: mat('dark'), rubber: mat('rubber'), stripe: mat('stripe'), metal: mat('metal') };
+    const g = new THREE.Group(), t = new THREE.Group(); g.add(t);
+    const muzzles = [];
+    const muzzle = (parent, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); muzzles.push(o); return o; };
+    const mount = buildHull(cls, g, M, paint, paintIdx);
+    let th = buildTurret(weapon, t, M, muzzle, paint, paintIdx);
+    if (mount.model && !t.userData.model) { t.scale.setScalar(1.6); th *= 1.6; }    // small procedural turret on the big model hull
+    t.position.set(0, mount.y, mount.z);
+    return { group: g, turret: t, muzzles, mats: M, mount, height: mount.y + th };
   }
 
   /* ---------- tail tip (points to -Z) ---------- */
-  function buildTip(cls, paint) {
-    const g = new THREE.Group();
+  function buildTip(cls, paint, paintIdx = 0) {
+    const g = new THREE.Group(), glb = bodyModel(cls, 'tip');
+    if (glb) { const m = modelMesh(glb, modelMat(glb, paint, paintIdx), GS, 0, 0, -0.14 * GS); g.add(m); return g; }
     if (cls === 'speedy') {
       add(g, bake(cone(0.42, 1.3, 12), 0, 0, -0.62, -H), mat('accent', paint.accent));
       add(g, bake(tor(0.44, 0.05, 6, 18), 0, 0, 0), mat('glow', paint.glow));
@@ -1416,9 +1529,21 @@ const Models = (() => {
   /* ---------- menu / garage showcase worm (regular meshes) ---------- */
   /** Builds a worm in a raised "cobra" pose along a curve. Returns
       {group, head, segs[], tip, update(t)} with a small idle animation. */
-  function buildShowcase(cls, paint, nSeg = 13) {
+  function buildShowcase(cls, paint, nSeg = 13, weapon, paintIdx = 0) {
+    weapon = weapon || DEFAULT_WEAPON[cls];
+    const full = bodyModel(cls, 'full');
+    if (full) {                                      // artist model: the whole worm as designed, weapon on its ring
+      const root = new THREE.Group(), SS = 3.7;
+      const M = { primary: mat('primary', paint.primary), accent: mat('accent', paint.accent), glow: mat('glow', paint.glow), dark: mat('dark'), rubber: mat('rubber'), stripe: mat('stripe'), metal: mat('metal') };
+      root.add(modelMesh(full, modelMat(full, paint, paintIdx), SS));
+      const t = new THREE.Group(); root.add(t);
+      buildTurret(weapon, t, M, (p, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; }, paint, paintIdx);
+      t.scale.setScalar((SS / GS) * (t.userData.model ? 1 : 1.6)); t.position.set(0.245 * SS, 0.772 * SS, 0.052 * SS);
+      const head = { group: root, turret: t };
+      return { group: root, head, segs: [], tip: null, cls, update(time) { t.rotation.y = Math.sin(time * 0.6) * 0.35; root.position.y = Math.sin(time * 1.4) * 0.03; } };
+    }
     const C = CLASSES[cls], root = new THREE.Group();
-    const head = buildHead(cls, paint); root.add(head.group);
+    const head = buildHead(cls, paint, weapon, paintIdx); root.add(head.group);
     const geos = segmentGeos(cls);
     const mats = { primary: mat('primary', paint.primary), accent: mat('accent', paint.accent), glow: mat('glow', paint.glow), dark: mat('dark'), rubber: mat('rubber') };
     // (Matrix4.lookAt(a,b) points +Z from b to a, so we pass (p+tangent, p))
@@ -1464,7 +1589,7 @@ const Models = (() => {
       for (const m of list) if (m.color && !m.userData.lin && !(m instanceof THREE.ShaderMaterial)) { m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); m.userData.lin = true; }
     });
   }
-  return { mat, lin, linearize, buildHead, buildTip, segmentGeos, segY, buildShowcase };
+  return { mat, lin, linearize, loadAssets, asset, bodyModel, modelMat, modelMesh, GS, buildHead, buildTip, segmentGeos, segY, buildShowcase };
 })();
 
 </script>
@@ -1845,7 +1970,7 @@ const Tails = (() => {
       meshes[cls] = {};
       const geos = Models.segmentGeos(cls);
       for (const k in geos) {
-        const mat = Models.mat(k, (k === 'dark' || k === 'rubber') ? undefined : 0xffffff);
+        const mat = k === 'model' ? Object.assign(Models.bodyModel(cls, 'seg').m.clone(), { side: THREE.DoubleSide }) : Models.mat(k, (k === 'dark' || k === 'rubber') ? undefined : 0xffffff);
         const im = new THREE.InstancedMesh(geos[k], mat, CAP);
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         im.setColorAt(0, white); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -1873,6 +1998,7 @@ const Tails = (() => {
           const im = set[key]; im.setMatrixAt(i, m4);
           if (key === 'primary') col.setHex(w.paint.primary).convertSRGBToLinear(); else if (key === 'accent') col.setHex(w.paint.accent).convertSRGBToLinear();
           else if (key === 'glow') { col.setHex(w.paint.glow).convertSRGBToLinear(); col.multiplyScalar(0.8 + 0.25 * Math.sin(time * 5 - k * 0.5)); }
+          else if (key === 'model') { col.copy(white); if (w.paintIdx) col.lerp(Models.lin(w.paint.primary), 0.45); }
           else col.copy(white);
           if (fl) col.lerp(white, fl);
           im.setColorAt(i, col);
@@ -1890,9 +2016,9 @@ const Tails = (() => {
 /* ---------------- the Worm-Tank ---------------- */
 let WORM_ID = 0;
 class Worm {
-  constructor({ name, cls, paint = 0, isBot = false, isPlayer = false, scene, nid, remote = false }) {
+  constructor({ name, cls, weapon, paint = 0, isBot = false, isPlayer = false, scene, nid, remote = false }) {
     this.id = ++WORM_ID; this.nid = nid || 'w' + this.id; this.remote = remote; this.net = null; this.name = name; this.isBot = isBot; this.isPlayer = isPlayer; this.scene = scene;
-    this.setClass(cls, paint);
+    this.setClass(cls, paint, weapon);
     this.pos = new THREE.Vector3(); this.yaw = 0; this.speed = 0; this.turretYaw = 0;
     this.path = [];                               // flat [x, z, x, z, ...] newest last
     this.ctl = { turn: 0, desiredYaw: null, throttle: 0, fire: false, aimYaw: 0, dash: false, mine: false, repair: false };
@@ -1901,14 +2027,15 @@ class Worm {
     this.brain = null;                            // AI state, filled by AI.attach()
   }
   /** (Re)builds visuals for a class + paint. */
-  setClass(cls, paintIdx) {
+  setClass(cls, paintIdx, weapon) {
     if (this.head) { this.scene.remove(this.head.group); this.scene.remove(this.tip); this.scene.remove(this.tag); }
-    this.cls = cls; this.c = CLASSES[cls]; this.paintIdx = paintIdx; this.paint = PAINTS[cls][paintIdx] || PAINTS[cls][0];
+    this.weapon = WEAPONS[weapon] ? weapon : DEFAULT_WEAPON[cls];
+    this.cls = cls; this.c = statsFor(cls, this.weapon); this.paintIdx = paintIdx; this.paint = PAINTS[cls][paintIdx] || PAINTS[cls][0];
     const N = this.c.maxSeg + 4;
     this.segX = new Float32Array(N); this.segZ = new Float32Array(N); this.segYaw = new Float32Array(N);
     this.segHp = new Float32Array(N); this.segFlash = new Float32Array(N); this.segGrow = new Float32Array(N); this.segN = 0;
-    this.head = Models.buildHead(cls, this.paint); this.scene.add(this.head.group);
-    this.tip = Models.buildTip(cls, this.paint); this.scene.add(this.tip);
+    this.head = Models.buildHead(cls, this.paint, this.weapon, paintIdx); this.scene.add(this.head.group);
+    this.tip = Models.buildTip(cls, this.paint, paintIdx); this.scene.add(this.tip);
     this.tag = this.makeTag(); this.scene.add(this.tag);
     this.head.group.visible = this.tip.visible = this.tag.visible = false;
   }
@@ -2037,8 +2164,8 @@ class Worm {
     g.scale.setScalar(sc);
     this.recoil = Math.max(0, this.recoil - dt * 6);
     this.head.turret.rotation.y = this.turretYaw - this.yaw;
-    this.head.turret.position.z = (this.cls === 'heavy' ? -0.15 : this.cls === 'speedy' ? -0.1 : -0.05) - this.recoil * 0.25;
-    const fl = this.flashT > 0 ? 0.6 : 0; this.head.mats.primary.emissive.setRGB(fl, fl, fl); this.head.mats.accent.emissive.setRGB(fl, fl, fl);
+    this.head.turret.position.z = this.head.mount.z - this.recoil * 0.25;
+    const fl = this.flashT > 0 ? 0.6 : 0; this.head.mats.primary.emissive.setRGB(fl, fl, fl); this.head.mats.accent.emissive.setRGB(fl, fl, fl); if (this.head.mats.turret) this.head.mats.turret.emissive.setRGB(fl, fl, fl);
     // tail tip
     const n = this.segN - 1, tx = this.segX[n], tz = this.segZ[n], ty = this.segYaw[n];
     this.tip.visible = this.visibleNow;
@@ -2046,7 +2173,7 @@ class Worm {
     this.tip.rotation.set(0, ty, 0); this.tip.scale.setScalar(sc);
     if (this.tip.userData.spin) this.tip.userData.spin.rotation.z += dt * 14;
     // name tag
-    if (this.tag.visible) { this.tag.position.set(this.pos.x, 3.4 * sc + (this.cls === 'plasma' ? 0.4 : 0), this.pos.z); this.drawTag(); }
+    if (this.tag.visible) { this.tag.position.set(this.pos.x, (this.head.height + 1.1) * sc, this.pos.z); this.drawTag(); }
     // dust / dash sparks
     if (Math.random() < (this.dashT > 0 ? 1 : 0.18)) FX.trail(this.pos.x - Math.sin(this.yaw) * 1.4 * sc, this.pos.z - Math.cos(this.yaw) * 1.4 * sc, this.dashT > 0, this.dashT > 0 ? new THREE.Color(this.paint.glow) : null);
   }
@@ -2676,7 +2803,8 @@ const Hud = (() => {
   /** Bottom-left class card. */
   function card(w) {
     const C = w.c;
-    $('hCard').innerHTML = `<svg class="wi"><use href="#i-worm"/></svg><div><h5>${C.name}</h5>${statBars(C.stats, true)}</div>`;
+    const img = CLASSES[w.cls].img;
+    $('hCard').innerHTML = (img ? `<img class="wi" src="${img}" alt="">` : `<svg class="wi"><use href="#i-worm"/></svg>`) + `<div><h5>${C.name} · <small>${C.wname}</small></h5>${statBars(C.stats, true)}</div>`;
   }
   function statBars(st, compact) {
     const row = (l, v, col) => `<div class="sbar" style="--c:${col}"><span>${l}</span><div class="seg">${Array.from({ length: 8 }, (_, i) => `<i class="${i < Math.round(v * 8) ? 'on' : ''}"></i>`).join('')}</div><em>${Math.round(v * 8)}/8</em></div>`;
@@ -2864,10 +2992,10 @@ const Menu = (() => {
     setShowcase();
   }
   /** Rebuilds the worm on the turntable from the profile. */
-  function setShowcase(cls, paintIdx) {
-    const d = Profile.data; cls = cls || d.cls; paintIdx = paintIdx ?? d.paint[cls];
+  function setShowcase(cls, paintIdx, weapon) {
+    const d = Profile.data; cls = cls || d.cls; paintIdx = paintIdx ?? d.paint[cls]; weapon = weapon || d.weapon;
     if (show) { turntable.remove(show.group); }
-    show = Models.buildShowcase(cls, PAINTS[cls][paintIdx]); turntable.add(show.group);
+    show = Models.buildShowcase(cls, PAINTS[cls][paintIdx], 13, weapon, paintIdx); turntable.add(show.group);
   }
 
   /** Renders small preview images of each class for the garage cards. */
@@ -2878,8 +3006,17 @@ const Menu = (() => {
     s.add(new THREE.HemisphereLight(0xdfefff, 0x333333, 1)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(4, 8, 6); s.add(dl);
     const c = new THREE.PerspectiveCamera(36, 256 / 200, 0.1, 100); c.position.set(6, 6.5, 11); c.lookAt(0.4, 2, 0);
     for (const k of CLASS_KEYS) {
+      if (CLASSES[k].img) { thumbs[k] = CLASSES[k].img; continue; }        // the artist's picture
       const w = Models.buildShowcase(k, PAINTS[k][0], 11); w.group.rotation.y = -0.5; s.add(w.group);
       r.render(s, c); thumbs[k] = r.domElement.toDataURL('image/png'); s.remove(w.group);
+    }
+    // weapons: the turret alone
+    c.position.set(3.7, 2.5, 4.4); c.lookAt(0.1, 0.5, 0.95);
+    for (const k of WEAPON_KEYS) {
+      if (WEAPONS[k].img) { thumbs['w_' + k] = WEAPONS[k].img; continue; }
+      const h = Models.buildHead('speedy', PAINTS[DEFAULT_BODY[k]][0], k); h.group.remove(...h.group.children.filter((o) => o !== h.turret));
+      h.turret.position.set(0, 0, 0); h.turret.scale.setScalar(k === 'cannon' && !h.turret.userData.model ? 1 : 1); h.group.rotation.y = 1.05; s.add(h.group);
+      r.render(s, c); thumbs['w_' + k] = r.domElement.toDataURL('image/png'); s.remove(h.group);
     }
     r.dispose(); r.forceContextLoss && r.forceContextLoss();
   }
@@ -2899,10 +3036,10 @@ const Menu = (() => {
     for (const el of document.querySelectorAll('.wGold')) el.textContent = d.gold.toLocaleString('en');
   }
   function refreshMenu() {
-    const d = Profile.data, C = CLASSES[d.cls], P = PAINTS[d.cls][d.paint[d.cls]];
+    const d = Profile.data, C = statsFor(d.cls, d.weapon), P = PAINTS[d.cls][d.paint[d.cls]];
     $('pName').textContent = d.name; $('pLvl').textContent = d.level;
     const need = Profile.xpNeed(d.level); $('pXp').style.width = (d.xp / need) * 100 + '%'; $('pXpT').textContent = d.xp + '/' + need;
-    $('mClass').innerHTML = `<h4>${C.name}<small>${P.name}</small></h4>${Hud.statBars(C.stats)}`;
+    $('mClass').innerHTML = `<h4>${C.name}<small>${P.name}</small></h4><p class="wsub">${C.wname}</p>${Hud.statBars(C.stats)}`;
     $('modeBots').classList.toggle('on', d.mode !== 'online'); $('modeOnline').classList.toggle('on', d.mode === 'online');
     refreshWallet();
   }
@@ -2910,13 +3047,15 @@ const Menu = (() => {
   /* garage */
   const LOCKED = { turret: ['Railgun MK-II', 'Flak Twin'], tail: ['Reactive Plating', 'Spiked Plating'] };
   function renderGarage() {
-    const d = Profile.data, cls = d.cls, C = CLASSES[cls];
+    const d = Profile.data, cls = d.cls, C = statsFor(cls, d.weapon);
     for (const t of document.querySelectorAll('#gTabs .tab')) t.classList.toggle('on', t.dataset.tab === gTab);
     let html = '';
     if (gTab === 'hull') {
       html = CLASS_KEYS.map((k) => `<button class="gi ${k === cls ? 'sel eq' : ''}" data-cls="${k}"><img src="${thumbs[k] || ''}" alt=""><div><b>${CLASSES[k].name}</b><br><small>${tr('c.' + k + '.t')}</small></div></button>`).join('');
-    } else if (gTab === 'turret' || gTab === 'tail') {
-      const own = gTab === 'turret' ? { speedy: 'Twin Light Cannon', heavy: 'Heavy AP-2 Twin', plasma: 'Plasma Lance' }[cls] : { speedy: 'Light Alloy Rings', heavy: 'Tracked Armor Blocks', plasma: 'Energy Coil Rings' }[cls];
+    } else if (gTab === 'turret') {
+      html = WEAPON_KEYS.map((k) => `<button class="gi ${k === d.weapon ? 'sel eq' : ''}" data-weapon="${k}"><img src="${thumbs['w_' + k] || ''}" alt=""><div><b>${WEAPONS[k].name}</b><br><small>${tr('w.' + k + '.t')}</small></div></button>`).join('');
+    } else if (gTab === 'tail') {
+      const own = { speedy: 'Light Alloy Rings', heavy: 'Tracked Armor Blocks', plasma: 'Energy Coil Rings' }[cls];
       html = `<button class="gi sel eq"><img src="${thumbs[cls] || ''}" alt=""><div><b>${own}</b><br><small>${tr('g.equipped')}</small></div></button>` +
         LOCKED[gTab].map((n) => `<button class="gi locked" data-soon="1"><svg class="lk"><use href="#i-lock"/></svg><div style="display:grid;place-items:center;color:var(--mute)"><svg style="width:46px;height:46px"><use href="#i-crate"/></svg></div><div><b>${n}</b><br><small>${tr('g.soon')}</small></div></button>`).join('');
     } else {
@@ -2927,7 +3066,7 @@ const Menu = (() => {
       }).join('');
     }
     $('gGrid').innerHTML = html;
-    $('gName').textContent = C.name; $('gDesc').textContent = tr('c.' + cls + '.d');
+    $('gName').textContent = gTab === 'turret' ? C.wname : C.name; $('gDesc').textContent = gTab === 'turret' ? tr('w.' + d.weapon + '.d') : tr('c.' + cls + '.d');
     $('gBars').innerHTML = Hud.statBars(C.stats);
     $('gInfo').innerHTML = [[tr('i.hp'), C.hp], [tr('i.armor'), Math.round(C.armor * 100) + '%'], [tr('i.shield'), C.shield], [tr('i.dmg'), C.dmg + (C.volley === 'both' ? ' ×2' : '')], [tr('i.reload'), C.reload + 's'], [tr('i.splash'), C.splash ? C.splash + ' m' : '—'], [tr('i.speed'), C.speed + ' m/s']]
       .map(([a, b]) => `<div class="row2"><span>${a}</span><b>${b}</b></div>`).join('');
@@ -2939,6 +3078,7 @@ const Menu = (() => {
     try {
       busy = true;
       if (b.dataset.cls) { if (b.dataset.cls !== d.cls) { await Api.setClass(b.dataset.cls); setShowcase(); } Sfx.play('ui'); }
+      else if (b.dataset.weapon) { if (b.dataset.weapon !== d.weapon) { await Api.setWeapon(b.dataset.weapon); setShowcase(); } Sfx.play('ui'); }
       else if (b.dataset.paint != null) {
         const i = +b.dataset.paint, p = PAINTS[d.cls][i], wasOwned = p.cost === 0 || d.owned[d.cls + i];
         await Api.paint(d.cls, i); if (!wasOwned) toast(tr('g.unlocked', p.name));
@@ -3045,7 +3185,8 @@ const Game = (() => {
     renderer.shadowMap.enabled = q !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     env = makeEnv();
     applyLang();
-    step(0.15, tr('load.hangar'), () => {
+    $('loadBar').style.width = '5%'; $('loadTxt').textContent = tr('load.models');
+    Models.loadAssets((f) => { $('loadBar').style.width = 5 + f * 10 + '%'; }).then(() => step(0.15, tr('load.hangar'), () => {
       Menu.init(env);
       step(0.5, tr('load.arena'), () => {
         buildBattle();
@@ -3056,7 +3197,7 @@ const Game = (() => {
           afterBoot();
         });
       });
-    });
+    }));
   }
   function step(p, txt, fn) { $('loadBar').style.width = p * 100 + '%'; $('loadTxt').textContent = txt; setTimeout(fn, 30); }
 
@@ -3132,7 +3273,7 @@ const Game = (() => {
   function makeBot(i, nid) {
     const used = new Set(worms.map((w) => w.name));
     const name = BOT_NAMES.find((n, k) => k >= i && !used.has(n)) || BOT_NAMES.find((n) => !used.has(n)) || 'Bot' + i;
-    const cls = CLASS_KEYS[i % 3], bot = new Worm({ name, cls, paint: randi(0, PAINTS[cls].length - 1), isBot: true, scene: battleScene, nid: nid || 'bot' + i });
+    const cls = CLASS_KEYS[i % 3], weapon = Math.random() < 0.5 ? DEFAULT_WEAPON[cls] : pick(WEAPON_KEYS), bot = new Worm({ name, cls, weapon, paint: randi(0, PAINTS[cls].length - 1), isBot: true, scene: battleScene, nid: nid || 'bot' + i });
     AI.attach(bot, 0.4 + ((i % 7) / 7) * 0.5); worms.push(bot);
     const s = Arena.spawnPoint(worms); bot.spawn(s.x, s.z, yawTo(s.x, s.z, 0, 0));
     return bot;
@@ -3148,7 +3289,7 @@ const Game = (() => {
     }
     Combat.reset(!online || Net.isHost);
     const d = Profile.data;
-    player = new Worm({ name: d.name, cls: d.cls, paint: d.paint[d.cls], isPlayer: true, scene: battleScene, nid: online ? Net.me : 'me' });
+    player = new Worm({ name: d.name, cls: d.cls, weapon: d.weapon, paint: d.paint[d.cls], isPlayer: true, scene: battleScene, nid: online ? Net.me : 'me' });
     worms.push(player);
     if (!online) for (let i = 0; i < MATCH.bots; i++) makeBot(i);
     const s = Arena.spawnPoint(worms); player.spawn(s.x, s.z, yawTo(s.x, s.z, 0, 0));
@@ -3236,9 +3377,9 @@ const Game = (() => {
     if (w && !w.remote) return;                                  // we own it (adopted bot)
     if (!w) {
       if (!e.a && e.x === undefined) return;
-      w = new Worm({ name: e.n, cls: e.c, paint: e.p, isBot: !!e.b, scene: battleScene, nid: e.i, remote: true });
+      w = new Worm({ name: e.n, cls: e.c, weapon: e.w, paint: e.p, isBot: !!e.b, scene: battleScene, nid: e.i, remote: true });
       w.owner = from; worms.push(w);
-    } else if (w.cls !== e.c || w.paintIdx !== e.p) { w.setClass(e.c, e.p); w.alive = false; w.net = null; }
+    } else if (w.cls !== e.c || w.paintIdx !== e.p || (e.w && w.weapon !== e.w)) { w.setClass(e.c, e.p, e.w); w.alive = false; w.net = null; }
     w.owner = from; w.name = e.n; w.netApply(e);
   }
   function netHit(h) {
