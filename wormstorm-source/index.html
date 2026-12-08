@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1520">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wormstorm">
+<meta name="description" content="Wormstorm.online — 3D multiplayer Worm-Tank battles in your browser.">
+<link rel="icon" href="logo/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="logo/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="logo/favicon-16.png">
+<link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
+<link rel="manifest" href="logo/site.webmanifest">
+<title>Wormstorm.online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Russo+One&family=Noto+Sans+Armenian:wght@400;500;600;700;800&family=Noto+Serif+Armenian:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/battle.css">
+</head>
+<body>
+<!-- ================= SVG icon sprite ================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-garage" viewBox="0 0 24 24"><path fill="currentColor" d="M3 10 12 4l9 6v10h-3v-8H6v8H3z"/><path fill="currentColor" d="M7 13h10v2H7zm0 3h10v2H7z"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path fill="currentColor" d="M3 4h3l2.4 10.2a1 1 0 0 0 1 .8h8.3a1 1 0 0 0 1-.8L21 7H7.2L6.6 4.6A2 2 0 0 0 4.7 3H3z"/><circle cx="10" cy="19" r="1.8" fill="currentColor"/><circle cx="17" cy="19" r="1.8" fill="currentColor"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm-1 4v1a2 2 0 0 0 1.2 1.8A9 9 0 0 1 7 7zm12 0a9 9 0 0 1-.2 2.8A2 2 0 0 0 19 8V7z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m1 16h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a1.8 1.8 0 0 0 .6-1.4 2 2 0 0 0-4 0H8a4 4 0 0 1 8 0c0 .9-.4 1.7-.9 2.3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" d="m19.4 13 .1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.7a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path fill="#7fe9ff" d="M12 2 5 9l7 13 7-13z"/><path fill="#2aa7e0" d="M12 2v20L5 9z"/><path fill="#c8f7ff" d="M12 2 9 9h6z"/></symbol>
+  <symbol id="i-gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a91c"/><circle cx="12" cy="12" r="7.5" fill="#ffd255"/><path fill="#b47a0c" d="M12 6.5 13.6 10l3.8.4-2.8 2.6.8 3.7L12 14.8l-3.4 1.9.8-3.7-2.8-2.6 3.8-.4z"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path fill="currentColor" d="M14 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4m-3.8 4.6 3.5.6 2 3 3 .8-.5 1.9-3.8-1-1-1.5-1 3.5 3 2.4V22h-2v-3.8l-3.4-2.7-1.3 4.3-5.4-.3.1-2 3.9.2 2-6.6-1.8.7V14H5V10.6zM1 9h6v2H1zm1 4h4v2H2z"/></symbol>
+  <symbol id="i-mine" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path stroke="currentColor" stroke-width="2.4" d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+  <symbol id="i-repair" viewBox="0 0 24 24"><path fill="currentColor" d="m21.7 18.3-8-8a5.5 5.5 0 0 0-7-7l3.3 3.3-2.8 2.8-3.3-3.3a5.5 5.5 0 0 0 7 7l8 8a1 1 0 0 0 1.4 0l1.4-1.4a1 1 0 0 0 0-1.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path stroke="currentColor" stroke-width="2.2" d="M12 9v4l3 2M9 2h6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" d="m12 5-7 7 7 7m7-14-7 7 7 7"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zm8 0h4v16h-4z"/></symbol>
+  <symbol id="i-kill" viewBox="0 0 32 16"><path fill="currentColor" d="M2 7h18l4-3h6v8h-6l-4-3H2z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-crate" viewBox="0 0 24 24"><path fill="currentColor" d="M3 7 12 3l9 4v10l-9 4-9-4zm9 2.2L19 6.3 12 3.6 5 6.3zM5 8.4v7.3l6 2.7v-7.3zm8 10 6-2.7V8.4l-6 2.7z"/></symbol>
+  <symbol id="i-worm" viewBox="0 0 24 24"><path fill="currentColor" d="M8 3h6a3 3 0 0 1 3 3v2h-2V6a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v3h6a4 4 0 0 1 0 8H9v2h6v2H9a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h4a2 2 0 0 0 0-4H7a2 2 0 0 1-2-2V6a3 3 0 0 1 3-3"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-4 3.2-6.6 7-6.6s7 2.6 7 6.6z"/><circle cx="17" cy="9" r="2.8" opacity=".75"/><path d="M15.6 13.6c3.4-.5 6.4 1.6 6.4 5.4h-4.4c0-2-.7-3.9-2-5.4z" opacity=".75"/></g></symbol><symbol id="i-fs" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-fs-x" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="p-heal" viewBox="0 0 48 48"><path d="M19 28h10l1 12c0 3-12 3-12 0z" fill="#f3e3c6"/><path d="M5 28c0-12 8-20 19-20s19 8 19 20z" fill="#e0241c"/><ellipse cx="16" cy="18" rx="4" ry="3" fill="#f6e8cc"/><ellipse cx="29" cy="14" rx="4" ry="2.6" fill="#f6e8cc"/><ellipse cx="35" cy="23" rx="3" ry="2.4" fill="#f6e8cc"/><ellipse cx="22" cy="24" rx="3" ry="2.2" fill="#f6e8cc"/></symbol><symbol id="p-armor" viewBox="0 0 48 48"><path d="M19 28h10l1 12c0 3-12 3-12 0z" fill="#f3e3c6"/><path d="M6 29c0-13 8-21 18-21s18 8 18 21z" fill="#9a5422"/><path d="M12 18c3-5 7-7 11-7" stroke="#d8a070" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol><symbol id="p-power" viewBox="0 0 48 48"><path d="M30 12c2 8 6 12 6 18-2 10-18 12-28 8 10-2 18-8 20-18z" fill="#e8261a"/><path d="M30 12c1-4 4-6 8-6" stroke="#3f9a24" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M14 30c2 4 8 4 12 0" stroke="#ffb030" stroke-width="2" fill="none"/></symbol><symbol id="p-speed" viewBox="0 0 48 48"><g fill="#ffd02a"><circle cx="22" cy="24" r="9"/><circle cx="31" cy="20" r="7"/><circle cx="29" cy="30" r="6"/><circle cx="15" cy="30" r="5"/><circle cx="40" cy="12" r="2"/><circle cx="9" cy="16" r="2.4"/><circle cx="38" cy="36" r="2"/></g></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.7-8 11-8 11z" fill="#e2453c"/></symbol><symbol id="s-heal" viewBox="0 0 48 48"><path d="M33 6a9 9 0 0 0-8.5 11.9L8 34.4a4 4 0 1 0 5.6 5.6l16.5-16.5A9 9 0 0 0 42 15l-5.6 5.6-5.3-1.7-1.7-5.3L35 8a9 9 0 0 0-2-2z" fill="#7be35a" stroke="#1d3a12" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="s-armor" viewBox="0 0 48 48"><path d="M24 4 40 10v12c0 11-7 18-16 22C15 40 8 33 8 22V10z" fill="#f2d36a" stroke="#4a3a10" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 10 34 14v8c0 7-4 12-10 15z" fill="#fff4c4" opacity=".7"/></symbol>
+<symbol id="s-power" viewBox="0 0 48 48"><path d="M28 3 10 27h12l-4 18 20-26H26z" fill="#ff4a3a" stroke="#4a0e08" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+<symbol id="s-speed" viewBox="0 0 48 48"><g fill="none" stroke="#5ae0ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 30 24 16l14 14"/><path d="M10 42 24 28l14 14" opacity=".65"/></g><path d="M10 30 24 16l14 14" fill="none" stroke="#0a3a48" stroke-width="1.5"/></symbol>
+</svg>
+
+<canvas id="gl"></canvas>
+
+<!-- ================= LOADER ================= -->
+<div id="loader"><div class="logo">WORMSTORM<small>.online</small></div><div class="lbar"><i id="loadBar"></i></div><p id="loadTxt">…</p></div>
+
+<!-- ================= LOGIN / REGISTER ================= -->
+<section id="scr-login" class="screen" hidden>
+  <div class="logo-big">WORMSTORM<small>.online</small></div>
+  <form class="panel login" id="loginForm" autocomplete="on">
+    <div class="ltabs" id="loginTabs"><button type="button" class="on" data-tab="in" data-t="login.in">Sign in</button><button type="button" data-tab="up" data-t="login.up">Register</button></div>
+    <label><span data-t="login.user">Username</span><input id="lgUser" name="username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" required></label>
+    <label><span data-t="login.pass">Password</span><input id="lgPass" name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+    <p class="lerr" id="lgErr"></p>
+    <button class="btn" id="lgGo" type="submit" data-t="login.goIn">SIGN IN</button>
+    <p class="sub" data-t="login.rules"></p><p class="sub" data-t="login.hint"></p>
+    <select class="langsel" aria-label="Language"><option value="hy">Հայերեն</option><option value="ru">Русский</option><option value="en">English</option></select>
+  </form>
+</section>
+
+<!-- ================= MAIN MENU ================= -->
+<section id="scr-menu" class="screen" hidden>
+  <header class="m-top">
+    <div class="profile panel">
+      <div class="badge"><svg viewBox="0 0 40 46"><path d="M20 1 38 8v14c0 11-8 19-18 23C10 41 2 33 2 22V8z" fill="#3b4a2a" stroke="#a7c06a" stroke-width="2"/><path d="m9 22 11 6 11-6v4l-11 6-11-6zm0-7 11 6 11-6v4l-11 6-11-6z" fill="#e8c34a"/><path d="m20 6 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#ffe27a"/></svg><b id="pLvl">1</b></div>
+      <div class="pinfo">
+        <b id="pName"></b>
+        <div class="xprow"><span data-t="m.levelUp">LEVEL UP</span><div class="xpbar"><i id="pXp"></i></div><em id="pXpT">0/500</em></div>
+      </div>
+    </div>
+    <div class="wallet">
+      <div class="cur"><svg class="ic"><use href="#i-gem"/></svg><b id="pCry">0</b><button class="plus" data-go="shop" aria-label="Get crystals">+</button></div>
+      <div class="cur gold"><svg class="ic"><use href="#i-gold"/></svg><b id="pGold">0</b><button class="plus" data-go="shop" aria-label="Get gold">+</button></div>
+    </div>
+  </header>
+  <div class="logo-big">WORMSTORM<small>.online</small></div>
+  <div class="m-tr">
+    <button class="sq" id="btnSettings" aria-label="Settings"><svg><use href="#i-gear"/></svg><span data-t="m.settings">SETTINGS</span></button>
+    <button class="sq" id="btnFs" aria-label="Fullscreen"><svg><use href="#i-full"/></svg><span data-t="m.full">FULLSCREEN</span></button>
+  </div>
+  <nav class="m-nav">
+    <button class="navb on" data-go="garage"><svg><use href="#i-garage"/></svg><span data-t="nav.garage">GARAGE</span><i>»</i></button>
+    <button class="navb" data-go="shop"><svg><use href="#i-shop"/></svg><span data-t="nav.shop">SHOP</span></button>
+    <button class="navb" data-go="leader"><svg><use href="#i-trophy"/></svg><span data-t="nav.leader">LEADERBOARD</span></button>
+    <button class="navb" data-go="help"><svg><use href="#i-help"/></svg><span data-t="nav.help">HOW TO PLAY</span></button>
+  </nav>
+  <div class="m-class panel" id="mClass"></div>
+  <div class="m-play">
+    <button id="btnPlay" class="play" data-t="m.play">PLAY</button>
+  </div>
+</section>
+
+<!-- ================= PLAY: choose a battle (Tanki-style cards) ================= -->
+<section id="scr-play" class="screen" hidden>
+  <header class="g-top">
+    <button class="sq back" data-go="menu" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+    <h1 data-t="p.title">MARTER</h1><div></div>
+  </header>
+  <div class="pgrid">
+    <button class="pcard quick" id="pcQuick"><span class="art"><img class="r1" src="bodies/heavy.webp" alt=""><img class="r2" src="bodies/speedy.webp" alt=""></span><span class="ptx"><b data-t="p.quick">QUICK BATTLE</b><small data-t="p.quick.d"></small></span></button>
+    <button class="pcard online" id="pcOnline"><span class="art"><img class="r1" src="bodies/plasma.webp" alt=""><img class="r2" src="bodies/heavy.webp" alt=""></span><span class="ptx"><b data-t="p.online">ONLINE BATTLE</b><small id="pcOnN"></small></span></button>
+    <button class="pcard garage" id="pcGarage"><span class="art"><img class="r1" src="weapons/plasma.webp" alt=""><img class="r2" src="weapons/cannon.webp" alt=""></span><span class="ptx"><b data-t="p.garage">GARAGE</b><small data-t="p.garage.d"></small></span></button>
+    <div class="pcard soon"><span class="art"></span><span class="badge2" data-t="p.soon">SOON</span><span class="ptx"><b data-t="p.team">TEAM BATTLE</b><small data-t="p.team.d"></small></span></div>
+  </div>
+</section>
+
+<!-- ================= GARAGE ================= -->
+<section id="scr-garage" class="screen" hidden>
+  <header class="g-top">
+    <button class="sq back" data-go="menu" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+    <h1 data-t="g.title">GARAGE</h1>
+    <div class="wallet mini"><div class="cur"><svg class="ic"><use href="#i-gem"/></svg><b class="wCry">0</b></div><div class="cur gold"><svg class="ic"><use href="#i-gold"/></svg><b class="wGold">0</b></div></div>
+  </header>
+  <aside class="g-left panel">
+    <div class="tabs" id="gTabs">
+      <button class="tab on" data-tab="hull" data-t="g.hulls">HULLS</button><button class="tab" data-tab="turret" data-t="g.turrets">TURRETS</button>
+      <button class="tab" data-tab="tail" data-t="g.tail">TAIL ARMOR</button><button class="tab" data-tab="paint" data-t="g.paints">PAINTS</button>
+    </div>
+    <div class="ggrid" id="gGrid"></div>
+  </aside>
+  <aside class="g-right">
+    <div class="panel gstats"><div class="gh"><h3 id="gName">HEAVY</h3><span class="chev">»»</span></div><p id="gDesc"></p><div id="gBars"></div></div>
+    <div class="panel ginfo" id="gInfo"></div>
+  </aside>
+  <div class="rot-hint" data-t="g.rotate">‹ DRAG TO ROTATE ›</div>
+  <button id="btnEquip" class="play small" data-t="g.equip">EQUIP / BATTLE</button>
+</section>
+
+<!-- ================= SHOP ================= -->
+<section id="scr-shop" class="screen" hidden>
+  <header class="g-top">
+    <button class="sq back" data-go="menu" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+    <h1 data-t="s.title">SHOP</h1>
+    <div class="wallet mini"><div class="cur"><svg class="ic"><use href="#i-gem"/></svg><b class="wCry">0</b></div><div class="cur gold"><svg class="ic"><use href="#i-gold"/></svg><b class="wGold">0</b></div></div>
+  </header>
+  <div class="shop-grid" id="shopGrid"></div>
+  <div class="shop-msg" id="shopMsg"></div>
+</section>
+
+<!-- ================= LEADERBOARD ================= -->
+<section id="scr-leader" class="screen" hidden>
+  <header class="g-top">
+    <button class="sq back" data-go="menu" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+    <h1 data-t="l.title">LEADERBOARD</h1><div></div>
+  </header>
+  <div class="panel lboard"><div class="lb-h"><span>#</span><span data-t="l.player">PLAYER</span><span data-t="l.class">CLASS</span><span data-t="l.kills">KILLS</span><span data-t="l.score">SCORE</span></div><div id="lbRows"></div><p class="note" data-t="l.note"></p></div>
+</section>
+
+<!-- ================= HOW TO PLAY ================= -->
+<section id="scr-help" class="screen" hidden>
+  <header class="g-top">
+    <button class="sq back" data-go="menu" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+    <h1 data-t="h.title">HOW TO PLAY</h1><div></div>
+  </header>
+  <div class="panel help">
+    <div><h4>PC</h4><ul><li data-t="h.pc1"></li><li data-t="h.pc2"></li><li data-t="h.pc3"></li></ul></div>
+    <div><h4 data-t="h.mobile">MOBILE</h4><ul><li data-t="h.m1"></li><li data-t="h.m2"></li><li data-t="h.m3"></li></ul></div>
+    <div><h4 data-t="h.rules">RULES</h4><ul><li data-t="h.r1"></li><li data-t="h.r2"></li><li data-t="h.r3"></li><li data-t="h.r4"></li><li data-t="h.r5"></li></ul></div>
+  </div>
+</section>
+
+<!-- ================= BATTLE HUD ================= -->
+<section id="battle" class="fps" hidden>
+  <div class="touch">
+    <div class="lz" id="lz"><span class="zh" data-t="z.left"></span></div>
+    <div class="rz" id="rz"><span class="zh" data-t="z.right"></span></div>
+    <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
+  </div>
+  <div class="hud-l">
+    <span class="hrk" id="hRank"></span>
+    <div class="hwho"><b id="hName"></b><div class="hxb"><i id="hXpI"></i></div><small id="hXp"></small></div>
+  </div>
+  <div class="radar"><canvas id="radar" width="200" height="200"></canvas></div>
+  <div class="fxs" id="fxs"></div>
+  <div class="sups" id="sups"></div>
+  <div class="toast" id="bToast"></div>
+  <div class="tops"><span class="ts b" id="tsB"><i></i><b>0</b><em><u></u></em></span><div class="timer" id="timer">5:00</div><span class="ts r" id="tsR"><em><u></u></em><b>0</b><i></i></span><i class="tbd"><svg><use href="#i-people"/></svg></i></div>
+  <div class="hinfo" id="hinfo"></div>
+  <div class="hud-r"><button class="ibtn ico" id="fsBtn"><kbd class="pc-only">F11</kbd><svg><use href="#i-fs"/></svg></button><button class="ibtn ico" id="boardBtn"><kbd class="pc-only">TAB</kbd><svg><use href="#i-people"/></svg></button><button class="ibtn ico" id="exitBtn"><kbd class="pc-only">P</kbd><svg><use href="#i-pause"/></svg></button><div class="fps"><span id="fps"></span><span id="ping"></span></div></div>
+  <div class="hpw"><div class="hpbar"><i id="hpI"></i><b id="hpB"></b></div><div class="rlbar"><i id="rlI"></i></div></div>
+  <div class="feed" id="feed"></div>
+  <div class="slots">
+    <button class="slot" id="sFire"><span class="sq"><span id="sFireIcon" class="wic"></span><span class="cd"></span><span class="k">Space</span></span><span class="pips"><i></i><i></i><i></i></span></button>
+  </div>
+  <div class="gunc" id="gunC"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" id="gunFg" pathLength="100"/></svg><b id="gunP">100%</b><span class="wi" id="gunIco"></span><kbd>Space</kbd></div>
+  <div class="hfoot" id="hfoot"></div>
+  <div class="dmgs" id="dmgs"></div>
+  <div class="xhair"></div>
+  <div class="hitmark" id="hitmark"></div>
+  <div class="vign" id="vign"></div>
+  <div class="deadmsg" id="deadmsg" hidden><span data-t="b.dead"></span> <b>3</b></div>
+  <div class="board" id="board" hidden></div>
+  <div class="modal" id="confirm" hidden>
+    <div class="mbox frame"><h2 class="title" data-t="cf.title"></h2><p class="sub" data-t="cf.sub"></p>
+      <button class="btn wide" id="cYes" data-t="cf.yes"></button><button class="btn ghost wide" id="cNo" data-t="cf.no"></button></div>
+  </div>
+</section>
+
+<!-- ================= OVERLAYS ================= -->
+<div id="ov-results" class="ov" hidden><div class="panel ovbox wide"><h2 id="resTitle">MATCH OVER</h2><div id="resBody"></div><div class="row"><button class="btn" id="btnAgain" data-t="res.again">PLAY AGAIN</button><button class="btn ghost" id="btnMenu" data-t="res.menu">MAIN MENU</button></div></div></div>
+<div id="ov-settings" class="ov" hidden><div class="panel ovbox"><h2 data-t="set.title">SETTINGS</h2>
+  <label class="set"><span data-t="set.lang">Language</span><select class="langsel"><option value="hy">Հայերեն</option><option value="ru">Русский</option><option value="en">English</option></select></label>
+  <label class="set"><span data-t="set.sound">Sound</span><input type="checkbox" id="setSound"></label>
+  <label class="set"><span data-t="set.gfx">Graphics</span><select id="setQuality"><option value="low" data-t="set.low">Low</option><option value="mid" data-t="set.mid">Medium</option><option value="high" data-t="set.high">High</option></select></label>
+  <p class="sub" data-t="set.reload">Graphics changes apply on reload.</p>
+  <button class="btn" id="btnSetClose" data-t="set.done">DONE</button>
+  <button class="btn ghost" id="btnLogout" data-t="set.logout">LOG OUT</button></div></div>
+<div id="ov-rotate"><div><svg viewBox="0 0 24 24" width="64" height="64"><path fill="none" stroke="#46d2ff" stroke-width="1.8" d="M7 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 9a6 6 0 0 1 0 6m-1-8 1 2 2-1"/></svg><p data-t="rot">Rotate your phone to landscape</p></div></div>
+<div id="toast"></div>
+
+<!-- three.js r128 from CDN (no build step needed) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/net.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/models.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/robot.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/input.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
